@@ -42,6 +42,8 @@ button,input,select{font:inherit;color:inherit}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:5px;overflow:hidden;background:var(--panel)}
 .seg button{border:0;background:transparent;padding:5px 11px;font-family:var(--f-mono);font-size:12px;cursor:pointer;color:var(--muted)}
 .seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.lajecols{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.lajecols[hidden]{display:none}
 .tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:thin}
 .tabs button{flex:0 0 auto;border:0;background:transparent;font-family:var(--f-display);font-weight:600;font-size:19px;letter-spacing:.06em;text-transform:uppercase;padding:8px 16px 7px;cursor:pointer;color:var(--muted);border-bottom:3px solid transparent;margin-bottom:-1px}
 .tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
@@ -231,6 +233,10 @@ details .body{padding:0 16px 12px}
       </div>
       <div class="card">
         <h2>Geometria</h2>
+        <div class="seg full onlylaje" role="group" aria-label="Armação da laje" style="margin-bottom:10px">
+          <button type="button" id="ld-1" aria-pressed="true">Armada em 1 direção</button>
+          <button type="button" id="ld-2" aria-pressed="false">Armada em 2 direções</button>
+        </div>
         <div class="grid2">
           <label><span class="lt" id="lbw">bw <span class="u">cm</span></span><input id="bw" data-k="bw" inputmode="decimal"></label>
           <label><span class="lt">h <span class="u">cm</span></span><input id="h" data-k="h" inputmode="decimal"></label>
@@ -240,16 +246,18 @@ details .body{padding:0 16px 12px}
             <select id="cob" data-k="cob"><option>0.5</option><option>1</option><option>1.5</option><option>2</option><option>2.5</option><option>3</option><option>3.5</option><option>4</option><option>4.5</option><option>5</option></select></label>
           <label id="lphiT"><span class="lt">Estribo Φt <span class="u">mm</span></span>
             <select id="phiT" data-k="phiT"><option>5</option><option>6.3</option><option>8</option><option>10</option><option>12.5</option></select></label>
-          <label><span class="lt">d inferior <span class="u">cm · Mk⁺</span></span><input id="d" data-k="d" inputmode="decimal"></label>
-          <label><span class="lt">d superior <span class="u">cm · Mk⁻</span></span><input id="dSup" data-k="dSup" inputmode="decimal" placeholder="automático"></label>
+          <label class="onlyviga"><span class="lt">d inferior <span class="u">cm · Mk⁺</span></span><input id="d" data-k="d" inputmode="decimal"></label>
+          <label class="onlyviga"><span class="lt">d superior <span class="u">cm · Mk⁻</span></span><input id="dSup" data-k="dSup" inputmode="decimal" placeholder="automático"></label>
         </div>
         <p class="hint" id="dhint"></p>
       </div>
       <div class="card">
         <h2 id="hef">Esforços</h2>
         <div class="grid2">
-          <label><span class="lt">Mk⁺ <span class="u" id="lm">kN·m · tração embaixo</span></span><input id="Mk" data-k="Mk" inputmode="decimal"></label>
-          <label><span class="lt">Mk⁻ <span class="u" id="lmn">kN·m · tração em cima</span></span><input id="Mkn" data-k="Mkn" inputmode="decimal" placeholder="vazio = sem Mk⁻"></label>
+          <label><span class="lt"><span id="nMk">Mk⁺</span> <span class="u" id="lm">kN·m · tração embaixo</span></span><input id="Mk" data-k="Mk" inputmode="decimal"></label>
+          <label><span class="lt"><span id="nMkn">Mk⁻</span> <span class="u" id="lmn">kN·m · tração em cima</span></span><input id="Mkn" data-k="Mkn" inputmode="decimal" placeholder="vazio = sem Mk⁻"></label>
+          <label class="onlylaje2"><span class="lt">My⁺ <span class="u lmY">kN·m · tração embaixo</span></span><input id="MkY" data-k="MkY" inputmode="decimal" placeholder="vazio = sem My⁺"></label>
+          <label class="onlylaje2"><span class="lt">My⁻ <span class="u lmY2">kN·m · tração em cima</span></span><input id="MknY" data-k="MknY" inputmode="decimal" placeholder="vazio = sem My⁻"></label>
           <label><span class="lt">Vk <span class="u" id="lv">kN</span></span><input id="Vk" data-k="Vk" inputmode="decimal"></label>
           <label class="onlyviga"><span class="lt">Tk <span class="u" id="lt">kN·m</span></span><input id="Tk" data-k="Tk" inputmode="decimal"></label>
         </div>
@@ -276,7 +284,9 @@ details .body{padding:0 16px 12px}
               <label><span class="lt">Barras por face</span><input id="nPele" data-k="nPele" inputmode="numeric" placeholder="automático"></label>
             </div>
           </div>
-          <div class="onlylaje">
+          <div class="onlylaje lajecols">
+          <div>
+            <h3 class="fh" id="ldxT" style="color:var(--ink)">Direção X</h3>
             <h3 class="fh">Armadura inferior</h3>
             <div class="ctl">
               <label><span class="lt">Φ <span class="u">mm</span></span>
@@ -289,6 +299,22 @@ details .body{padding:0 16px 12px}
                 <select id="phiCo" data-k="phiCo"><option>5</option><option>6.3</option><option>8</option><option>10</option><option>12.5</option><option>16</option><option>20</option><option>25</option></select></label>
               <label><span class="lt">Espaçamento <span class="u">cm</span></span><input id="sCo" data-k="sCo" inputmode="decimal" placeholder="automático"></label>
             </div>
+          </div>
+          <div class="onlylaje2">
+            <h3 class="fh" style="color:var(--ink)">Direção Y <small>camada interna, sobre a X</small></h3>
+            <h3 class="fh">Armadura inferior</h3>
+            <div class="ctl">
+              <label><span class="lt">Φ <span class="u">mm</span></span>
+                <select id="phiTrY" data-k="phiTrY"><option>5</option><option>6.3</option><option>8</option><option>10</option><option>12.5</option><option>16</option><option>20</option><option>25</option></select></label>
+              <label><span class="lt">Espaçamento <span class="u">cm</span></span><input id="sTrY" data-k="sTrY" inputmode="decimal" placeholder="automático"></label>
+            </div>
+            <h3 class="fh">Armadura superior</h3>
+            <div class="ctl">
+              <label><span class="lt">Φ <span class="u">mm</span></span>
+                <select id="phiCoY" data-k="phiCoY"><option>5</option><option>6.3</option><option>8</option><option>10</option><option>12.5</option><option>16</option><option>20</option><option>25</option></select></label>
+              <label><span class="lt">Espaçamento <span class="u">cm</span></span><input id="sCoY" data-k="sCoY" inputmode="decimal" placeholder="automático"></label>
+            </div>
+          </div>
           </div>
           <p class="hint">Deixe a quantidade ou o espaçamento vazio para o cálculo escolher. Mk⁺ traciona a armadura inferior e Mk⁻ a superior; cada face é verificada para o que o momento pede dela.</p>
         </div>
@@ -909,7 +935,7 @@ if (typeof module !== 'undefined') module.exports = Motor;
     bw: '175', h: '100', bf: '', hf: '', cob: '5', d: '93', phiT: '8', ramos: '6',
     Mk: '368', Vk: '973', Tk: '580',
     phiTr: '20', phiCo: '16', phiPele: '16',
-    modoMin: 'parcela', tipo: 'viga', apoio: 'chega', nPele: '', sTr: '', sCo: '', Mkn: '', dSup: '', layInf: '20:', laySup: '16:', sEst: '', estTor: 'f:1:8:', asInfF: '', asSupF: '', c1: ''
+    modoMin: 'parcela', tipo: 'viga', apoio: 'chega', lajeDir: '1', MkY: '', MknY: '', phiTrY: '8', phiCoY: '5', sTrY: '', sCoY: '', nPele: '', sTr: '', sCo: '', Mkn: '', dSup: '', layInf: '20:', laySup: '16:', sEst: '', estTor: 'f:1:8:', asInfF: '', asSupF: '', c1: ''
   };
   var state = {};
   var tab = 'resumo';
@@ -951,6 +977,7 @@ if (typeof module !== 'undefined') module.exports = Motor;
   function serGroups(a) { return a.map(function (g) { return g.tipo + ':' + g.qtd + ':' + g.phi + ':' + g.s + ':' + (g.tipo === 'p' ? '0' : g.tor); }).join('|'); }
   function serLay(a) { return a.map(function (l) { return l.phi + ':' + l.n; }).join('|'); }
   var isLaje = function () { return state.tipo === 'laje'; };
+  var isLaje2 = function () { return state.tipo === 'laje' && state.lajeDir === '2'; };
   var isTf = function () { return state.unid === 'tf'; };
   var kF = function () { return isTf() ? 10 : 1; };          // kN por unidade de força
   var kM = function () { return isTf() ? 1000 : 100; };       // kN·cm por unidade de momento
@@ -966,7 +993,13 @@ if (typeof module !== 'undefined') module.exports = Motor;
       fck: num(state.fck), fyk: num(state.fyk), brita: state.brita, ramos: num(state.ramos),
       bf: state.bf === '' ? 0 : num(state.bf), hf: state.hf === '' ? 0 : num(state.hf)
     };
-    if (isLaje()) { g.bw = 100; g.bf = 0; g.hf = 0; }
+    if (isLaje()) {
+      g.bw = 100; g.bf = 0; g.hf = 0;
+      // laje: d calculado pelo cobrimento e pelas barras (X na camada externa, Y por dentro dela)
+      var pX = num(state.phiTr), pXs = num(state.phiCo), pY = num(state.phiTrY), pYs = num(state.phiCoY);
+      g.d = g.h - g.cob - pX / 20; g.dSupX = g.h - g.cob - pXs / 20;
+      g.dY = g.h - g.cob - pX / 10 - pY / 20; g.dSupY = g.h - g.cob - pXs / 10 - pYs / 20;
+    }
     var errs = [];
     if (!(g.bw > 0)) errs.push('Informe bw maior que zero.');
     if (!(g.h > 0)) errs.push('Informe h maior que zero.');
@@ -986,6 +1019,36 @@ if (typeof module !== 'undefined') module.exports = Motor;
     return { g: g, errs: errs };
   }
 
+  // laje: flexão de uma direção (momentos positivo e negativo, faixas inferior e superior)
+  function lajeFx(g, gErr, sMk, sMkn, phiI, phiS, sI, sS, dI, dS, dlP, dlN, nm) {
+    var Mk = sMk === '' ? 0 : num(sMk), Mkn = sMkn === '' ? 0 : num(sMkn);
+    var Mp = Mk > 0 ? Mk : 0, Mn = Mkn > 0 ? Mkn : 0, fe = gErr.slice();
+    if (!(Mp > 0) && !(Mn > 0)) fe.push('Informe ' + nm + '⁺ ou ' + nm + '⁻ maior que zero.');
+    if (!isFinite(Mk) || !isFinite(Mkn) || Mk < 0 || Mkn < 0) fe.push(nm + '⁺ e ' + nm + '⁻ devem ser números maiores ou iguais a zero.');
+    if (!(dI > 0) || !(dS > 0) || dI < g.h / 2) fe.push('Com h = ' + f(g.h, 1) + ' cm, cobrimento e barras escolhidos, a altura útil fica pequena (d = ' + f(dI, 1) + ' cm). Confira h e o cobrimento.');
+    var fx = { errs: fe, d: dI, dSup: dS, Mk: Mp, Mkn: Mn, nm: nm };
+    if (fe.length) return fx;
+    var mk = function (Mx, d, dl) {
+      return M.flexao({ bw: g.bw, h: g.h, bf: 0, hf: 0, cob: g.cob, d: d, phiT: g.phiT, fck: g.fck, fyk: g.fyk, Md: 1.4 * Mx * kM(), brita: g.brita,
+        phiTr: phiI, phiCo: phiS, phiPele: num(state.phiPele), nPele: num(state.nPele), dl: dl });
+    };
+    var rP = Mp > 0 ? mk(Mp, dI, dlP) : null, rN = Mn > 0 ? mk(Mn, dS, dlN) : null;
+    if ((rP && rP.erroD) || (rN && rN.erroD)) { fe.push('A armadura comprimida fica abaixo da tracionada: confira h e o cobrimento.'); return fx; }
+    fx.pos = rP; fx.neg = rN;
+    fx.esm = !!((rP && rP.esmagamento) || (rN && rN.esmagamento));
+    fx.r = { esmagamento: fx.esm };
+    if (fx.esm) return fx;
+    var reqI = Math.max(rP ? rP.AsBase : 0, rN && rN.dupla ? rN.Asc : 0);
+    var reqS = Math.max(rN ? rN.AsBase : 0, rP && rP.dupla ? rP.Asc : 0);
+    var esc100 = 100 / g.bw;
+    var fi = (reqI > 0 || sI > 0) ? M.faixaLaje(phiI, reqI * esc100, sI, g.h) : null;
+    var fs = (reqS > 0 || sS > 0) ? M.faixaLaje(phiS, reqS * esc100, sS, g.h) : null;
+    fx.inf = { face: fi, req: reqI, reqTr: rP ? rP.AsBase : 0, reqCo: rN && rN.dupla ? rN.Asc : 0 };
+    fx.sup = { face: fs, req: reqS, reqTr: rN ? rN.AsBase : 0, reqCo: rP && rP.dupla ? rP.Asc : 0 };
+    fx.smax = Math.min(20, 2 * g.h);
+    return fx;
+  }
+
   /* ---------- cálculo ---------- */
   function compute() {
     var out = { geo: geom() };
@@ -993,6 +1056,16 @@ if (typeof module !== 'undefined') module.exports = Motor;
     var gErr = out.geo.errs;
 
     // Flexão
+    if (isLaje()) {
+      var dir2 = isLaje2();
+      var nmX = dir2 ? 'Mx' : 'Mk';
+      out.flexao = lajeFx(g, gErr, state.Mk, state.Mkn, num(state.phiTr), num(state.phiCo), num(state.sTr), num(state.sCo), g.d, g.dSupX,
+        g.cob + num(state.phiCo) / 20, g.cob + num(state.phiTr) / 20, nmX);
+      out.flexao.dir = dir2 ? 'X' : '';
+      out.flexaoY = dir2 ? lajeFx(g, gErr, state.MkY, state.MknY, num(state.phiTrY), num(state.phiCoY), num(state.sTrY), num(state.sCoY), g.dY, g.dSupY,
+        g.cob + num(state.phiCo) / 10 + num(state.phiCoY) / 20, g.cob + num(state.phiTr) / 10 + num(state.phiTrY) / 20, 'My') : null;
+      if (out.flexaoY) out.flexaoY.dir = 'Y';
+    } else {
     var Mk = state.Mk === '' ? 0 : num(state.Mk), Mkn = state.Mkn === '' ? 0 : num(state.Mkn);
     var Mp = Mk > 0 ? Mk : 0, Mn = Mkn > 0 ? Mkn : 0;
     var fe = gErr.slice();
@@ -1050,6 +1123,7 @@ if (typeof module !== 'undefined') module.exports = Motor;
       }
     }
 
+    }
     // Cisalhamento
     var Vk = num(state.Vk);
     var ce = gErr.slice();
@@ -1057,12 +1131,14 @@ if (typeof module !== 'undefined') module.exports = Motor;
     out.cis = { errs: ce };
     if (!ce.length) {
       if (isLaje()) {
-        var fxi = out.flexao.inf;
-        var as1 = fxi && fxi.face ? fxi.face.As : NaN;
-        out.cis.semAs1 = !(as1 > 0);
-        out.cis.inp = { bw: g.bw, d: g.d, h: g.h, fck: g.fck, fyk: g.fyk, ramos: g.ramos, Vsd: 1.4 * Vk * kF(),
-          As1: as1 > 0 ? as1 : 0, barrasChegam: state.apoio !== 'nao' };
-        out.cis.r = M.cisalhamentoLaje(out.cis.inp);
+        // laje em 2 direções: o cortante (máximo de X e Y) é verificado na direção de menor VRd1
+        var cands = [[out.flexao, g.d, 'X']].concat(out.flexaoY ? [[out.flexaoY, g.dY, 'Y']] : []).map(function (q) {
+          var fxi = q[0].inf, as1 = fxi && fxi.face ? fxi.face.As : NaN;
+          var inp = { bw: g.bw, d: q[1], h: g.h, fck: g.fck, fyk: g.fyk, ramos: g.ramos, Vsd: 1.4 * Vk * kF(), As1: as1 > 0 ? as1 : 0, barrasChegam: state.apoio !== 'nao' };
+          return { inp: inp, r: M.cisalhamentoLaje(inp), dir: q[2], semAs1: !(as1 > 0) };
+        });
+        var cw = cands.reduce(function (a, q) { return q.r.VRd1 < a.r.VRd1 ? q : a; }, cands[0]);
+        out.cis.semAs1 = cw.semAs1; out.cis.inp = cw.inp; out.cis.r = cw.r; out.cis.dir = out.flexaoY ? cw.dir : '';
       } else {
         out.cis.inp = { bw: g.bw, d: g.d, fck: g.fck, fyk: g.fyk, ramos: g.ramos, Vsd: 1.4 * Vk * kF(), cob: g.cob, phiT: g.phiT, norma: true };
         out.cis.r = M.cisalhamento(out.cis.inp);
@@ -1309,18 +1385,29 @@ if (typeof module !== 'undefined') module.exports = Motor;
       return banner('bad', x[0] + ' · armadura não determinada', 'ΔMd,lim = ' + f(toM(r.dM), 1) + ' ' + uM() + ' é maior que Md,lim = ' + f(toM(r.Mlim), 1) + ' ' + uM() + '. Há esmagamento do concreto: aumente a seção ou a resistência do concreto.');
     }).join('');
   }
-  function renderFlexaoLaje(c) {
-    var box = $('out-flexao'), fx = c.flexao, g = c.geo.g, html = elemTag();
-    if (fx.pos) { fx.pos.d = g.d; html += casoKpis('Momento positivo · Mk⁺ (tração embaixo)', fx.pos, g, 'cm²/m'); }
-    if (fx.neg) { fx.neg.d = fx.dSup; html += casoKpis('Momento negativo · Mk⁻ (tração em cima)', fx.neg, g, 'cm²/m'); }
+  function renderFlexaoLajeAll(c) {
+    var html = elemTag();
+    if (!c.flexaoY) { html += renderFlexaoLaje(c, c.flexao, '', true); $('out-flexao').innerHTML = html; return; }
+    [[c.flexao, 'Direção X', true], [c.flexaoY, 'Direção Y', false]].forEach(function (q) {
+      html += '<h2 class="dirh" style="margin:18px 0 6px;font-size:17px">' + q[1] + ' · d = ' + f(q[0].d, 1) + ' cm (inferior) · ' + f(q[0].dSup, 1) + ' cm (superior)</h2>';
+      if (q[0].errs.length) html += errBox(q[0].errs);
+      else if (q[0].esm) html += flexEsmag(q[0]);
+      else html += renderFlexaoLaje(c, q[0], q[1], q[2]);
+    });
+    $('out-flexao').innerHTML = html;
+  }
+  function renderFlexaoLaje(c, fx, rot, desenha) {
+    var g = c.geo.g, html = '', mx = fx.nm || 'Mk', dir2 = !!c.flexaoY;
+    if (fx.pos) { fx.pos.d = fx.d; html += casoKpis('Momento positivo · ' + mx + '⁺ (tração embaixo)', fx.pos, g, 'cm²/m'); }
+    if (fx.neg) { fx.neg.d = fx.dSup; html += casoKpis('Momento negativo · ' + mx + '⁻ (tração em cima)', fx.neg, g, 'cm²/m'); }
     var I = fx.inf, S = fx.sup;
     var asTotL = (I.face ? I.face.As : 0) + (S.face ? S.face.As : 0);
     html += avisoMax(asTotL, 100 * g.h);
-    html += '<div class="card"><h2>Armadura adotada</h2><div class="adopt">' + slabRow('Inferior', I.face, I) + slabRow('Superior', S.face, S) +
-      '<div class="arow"><span class="n">Distribuição</span><span class="t">As,dist ≥ ' + f(Math.max(0.2 * Math.max(I.face ? I.face.As : 0, S.face ? S.face.As : 0), 0.9, 0.5 * (fx.pos || fx.neg).Asmin), 2) + ' cm²/m<small>maior entre 20 % da armadura principal, 0,9 cm²/m e 50 % de As,mín</small></span>' + pill('info', 'Secundária') + '</div>' +
+    html += '<div class="card"><h2>Armadura adotada' + (rot ? ' · ' + rot : '') + '</h2><div class="adopt">' + slabRow('Inferior' + (rot ? ' ' + rot.slice(-1) : ''), I.face, I) + slabRow('Superior' + (rot ? ' ' + rot.slice(-1) : ''), S.face, S) +
+      (dir2 ? '' : '<div class="arow"><span class="n">Distribuição</span><span class="t">As,dist ≥ ' + f(Math.max(0.2 * Math.max(I.face ? I.face.As : 0, S.face ? S.face.As : 0), 0.9, 0.5 * (fx.pos || fx.neg).Asmin), 2) + ' cm²/m<small>maior entre 20 % da armadura principal, 0,9 cm²/m e 50 % de As,mín</small></span>' + pill('info', 'Secundária') + '</div>') +
       '</div></div>';
     var bar = function (fc) { return fc ? [{ phi: fc.phi, n: fc.n, y: g.cob + fc.phi / 20 }] : []; };
-    $('sec-flexao').innerHTML = '<div class="card sec"><h2>Corte da laje · faixa de 1 m</h2>' + secao({
+    if (desenha) $('sec-flexao').innerHTML = '<div class="card sec"><h2>Corte da laje · faixa de 1 m' + (dir2 ? ' · direção X' : '') + '</h2>' + secao({
       laje: true, semEstribo: true, bw: g.bw, h: g.h, bf: 0, hf: 0, cob: g.cob, phiT: 0, ramos: 2, d: g.d,
       inf: bar(I.face), sup: bar(S.face), infExt: I.face ? g.cob + I.face.phi / 10 : 0, supExt: S.face ? g.cob + S.face.phi / 10 : 0,
       nl: fx.pos ? { x: fx.pos.x, blk: 0.8 * fx.pos.x } : null, nlNeg: fx.neg ? { x: fx.neg.x, blk: 0.8 * fx.neg.x } : null
@@ -1329,11 +1416,11 @@ if (typeof module !== 'undefined') module.exports = Motor;
       (S.face ? '<b>Superior</b> Φ' + phiTxt(S.face.phi) + ' c/ ' + S.face.s + ' cm · ' + f(Math.max(S.face.s - S.face.phi / 10, 0), 1) + ' cm livres entre barras<br>' : '') +
       'Laje sem estribos. Se Vsd > VRd1, a aba Cisalhamento indica a armadura transversal.</p></div>';
     var rows = [];
-    if (fx.pos) rows = rows.concat(memFlex('Momento positivo (Mk⁺)', fx.pos));
-    if (fx.neg) rows = rows.concat(memFlex('Momento negativo (Mk⁻)', fx.neg));
+    if (fx.pos) rows = rows.concat(memFlex('Momento positivo (' + mx + '⁺)', fx.pos));
+    if (fx.neg) rows = rows.concat(memFlex('Momento negativo (' + mx + '⁻)', fx.neg));
     rows.push(['Espaçamento'], ['s máx = mín(20 cm, 2h)', f(fx.smax, 0), 'cm'], ['Armadura máxima'], ['As + As′ (adotadas)', f(asTotL, 2), 'cm²/m'], ['Limite 4 % · Ac', f(0.04 * 100 * g.h, 2), 'cm²/m']);
     html += memoria(rows);
-    box.innerHTML = html;
+    return html;
   }
 
   function renderCisLaje(c) {
@@ -1396,7 +1483,7 @@ if (typeof module !== 'undefined') module.exports = Motor;
     $('sec-flexao').innerHTML = '';
     if (fx.errs.length) { box.innerHTML = errBox(fx.errs); return; }
     if (fx.esm) { box.innerHTML = flexEsmag(fx); return; }
-    if (isLaje()) { renderFlexaoLaje(c); return; }
+    if (isLaje()) { renderFlexaoLajeAll(c); return; }
     var g = c.geo.g, html = elemTag(), I = fx.inf, S = fx.sup;
     if (fx.pos) html += casoKpis('Momento positivo · Mk⁺ (tração embaixo)', fx.pos, g, 'cm²');
     if (fx.neg) html += casoKpis('Momento negativo · Mk⁻ (tração em cima)', fx.neg, g, 'cm²');
@@ -1444,13 +1531,19 @@ if (typeof module !== 'undefined') module.exports = Motor;
     var fx = c.flexao, g = c.geo.g, lj = isLaje();
     if (fx.errs.length || fx.esm) return null;
     var caa = parseInt(state.caa, 10) || 2, itens = [];
-    [['Momento positivo · Mk⁺ (tração embaixo)', true, state.Mk, fx.inf, fx.dSup], ['Momento negativo · Mk⁻ (tração em cima)', false, state.Mkn, fx.sup, fx.dSup]].forEach(function (q) {
+    var lst = [['Momento positivo · Mk⁺ (tração embaixo)', true, state.Mk, fx.inf, fx.dSup, fx.d], ['Momento negativo · Mk⁻ (tração em cima)', false, state.Mkn, fx.sup, fx.dSup, fx.d]];
+    if (lj && c.flexaoY) {
+      lst = [['Direção X · Mx⁺ (tração embaixo)', true, state.Mk, fx.inf, fx.dSup, fx.d], ['Direção X · Mx⁻ (tração em cima)', false, state.Mkn, fx.sup, fx.dSup, fx.d]];
+      var fy = c.flexaoY;
+      if (!fy.errs.length && !fy.esm) lst.push(['Direção Y · My⁺ (tração embaixo)', true, state.MkY, fy.inf, fy.dSup, fy.d], ['Direção Y · My⁻ (tração em cima)', false, state.MknY, fy.sup, fy.dSup, fy.d]);
+    }
+    lst.forEach(function (q) {
       var Mx = q[2] === '' ? 0 : num(q[2]);
       if (!(Mx > 0)) return;
       var face = q[3].face, it = { titulo: q[0], pos: q[1], Mk: Mx * kM() };
       if (!face || !(face.As > 0)) { it.erro = 'Sem armadura adotada nesta face.'; itens.push(it); return; }
       var inp = { laje: lj, bw: g.bw, h: g.h, bf: g.bf, hf: g.hf, fck: g.fck, fyk: g.fyk, cob: g.cob, phiT: g.phiT, Mk: it.Mk, tracaoInf: q[1], As: face.As, caa: caa };
-      if (lj) { inp.d = q[1] ? g.d : fx.dSup; inp.y1 = g.h - inp.d; inp.phi = face.phi; inp.s = face.s; }
+      if (lj) { inp.d = q[1] ? (q[5] || g.d) : q[4]; inp.y1 = g.h - inp.d; inp.phi = face.phi; inp.s = face.s; }
       else { inp.d = g.h - face.cg; inp.y1 = face.layers[0].y; inp.phi = face.layers[0].phi; inp.n1 = face.layers[0].n; }
       it.r = M.fissuracao(inp); itens.push(it);
     });
@@ -1689,7 +1782,9 @@ if (typeof module !== 'undefined') module.exports = Motor;
       var txt = function (x) { return x.face ? (isLaje() ? 'Φ' + phiTxt(x.face.phi) + ' c/ ' + x.face.s + ' cm' : layTxt(x.face)) : '–'; };
       html += card('flexao', 'Flexão' + (isLaje() ? ' · laje' : ''), pill(dup ? 'warn' : 'ok', dup ? 'Armadura dupla' : 'Armadura simples') + (fx.pos && fx.pos.isT ? ' ' + pill('info', 'Seção T') : ''),
         '<div class="big">' + f(I.face ? I.face.As : 0, 2) + '<small>cm²' + (isLaje() ? '/m' : '') + ' inferior</small></div><dl>' +
-        '<dt>Inferior</dt><dd>' + txt(I) + '</dd><dt>Superior</dt><dd>' + txt(S) + '</dd>' +
+        (c.flexaoY ? '<dt>X inferior</dt><dd>' + txt(I) + '</dd><dt>X superior</dt><dd>' + txt(S) + '</dd>' +
+          (c.flexaoY.inf ? '<dt>Y inferior</dt><dd>' + txt(c.flexaoY.inf) + '</dd><dt>Y superior</dt><dd>' + txt(c.flexaoY.sup) + '</dd>' : '<dt>Direção Y</dt><dd>' + esc((c.flexaoY.errs[0] || 'esmagamento')) + '</dd>')
+          : '<dt>Inferior</dt><dd>' + txt(I) + '</dd><dt>Superior</dt><dd>' + txt(S) + '</dd>') +
         '<dt>Momentos</dt><dd>' + (fx.pos ? 'Mk⁺' : '') + (fx.pos && fx.neg ? ' e ' : '') + (fx.neg ? 'Mk⁻' : '') + '</dd><dt>x / d</dt><dd>' + f(rr.kx, 3) + '</dd></dl>');
     }
     // cisalhamento
@@ -1853,11 +1948,18 @@ if (typeof module !== 'undefined') module.exports = Motor;
     var ef = [['Valores característicos (informados)']];
     if (num(state.Mk) > 0 || state.Mk !== '') ef.push(['Momento fletor positivo Mk⁺', f(num(state.Mk) || 0, 2), uM() + porM]);
     if (state.Mkn !== '' && num(state.Mkn) > 0) ef.push(['Momento fletor negativo Mk⁻', f(num(state.Mkn), 2), uM() + porM]);
-    ef.push(['Força cortante Vk', f(num(state.Vk) || 0, 2), uF() + porM]);
+    if (c.flexaoY) {
+      ef = ef.map(function (r) { return r.length > 1 ? [r[0].replace('Mk⁺', 'Mx⁺ (direção X)').replace('Mk⁻', 'Mx⁻ (direção X)'), r[1], r[2]] : r; });
+      if (num(state.MkY) > 0) ef.push(['Momento fletor positivo My⁺ (direção Y)', f(num(state.MkY), 2), uM() + porM]);
+      if (num(state.MknY) > 0) ef.push(['Momento fletor negativo My⁻ (direção Y)', f(num(state.MknY), 2), uM() + porM]);
+    }
+    ef.push(['Força cortante Vk' + (c.flexaoY ? ' (máximo entre X e Y)' : ''), f(num(state.Vk) || 0, 2), uF() + porM]);
     if (!lj) ef.push(['Momento torçor Tk', f(Tk || 0, 2), uM()]);
     ef.push(['Valores de cálculo (γf = 1,4)']);
     if (num(state.Mk) > 0) ef.push(['Md⁺ = 1,4·Mk⁺', f(1.4 * num(state.Mk), 2), uM() + porM]);
     if (state.Mkn !== '' && num(state.Mkn) > 0) ef.push(['Md⁻ = 1,4·Mk⁻', f(1.4 * num(state.Mkn), 2), uM() + porM]);
+    if (c.flexaoY && num(state.MkY) > 0) ef.push(['Md,y⁺ = 1,4·My⁺', f(1.4 * num(state.MkY), 2), uM() + porM]);
+    if (c.flexaoY && num(state.MknY) > 0) ef.push(['Md,y⁻ = 1,4·My⁻', f(1.4 * num(state.MknY), 2), uM() + porM]);
     ef.push(['Vsd = 1,4·Vk', f(1.4 * (num(state.Vk) || 0), 2), uF() + porM]);
     if (comTorcao) ef.push(['Tsd = 1,4·Tk', f(1.4 * Tk, 2), uM()]);
     b += D.tabelaMem(ef);
@@ -1868,8 +1970,8 @@ if (typeof module !== 'undefined') module.exports = Motor;
     else if (fx.esm) b += D.p('Há esmagamento do concreto na flexão: a armadura não foi determinada. Aumente a seção ou o fck.', { b: true });
     else {
       b += D.p('Hipóteses: diagrama retangular de tensões com 0,85·fcd e λ = 0,8, limite x/d ≤ 0,45, γc = 1,4 e γs = 1,15' + (tf ? ', seção T' : '') + '.');
-      if (fx.pos) { fx.pos.d = g.d; b += D.h2('Momento positivo (Mk⁺, tração embaixo)') + D.p(fx.pos.nomeCaso + (fx.pos.dupla ? ' (armadura dupla)' : ''), { i: true }) + D.tabelaMem(memFlex('Parâmetros e resultados', fx.pos).slice(1)); }
-      if (fx.neg) { fx.neg.d = fx.dSup; b += D.h2('Momento negativo (Mk⁻, tração em cima)') + D.p(fx.neg.nomeCaso + (fx.neg.dupla ? ' (armadura dupla)' : ''), { i: true }) + D.tabelaMem(memFlex('Parâmetros e resultados', fx.neg).slice(1)); }
+      if (fx.pos) { fx.pos.d = g.d; b += D.h2(c.flexaoY ? 'Direção X: momento positivo (Mx⁺, tração embaixo)' : 'Momento positivo (Mk⁺, tração embaixo)') + D.p(fx.pos.nomeCaso + (fx.pos.dupla ? ' (armadura dupla)' : ''), { i: true }) + D.tabelaMem(memFlex('Parâmetros e resultados', fx.pos).slice(1)); }
+      if (fx.neg) { fx.neg.d = fx.dSup; b += D.h2(c.flexaoY ? 'Direção X: momento negativo (Mx⁻, tração em cima)' : 'Momento negativo (Mk⁻, tração em cima)') + D.p(fx.neg.nomeCaso + (fx.neg.dupla ? ' (armadura dupla)' : ''), { i: true }) + D.tabelaMem(memFlex('Parâmetros e resultados', fx.neg).slice(1)); }
       if (fx.pos || fx.neg) b += D.p('Deformações no ELU (NBR 6118): encurtamento último do concreto εcu = 3,5‰ (fck ≤ 50 MPa) e alongamento máximo do aço de 10‰. No domínio 2 o aço fica em 10‰ e o concreto não atinge 3,5‰ (εc = 10·x/(d − x)); nos domínios 3 e 4 o concreto está em 3,5‰ e εs = 3,5·(d − x)/x. Em todos os casos usa-se o diagrama retangular simplificado (0,85·fcd sobre 0,8·x).', { i: true });
       var I = fx.inf, S = fx.sup, ad = [];
       b += D.h2('Armadura adotada');
@@ -1877,8 +1979,22 @@ if (typeof module !== 'undefined') module.exports = Motor;
         : 'Corte da viga: armadura inferior ' + layTxt(I.face) + '; superior ' + layTxt(S.face) + '; estribo Φ' + phiTxt(g.phiT) + ' mm; cobrimento ' + f(g.cob, 1) + ' cm.');
       if (lj) {
         var fa = function (nm, x) { return x.face ? [nm, 'Φ' + phiTxt(x.face.phi) + ' c/ ' + x.face.s + ' cm', f(x.face.As, 2), f(x.req, 2), okTxt(x.face.As + 1e-9 >= x.req)] : [nm, '–', '–', f(x.req, 2), x.req > 0 ? 'Não atende' : 'Dispensada']; };
-        b += D.tabelaGrade(['Face', 'Barras', 'As,ef (cm²/m)', 'As nec. (cm²/m)', 'Verificação'], [fa('Inferior', I), fa('Superior', S)], [1500, 2600, 1800, 1900, 1838]);
+        b += D.tabelaGrade(['Face', 'Barras', 'As,ef (cm²/m)', 'As nec. (cm²/m)', 'Verificação'], [fa(c.flexaoY ? 'Inferior X' : 'Inferior', I), fa(c.flexaoY ? 'Superior X' : 'Superior', S)], [1500, 2600, 1800, 1900, 1838]);
         b += D.p('Espaçamento máximo: ' + f(fx.smax, 0) + ' cm (menor entre 20 cm e 2h).');
+        if (c.flexaoY) {
+          var fyy = c.flexaoY;
+          b += D.p('Laje armada em duas direções: a tabela acima é a direção X (camada externa, d = ' + f(fx.d, 1) + ' cm). Direção Y na camada interna, sobre a X (d = ' + f(fyy.d, 1) + ' cm embaixo e ' + f(fyy.dSup, 1) + ' cm em cima).');
+          b += D.h2('Direção Y');
+          if (fyy.errs.length) b += erros(fyy.errs);
+          else if (fyy.esm) b += D.p('Há esmagamento do concreto na direção Y: aumente a espessura ou o fck.', { b: true });
+          else {
+            if (fyy.pos) { fyy.pos.d = fyy.d; b += D.h2('Momento positivo (My⁺, tração embaixo)') + D.tabelaMem(memFlex('Parâmetros e resultados', fyy.pos).slice(1)); }
+            if (fyy.neg) { fyy.neg.d = fyy.dSup; b += D.h2('Momento negativo (My⁻, tração em cima)') + D.tabelaMem(memFlex('Parâmetros e resultados', fyy.neg).slice(1)); }
+            b += D.tabelaGrade(['Face', 'Barras', 'As,ef (cm²/m)', 'As nec. (cm²/m)', 'Verificação'], [fa('Inferior Y', fyy.inf), fa('Superior Y', fyy.sup)], [1500, 2600, 1800, 1900, 1838]);
+          }
+        } else {
+          b += D.p('Laje armada em uma direção: na outra direção, armadura de distribuição As,dist ≥ ' + f(Math.max(0.2 * Math.max(I.face ? I.face.As : 0, S.face ? S.face.As : 0), 0.9, 0.5 * (fx.pos || fx.neg).Asmin), 2) + ' cm²/m (maior entre 20 % da principal, 0,9 cm²/m e 50 % de As,mín).');
+        }
       } else {
         var fv = function (nm, x) { return [nm, layTxt(x.face), f(x.face.As, 2), f(x.req, 2), x.face.excede ? 'Largura excedida' : okTxt(x.face.As + 1e-9 >= x.req)]; };
         b += D.tabelaGrade(['Face', 'Barras', 'As,ef (cm²)', 'As nec. (cm²)', 'Verificação'], [fv('Inferior', I), fv('Superior', S)], [1500, 2900, 1700, 1700, 1838]);
@@ -2134,7 +2250,8 @@ if (typeof module !== 'undefined') module.exports = Motor;
     $('phiT').value = state.phiT; $('phiT2').value = state.phiT;
     secLog = []; secTag = 'flex'; renderFlexao(c); renderFis(c); secTag = 'cis'; renderCis(c); secTag = 'tor'; renderTor(c); secTag = '';
     renderResumo(c); setLayerInfo(c); adotCis(c); adotTor(c); setGroupInfo(c);
-    setStatus('flexao', c.flexao.errs.length ? 'warn' : statusOf([], c.flexao.r, false));
+    var fY = c.flexaoY, flexWarn = c.flexao.errs.length || (fY && fY.errs.length);
+    setStatus('flexao', flexWarn ? 'warn' : (fY && fY.esm ? statusOf([], fY.r, false) : statusOf([], c.flexao.r, false)));
     setStatus('cisalhamento', c.cis.errs.length ? 'warn' : statusOf([], c.cis.r, false));
     setStatus('torcao', isLaje() ? '' : c.tor.errs.length ? 'warn' : statusOf([], c.tor.r, false));
     // campos automáticos da torção
@@ -2151,6 +2268,7 @@ if (typeof module !== 'undefined') module.exports = Motor;
     if (isLaje()) dsug = g.h - g.cob - ph / 20;
     var dsupTxt = c.flexao.dSup && c.flexao.pos !== undefined && state.dSup === '' ? ' d superior automático: ' + f(c.flexao.dSup, 1) + ' cm.' : '';
     $('dhint').innerHTML = isFinite(dsug) ? (isLaje() ? 'Com Φ' + phiTxt(ph) + ' inferior: d ≈ ' : 'Pelas camadas inferiores: d ≈ ') + f(dsug, 1) + ' cm. <button type="button" id="usad">Usar</button>' + dsupTxt : '';
+    if (isLaje()) $('dhint').innerHTML = 'd calculado pelo cobrimento e pelas barras: ' + (isLaje2() ? 'X inferior ' + f(g.d, 1) + ' cm, superior ' + f(g.dSupX, 1) + ' cm; Y (camada interna) inferior ' + f(g.dY, 1) + ' cm, superior ' + f(g.dSupY, 1) + ' cm.' : 'inferior ' + f(g.d, 1) + ' cm, superior ' + f(g.dSupX, 1) + ' cm.');
     var ub = $('usad'); if (ub) ub.onclick = function () { state.d = String(Math.round(dsug * 10) / 10).replace('.', ','); $('d').value = state.d; save(); refresh(); };
     // validação visual
     var dBad = c.geo.errs.some(function (e) { return e.indexOf('d ') === 0 || e.indexOf('d deve') === 0; });
@@ -2210,8 +2328,8 @@ if (typeof module !== 'undefined') module.exports = Motor;
     });
   }
   var bak = {};
-  var TIPO_KEYS = ['bw', 'h', 'bf', 'hf', 'cob', 'd', 'phiT', 'ramos', 'Mk', 'Vk', 'Tk', 'phiTr', 'phiCo', 'nPele', 'sTr', 'sCo', 'Mkn', 'dSup', 'layInf', 'laySup', 'sEst'];
-  var LAJE_DEF = { bw: '100', h: '12', bf: '', hf: '', cob: '2.5', d: '9', phiT: '5', ramos: '2', Mk: '10', Vk: '20', Tk: '0', phiTr: '8', phiCo: '5', nPele: '', sTr: '', sCo: '', Mkn: '', dSup: '', layInf: '8:', laySup: '5:', sEst: '' };
+  var TIPO_KEYS = ['bw', 'h', 'bf', 'hf', 'cob', 'd', 'phiT', 'ramos', 'Mk', 'Vk', 'Tk', 'phiTr', 'phiCo', 'nPele', 'sTr', 'sCo', 'Mkn', 'dSup', 'layInf', 'laySup', 'sEst', 'lajeDir', 'MkY', 'MknY', 'phiTrY', 'phiCoY', 'sTrY', 'sCoY'];
+  var LAJE_DEF = { bw: '100', h: '12', bf: '', hf: '', cob: '2.5', d: '9', phiT: '5', ramos: '2', Mk: '10', Vk: '20', Tk: '0', phiTr: '8', phiCo: '5', nPele: '', sTr: '', sCo: '', Mkn: '', dSup: '', layInf: '8:', laySup: '5:', sEst: '', lajeDir: '1', MkY: '', MknY: '', phiTrY: '8', phiCoY: '5', sTrY: '', sCoY: '' };
   function setTipo(t) {
     if (t === state.tipo) return;
     bak[state.tipo] = {}; TIPO_KEYS.forEach(function (k) { bak[state.tipo][k] = state[k]; });
@@ -2232,12 +2350,18 @@ if (typeof module !== 'undefined') module.exports = Motor;
     $('t-laje').setAttribute('aria-pressed', l ? 'true' : 'false');
     Array.prototype.forEach.call(document.querySelectorAll('.onlyviga'), function (el) { el.hidden = l; });
     Array.prototype.forEach.call(document.querySelectorAll('.onlylaje'), function (el) { el.hidden = !l; });
+    var l2 = l && state.lajeDir === '2';
+    Array.prototype.forEach.call(document.querySelectorAll('.onlylaje2'), function (el) { el.hidden = !l2; });
+    $('ld-1').setAttribute('aria-pressed', l2 ? 'false' : 'true'); $('ld-2').setAttribute('aria-pressed', l2 ? 'true' : 'false');
+    $('nMk').textContent = l2 ? 'Mx⁺' : 'Mk⁺'; $('nMkn').textContent = l2 ? 'Mx⁻' : 'Mk⁻';
+    $('Mkn').placeholder = l2 ? 'vazio = sem Mx⁻' : 'vazio = sem Mk⁻';
+    $('ldxT').textContent = l2 ? 'Direção X' : 'Direção principal';
     $('lphiT').hidden = l;
     $('bw').disabled = l; if (l) { state.bw = '100'; $('bw').value = '100'; }
     $('lbw').firstChild.nodeValue = l ? 'Largura da faixa ' : 'bw ';
     $('lramos').textContent = l ? 'Ramos por metro (se armar ao cisalhamento)' : 'Ramos do estribo';
     $('hef').textContent = l ? 'Esforços por metro' : 'Esforços';
-    $('efhint').textContent = l ? 'Mk e Vk são os esforços característicos por metro de largura. Os esforços de cálculo são majorados por γf = 1,4.' : 'Os esforços de cálculo são majorados por γf = 1,4. Tk só é usado no módulo Torção.';
+    $('efhint').textContent = l ? (l2 ? 'Momentos característicos por metro em cada direção; Vk é o maior cortante por metro entre X e Y. Os esforços de cálculo são majorados por γf = 1,4.' : 'Mk e Vk são os esforços característicos por metro de largura, na direção principal; na outra direção vai a armadura de distribuição. Os esforços de cálculo são majorados por γf = 1,4.') : 'Os esforços de cálculo são majorados por γf = 1,4. Tk só é usado no módulo Torção.';
     $('tipohint').textContent = l ? 'Laje maciça em faixa de 100 cm. Verifica Vsd contra VRd1 e não desenha estribos na seção.' : 'Viga com estribos, seção retangular ou T.';
     $('cis-laje-opts').hidden = !l;
     $('tor-laje').hidden = !l; $('tor-viga').hidden = l;
@@ -2259,7 +2383,7 @@ if (typeof module !== 'undefined') module.exports = Motor;
   function setUnits(u) {
     if (u === state.unid) return;
     var factF = u === 'tf' ? 0.1 : 10, factM = u === 'tf' ? 0.1 : 10; // tf = 10 kN, tf·m = 10 kN·m
-    ['Mk', 'Mkn', 'Vk', 'Tk'].forEach(function (k) {
+    ['Mk', 'Mkn', 'MkY', 'MknY', 'Vk', 'Tk'].forEach(function (k) {
       var v = num(state[k]);
       if (isFinite(v)) { state[k] = String(Math.round(v * (k === 'Vk' ? factF : factM) * 1000) / 1000).replace('.', ','); $(k).value = state[k]; }
     });
@@ -2270,7 +2394,9 @@ if (typeof module !== 'undefined') module.exports = Motor;
   function syncUnits() {
     $('u-kn').setAttribute('aria-pressed', isTf() ? 'false' : 'true');
     $('u-tf').setAttribute('aria-pressed', isTf() ? 'true' : 'false');
-    $('lm').textContent = uM() + ' · tração embaixo'; $('lmn').textContent = uM() + ' · tração em cima'; $('lv').textContent = uF(); $('lt').textContent = uM();
+    $('lm').textContent = uM() + ' · tração embaixo'; $('lmn').textContent = uM() + ' · tração em cima';
+    Array.prototype.forEach.call(document.querySelectorAll('.lmY'), function (e) { e.textContent = uM() + ' · tração embaixo'; });
+    Array.prototype.forEach.call(document.querySelectorAll('.lmY2'), function (e) { e.textContent = uM() + ' · tração em cima'; }); $('lv').textContent = uF(); $('lt').textContent = uM();
   }
 
   function fillInputs() {
@@ -2300,6 +2426,8 @@ if (typeof module !== 'undefined') module.exports = Motor;
     });
     $('t-viga').addEventListener('click', function () { setTipo('viga'); });
     $('t-laje').addEventListener('click', function () { setTipo('laje'); });
+    $('ld-1').addEventListener('click', function () { state.lajeDir = '1'; refresh(); });
+    $('ld-2').addEventListener('click', function () { state.lajeDir = '2'; refresh(); });
     $('u-kn').addEventListener('click', function () { setUnits('kN'); });
     $('u-tf').addEventListener('click', function () { setUnits('tf'); });
     $('relink').addEventListener('click', function () {
