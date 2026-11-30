@@ -263,7 +263,7 @@ td .pill { font-size: 11.5px; padding: 2px 8px; }
 
 <div class="wrap">
   <header>
-    <p class="eyebrow">Aplicativo v4.7 · base: roteiro v1.1 · verificação preliminar</p>
+    <p class="eyebrow">Aplicativo v4.8 · base: roteiro v1.1 · verificação preliminar</p>
     <h1>Flutuação em Caixas</h1>
     <p class="sub">Caixas enterradas de concreto armado: fator de segurança contra flutuação nas etapas construtiva e de operação, e esforços por elementos finitos e dimensionamento das armaduras das lajes e paredes.</p>
   </header>
@@ -514,7 +514,7 @@ td .pill { font-size: 11.5px; padding: 2px 8px; }
         <ul class="lim">
           <li><b>Hipótese 1 · sem sobrecarga:</b> só as ações permanentes (peso próprio, solo, empuxo, água externa e subpressão; água interna quando houver).</li>
           <li><b>Hipótese 2 · sobrecarga no terreno q</b> (item B, Sobrecarga e empuxo): q sobre a laje de topo e a aba inferior (vertical) e o empuxo K · q nas paredes (lateral). As duas parcelas entram juntas ou separadas.</li>
-          <li><b>Hipótese 3 · veículo, carga móvel CM</b> (item B, Sobrecarga de veículo): CM concentrada no centro da laje de topo (ou nas bordas da abertura) e, ao mesmo tempo, a sobrecarga q<sub>CM</sub> no terreno junto às paredes (padrão 20 kN/m², sobrecarga mínima da NBR 11682 para estruturas de contenção), que gera o empuxo K · q<sub>CM</sub> nas paredes. Com CM = 0 esta hipótese não existe e q<sub>CM</sub> não atua.</li>
+          <li><b>Hipótese 3 · veículo, carga móvel CM</b> (item B, Sobrecarga de veículo): CM concentrada no centro da laje de topo (ou nas bordas da abertura) e, ao mesmo tempo, a sobrecarga q<sub>CM</sub> no terreno junto às paredes (padrão 20 kN/m², sobrecarga mínima da NBR 11682:2009 para estruturas de contenção), que gera o empuxo K · q<sub>CM</sub> nas paredes. Com CM = 0 esta hipótese não existe e q<sub>CM</sub> não atua.</li>
           <li>A aba da laje de topo (balanço) é verificada com a hipótese 2 (q); o veículo não atua nela.</li>
         </ul>
       </section>
@@ -577,7 +577,7 @@ td .pill { font-size: 11.5px; padding: 2px 8px; }
       <section class="panel" aria-label="Cortante">
         <h2><span class="n">D</span>Cortante nas faces dos apoios</h2>
         <div class="tablewrap" id="arm-shear"></div>
-        <p class="msg" style="margin-top:10px">V<sub>Rd1</sub> = τ<sub>Rd</sub> · k · (1,2 + 40ρ<sub>1</sub>) · b<sub>w</sub> · d, com τ<sub>Rd</sub> = 0,25 f<sub>ctd</sub>, k = 1,6 − d ≥ 1 e ρ<sub>1</sub> da armadura tracionada no apoio (NBR 6118, 19.4.1). k = 1,6 − d vale quando pelo menos 50 % da armadura tracionada chega ao apoio (malhas contínuas); caso contrário, use k = 1. A compressão normal (σ<sub>cp</sub>) é desprezada, a favor da segurança; a tração N<sub>d</sub> concomitante ao maior cortante reduz V<sub>Rd1</sub> em 0,15 · (N<sub>d</sub> / A<sub>c</sub>) · b<sub>w</sub> · d.</p>
+        <p class="msg" style="margin-top:10px">V<sub>Rd1</sub> = τ<sub>Rd</sub> · k · (1,2 + 40ρ<sub>1</sub>) · b<sub>w</sub> · d, com τ<sub>Rd</sub> = 0,25 f<sub>ctd</sub>, k = 1,6 − d ≥ 1 e ρ<sub>1</sub> da armadura tracionada no apoio (NBR 6118:2026, 19.4.1). k = 1,6 − d vale quando pelo menos 50 % da armadura tracionada chega ao apoio (malhas contínuas); caso contrário, use k = 1. A compressão normal (σ<sub>cp</sub>) é desprezada, a favor da segurança; a tração N<sub>d</sub> concomitante ao maior cortante reduz V<sub>Rd1</sub> em 0,15 · (N<sub>d</sub> / A<sub>c</sub>) · b<sub>w</sub> · d.</p>
       </section>
 
       <details class="panel">
@@ -1530,13 +1530,13 @@ const Arm = (function () {
     const Ms = Md - Nd * lim / 100, r = flex(Ms, h, dl, P);
     return { As: r.As + Nd / P.fyd, xi: r.xi, d, ok: r.ok, mode: 'flexo-tração' };
   }
-  // NBR 6118, 17.3.5.2.1: Md,mín = 0,8 W0 fctk,sup, com ρ ≥ 0,15 %.
+  // NBR 6118:2026, 17.3.5.2.1: Md,mín = 0,8 W0 fctk,sup, com ρ ≥ 0,15 %.
   function asMin(h, dl, P) {
     const b = 100, W0 = b * h * h / 6, Mdmin = 0.8 * W0 * P.fctksup / 10 / 100;
     const r = flex(Mdmin, h, dl, P);
     return { As: Math.max(Number.isFinite(r.As) ? r.As : 0, 0.0015 * b * h), Mdmin };
   }
-  // Abertura de fissuras (NBR 6118, 17.3.3.2), estádio II. Mser em kN·m/m; Nser (kN/m, + = tração) opcional:
+  // Abertura de fissuras (NBR 6118:2026, 17.3.3.2), estádio II. Mser em kN·m/m; Nser (kN/m, + = tração) opcional:
   // flexo-tração com grande excentricidade → σs = [(M − N (d − h/2)) / z + N] / As; pequena excentricidade
   // (seção toda tracionada) → força na face = N (h/2 − d′ + e) / (d − d′), com as duas faces armadas.
   function crack(Mser, As, phi, s, h, dl, P, Nser) {
@@ -1562,7 +1562,7 @@ const Arm = (function () {
     svc.forEach(o => { if (!o) return; const c = crack(o.M, As, phi, s, h, dl, P, o.N); c.lim = o.lim; c.est = !!o.est; c.ratio = c.wk / o.lim; if (!gov || c.ratio > gov.ratio) gov = c; });
     return gov || Object.assign(crack(0, As, phi, s, h, dl, P), { lim: 1, ratio: 0 });
   }
-  // Cortante sem armadura transversal (NBR 6118, 19.4.1). Nd (kN/m, + = tração) reduz V_Rd1 com
+  // Cortante sem armadura transversal (NBR 6118:2026, 19.4.1). Nd (kN/m, + = tração) reduz V_Rd1 com
   // 0,15 σcp, σcp = −Nd / Ac. kN/m.
   function vrd1(As, h, dl, P, Nd) {
     const dm = (h - dl) / 100, rho1 = Math.min(0.02, As / (100 * (h - dl)));
@@ -2193,7 +2193,7 @@ const FIELDS = [
   { key: 'wlimE', lab: 'w<sub>k,lim</sub> de estanqueidade', tip: 'Abertura máxima de fissuras com a caixa cheia (operação e teste de estanqueidade)', unit: 'mm', gt: 0, dec: 2 },
   { key: 'q', lab: 'Sobrecarga no terreno, q', tip: 'Sobrecarga variável sobre o terreno e a laje de topo', unit: 'kN/m²', ge: 0, dec: 1 },
   { key: 'Pv', lab: 'Sobrecarga de veículo (carga móvel), CM', tip: 'Carga móvel concentrada no centro da laje de topo (0 = sem veículo)', unit: 'kN', ge: 0, dec: 1 },
-  { key: 'qcm', lab: 'Sobrecarga do veículo no terreno, q<sub>CM</sub>', tip: 'Sobrecarga uniforme no terreno junto às paredes quando há veículo (NBR 11682: mínimo 20 kPa); gera empuxo K · q<sub>CM</sub> nas paredes', unit: 'kN/m²', ge: 0, dec: 1 },
+  { key: 'qcm', lab: 'Sobrecarga do veículo no terreno, q<sub>CM</sub>', tip: 'Sobrecarga uniforme no terreno junto às paredes quando há veículo (NBR 11682:2009 — mínimo 20 kPa); gera empuxo K · q<sub>CM</sub> nas paredes', unit: 'kN/m²', ge: 0, dec: 1 },
   { key: 'av', lab: 'Lado da área de contato, a', tip: 'Lado do quadrado de contato da roda na superfície', unit: 'm', gt: 0, dec: 2 },
   { key: 'gg', lab: 'γ<sub>g</sub> permanentes', tip: 'Coeficiente de ponderação das ações permanentes (solo, água, peso próprio)', unit: '', ge: 1, dec: 2 },
   { key: 'gq', lab: 'γ<sub>q</sub> sobrecarga', tip: 'Coeficiente de ponderação da sobrecarga', unit: '', ge: 0, dec: 2 },
@@ -2217,11 +2217,11 @@ const LAYOUT = [
   { sec: 'prem', title: 'Divisores', cols: 2, keys: ['fc', 'fs', 'fst', 'fa'] },
   { sec: 'prem', title: 'Critério', cols: 2, keys: ['fsmin'] },
   { sec: 'am', title: 'Materiais', cols: 2, keys: ['fck', 'fyk', 'gmc', 'gms'] },
-  { sec: 'am', title: 'Seção e fissuração', cols: 2, keys: ['dl', 'wlim', 'wlimE'], note: 'Seção de cálculo b = 100 cm e h = espessura do elemento. w<sub>k,lim</sub>: CAA I 0,4 mm; CAA II e III 0,3 mm; CAA IV 0,2 mm (NBR 6118, Tabela 13.4), na caixa vazia. w<sub>k,lim</sub> de estanqueidade: vale com a caixa cheia (operação e teste de estanqueidade); usualmente 0,1 a 0,2 mm, conforme a norma específica de reservatórios.' },
+  { sec: 'am', title: 'Seção e fissuração', cols: 2, keys: ['dl', 'wlim', 'wlimE'], note: 'Seção de cálculo b = 100 cm e h = espessura do elemento. w<sub>k,lim</sub>: CAA I 0,4 mm; CAA II e III 0,3 mm; CAA IV 0,2 mm (NBR 6118:2026, Tabela 13.4), na caixa vazia. w<sub>k,lim</sub> de estanqueidade: vale com a caixa cheia (operação e teste de estanqueidade); usualmente 0,1 a 0,2 mm, conforme a norma específica de reservatórios.' },
   { sec: 'aa', title: 'Apoio elástico (Winkler)', cols: 2, keys: ['kv', 'sadm'], note: 'k<sub>v</sub> em kN/m³ (kPa por metro de recalque): molas sob a laje de fundo e a aba, só de compressão. Ordem de grandeza: argila mole 5.000–15.000; areia média 20.000–50.000; areia compacta 50.000–120.000 kN/m³. σ<sub>adm</sub> em kPa = kN/m² (1 kgf/cm² = 98,07 kPa; 200 kPa ≈ 2,0 kgf/cm²): a maior tensão de contato característica é comparada com ela. Use os valores do laudo geotécnico.' },
   { sec: 'aa', title: 'Sobrecarga e empuxo', cols: 2, keys: ['q'], check: { key: 'k0', text: 'Empuxo em repouso K<sub>0</sub> = 1 − sen φ (desmarcado: empuxo ativo K<sub>a</sub>, com a coesão)' }, note: 'q atua sobre a laje de topo, sobre a aba e nas paredes como K · q. É a hipótese 2 de ação variável; não atua junto com o veículo (hipótese 3).' },
-  { sec: 'aa', title: 'Sobrecarga de veículo (carga móvel CM)', cols: 2, keys: ['Pv', 'av', 'qcm'], note: 'Carga concentrada variável no centro da laje de topo (0 = sem veículo), espraiada a 45° pelo solo de cobertura e pela meia espessura da laje: quadrado de lado a + 2·cobertura + e<sub>s</sub> no plano médio. Com abertura na laje de topo, a tampa leva a carga às bordas da abertura (carga de linha no contorno). Com veículo, o terreno junto às paredes recebe q<sub>CM</sub> (NBR 11682: sobrecarga mínima de 20 kPa), que gera o empuxo K · q<sub>CM</sub> nas paredes. CM e K · q<sub>CM</sub> formam a hipótese 3, sem a sobrecarga q (0 ou γ<sub>q</sub>; ψ<sub>1</sub> no ELS frequente). Com CM = 0, q<sub>CM</sub> não atua.' },
-  { sec: 'aa', title: 'Coeficientes', cols: 3, keys: ['gg', 'gq', 'psi1'], note: 'ELU: cada ação com 1,0 ou γ<sub>g</sub> (permanentes) e 0 ou γ<sub>q</sub> (sobrecarga), nas 16 combinações. ELS frequente: g + ψ<sub>1</sub> q. ψ<sub>1</sub> pela NBR 6118, Tabela 11.2: 0,4 sem predominância de equipamentos ou de concentração de pessoas; 0,6 com predominância; 0,7 em bibliotecas, arquivos, oficinas e garagens. Para tráfego de veículos, use o valor da norma de cargas móveis aplicável.' },
+  { sec: 'aa', title: 'Sobrecarga de veículo (carga móvel CM)', cols: 2, keys: ['Pv', 'av', 'qcm'], note: 'Carga concentrada variável no centro da laje de topo (0 = sem veículo), espraiada a 45° pelo solo de cobertura e pela meia espessura da laje: quadrado de lado a + 2·cobertura + e<sub>s</sub> no plano médio. Com abertura na laje de topo, a tampa leva a carga às bordas da abertura (carga de linha no contorno). Com veículo, o terreno junto às paredes recebe q<sub>CM</sub> (NBR 11682:2009 — sobrecarga mínima de 20 kPa), que gera o empuxo K · q<sub>CM</sub> nas paredes. CM e K · q<sub>CM</sub> formam a hipótese 3, sem a sobrecarga q (0 ou γ<sub>q</sub>; ψ<sub>1</sub> no ELS frequente). Com CM = 0, q<sub>CM</sub> não atua.' },
+  { sec: 'aa', title: 'Coeficientes', cols: 3, keys: ['gg', 'gq', 'psi1'], note: 'ELU: cada ação com 1,0 ou γ<sub>g</sub> (permanentes) e 0 ou γ<sub>q</sub> (sobrecarga), nas 16 combinações. ELS frequente: g + ψ<sub>1</sub> q. ψ<sub>1</sub> pela NBR 6118:2026, Tabela 11.2: 0,4 sem predominância de equipamentos ou de concentração de pessoas; 0,6 com predominância; 0,7 em bibliotecas, arquivos, oficinas e garagens. Para tráfego de veículos, use o valor da norma de cargas móveis aplicável.' },
   { sec: 'emod', title: 'Malha', cols: 2, keys: ['hm'], note: 'Elementos de casca de até h; junto às ligações parede-laje a malha é refinada (até e/4). 10 cm é um bom padrão; malhas abaixo de 7,5 cm ficam lentas.' }
 ];
 const decOf = f => f.dec != null ? f.dec : (['phi', 'gc', 'gd', 'gsat', 'gw'].includes(f.key) ? 1 : 2);
@@ -2408,6 +2408,7 @@ function memorialSvg(m, oper) {
   s = s.replace(vb[0], 'viewBox="-50 0 ' + W + ' ' + H + '"');
   s = s.replace(/font-size="([\d.]+)"/g, (a, n) => 'font-size="' + (parseFloat(n) * 1.45).toFixed(1) + '"');
   s = s.replace(/var\(--([a-z-]+)\)/g, (a, k) => PRINT[k] || '#000000');
+  s = s.replace(/<(text|tspan)([^>]*)>/g, (a, t, at) => '<' + t + at.replace(/fill:\s*[^;"]+/g, 'fill:#000000').replace(/fill="[^"]*"/g, 'fill="#000000"') + '>');   // textos das figuras em preto
   s = s.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" font-family="Arial, Helvetica, sans-serif" ');
   s = s.replace('</defs>', '</defs><style>.halo{paint-order:stroke;stroke:#ffffff;stroke-width:3.5px;stroke-linejoin:round}</style><rect width="100%" height="100%" fill="#ffffff"/>');
   return { svg: s, W, H };
@@ -2462,7 +2463,8 @@ function zipStore(files) {
 }
 
 /* helpers WordprocessingML */
-const wRun = (t, o = {}) => `<w:r><w:rPr>${o.b ? '<w:b/>' : ''}${o.i ? '<w:i/>' : ''}${o.color ? `<w:color w:val="${o.color}"/>` : ''}<w:sz w:val="${o.sz || 14}"/></w:rPr><w:t xml:space="preserve">${xesc(t)}</w:t></w:r>`;
+// memoriais: todo o texto em preto (sem cinza nem cores), só normal ou negrito
+const wRun = (t, o = {}) => `<w:r><w:rPr>${o.b ? '<w:b/>' : ''}<w:color w:val="000000"/><w:sz w:val="${o.sz || 14}"/></w:rPr><w:t xml:space="preserve">${xesc(t)}</w:t></w:r>`;
 const wPar = (runs, o = {}) => `<w:p><w:pPr>${o.keep ? '<w:keepNext/>' : ''}<w:spacing w:before="${o.before || 0}" w:after="${o.after || 0}"/><w:jc w:val="${o.al || 'left'}"/></w:pPr>${runs}</w:p>`;
 const wGap = '<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"/></w:pPr></w:p>';
 function wCell(w, content, o = {}) {
@@ -2610,7 +2612,7 @@ function soilCard(A) {
     `kgf/cm² (${fmt(s.sMax, 1)} kPa)<br>` + (s.sadm ? `σ<sub>adm</sub> = ${fmt(s.sadm / K, 2)} kgf/cm² (${fmt(s.sadm, 0)} kPa) · ${fmt(s.util * 100, 0)} %<br>` : 'informe σ<sub>adm</sub> para verificar<br>') +
     `recalque máx. ${fmt(s.wMax != null ? s.wMax : A.wMax, 2)} mm${s.govW ? ` (${lc1(s.govW.lab)})` : ''}`);
 }
-// punção da laje de topo sob a carga de veículo (NBR 6118, 19.5), área carregada no topo da laje
+// punção da laje de topo sob a carga de veículo (NBR 6118:2026, 19.5), área carregada no topo da laje
 function puncCalc(m) {
   const p = m.p; if (!(p.Pv > 0)) return null;
   const P = Arm.mat(p), cover = Math.max(0, -m.z.topTop), a1 = Math.max(0.05, +p.av || 0.2) + 2 * cover, d = p.es - p.dl / 100;
@@ -2625,7 +2627,7 @@ function puncHtml(m) {
   if (!c) return '<p class="msg">Sem sobrecarga de veículo (CM = 0 na aba Esforços, item B).</p>';
   if (c.open) return '<p class="msg">Laje de topo com abertura: a tampa leva a carga do veículo às bordas da abertura, sem carga concentrada na laje. A flexão e o cortante dessa carga estão no modelo de elementos finitos e na verificação das armaduras.</p>';
   const r = (l, v, lim, ok) => `<tr><td class="l">${l}</td><td class="num">${fmt(v, 3)}</td><td class="num">${fmt(lim, 3)}</td><td class="l" style="color:var(${ok ? '--ok' : '--bad'});font-weight:600">${ok ? '✓ atende' : '✕ não atende'}</td></tr>`;
-  return `<table class="calc"><thead><tr><th class="l">Contorno (NBR 6118, 19.5)</th><th class="num" style="text-transform:none">τ<sub>Sd</sub>, MPa</th><th class="num" style="text-transform:none">τ<sub>Rd</sub>, MPa</th><th class="l">Situação</th></tr></thead><tbody>` +
+  return `<table class="calc"><thead><tr><th class="l">Contorno (NBR 6118:2026, 19.5)</th><th class="num" style="text-transform:none">τ<sub>Sd</sub>, MPa</th><th class="num" style="text-transform:none">τ<sub>Rd</sub>, MPa</th><th class="l">Situação</th></tr></thead><tbody>` +
     r(`C (face da área carregada), u<sub>0</sub> = ${fmt(c.u0, 2)} m: τ<sub>Rd2</sub> = 0,27·α<sub>v2</sub>·f<sub>cd</sub>`, c.t0, c.tR2, c.ok0) +
     (c.alcanca ? `<tr><td class="l" colspan="4">C′ (a 2d da área carregada) chega aos apoios: a carga é transmitida direto às paredes e a punção em C′ não governa; o cortante está no modelo de elementos finitos.</td></tr>` :
       r(`C′ (a 2d), u<sub>1</sub> = ${fmt(c.u1, 2)} m: τ<sub>Rd1</sub> = 0,13·(1 + √(20/d))·(100·ρ·f<sub>ck</sub>)<sup>1/3</sup>, ρ = ${fmt(c.rho * 100, 2)} %`, c.t1, c.tR1, c.ok1)) +
@@ -2911,7 +2913,7 @@ function armTableHtml(A, sel, chk, asMaxOk, RF) {
   const opt = (vals, cur, f) => vals.map(v => `<option value="${v}"${v === cur ? ' selected' : ''}>${f(v)}</option>`).join('');
   const pills = bad => bad.length ? bad.map(b => `<span class="pill bad">${b}</span>`).join(' ') : '<span class="pill ok">✓ Atende</span>';
   const nd = v => v > 0.005 ? '+' + fmt(v, 1) : fmt(v, 1);
-  let h = `<table class="armt"><thead><tr><th class="l">Armadura</th><th class="l">Face tracionada</th><th>M<sub>d</sub></th><th>N<sub>d</sub></th><th>M<sub>ser</sub></th><th>A<sub>s,calc</sub></th><th>A<sub>s,mín</sub></th><th>A<sub>s,nec</sub></th><th>Barras adotadas</th><th>A<sub>s,ef</sub></th><th>w<sub>k</sub></th><th class="l">Verificações NBR 6118</th></tr>
+  let h = `<table class="armt"><thead><tr><th class="l">Armadura</th><th class="l">Face tracionada</th><th>M<sub>d</sub></th><th>N<sub>d</sub></th><th>M<sub>ser</sub></th><th>A<sub>s,calc</sub></th><th>A<sub>s,mín</sub></th><th>A<sub>s,nec</sub></th><th>Barras adotadas</th><th>A<sub>s,ef</sub></th><th>w<sub>k</sub></th><th class="l">Verificações NBR 6118:2026</th></tr>
     <tr class="units"><th></th><th></th><th>kN·m/m</th><th>kN/m</th><th>kN·m/m</th><th>cm²/m</th><th>cm²/m</th><th>cm²/m</th><th></th><th>cm²/m</th><th>mm</th><th></th></tr></thead><tbody>`;
   A.groups.forEach(g => {
     h += `<tr class="grp"><td colspan="12">${g.name} · h = ${fmt(g.h * 100, 0)} cm · s<sub>máx</sub> = ${fmt(Arm.sMax(g.h * 100), 0)} cm · ø<sub>máx</sub> = ${fmt(g.h * 1000 / 8, 0)} mm</td></tr>`;
@@ -2984,6 +2986,7 @@ function printSvg(svg, fontScale = 1.3) {
   const W = parseFloat(vb[1]), H = parseFloat(vb[2]);
   let s = svg.replace(/font-size="([\d.]+)"/g, (a, n) => 'font-size="' + (parseFloat(n) * fontScale).toFixed(1) + '"');
   s = s.replace(/var\(--([a-z-]+)\)/g, (a, k) => PRINT[k] || '#000000');
+  s = s.replace(/<(text|tspan)([^>]*)>/g, (a, t, at) => '<' + t + at.replace(/fill:\s*[^;"]+/g, 'fill:#000000').replace(/fill="[^"]*"/g, 'fill="#000000"') + '>');   // textos das figuras em preto
   s = s.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" font-family="Arial, Helvetica, sans-serif" ');
   const end = s.indexOf('>') + 1;
   s = s.slice(0, end) + '<style>.halo{paint-order:stroke;stroke:#ffffff;stroke-width:3.5px;stroke-linejoin:round}</style><rect width="100%" height="100%" fill="#ffffff"/>' + s.slice(end);
@@ -3064,8 +3067,8 @@ function mapaPlan(fe, m, c, mode, unit) {
   const banda = v => Math.min(NF - 1, Math.max(0, Math.floor((sg * v - clo) / span * NF)));
   const cores = Array.from({ length: NF }, (_, i) => mapaCorFaixa(i, NF)), css = c3 => `rgb(${c3[0]},${c3[1]},${c3[2]})`;
   // desenho
-  const SW = 900, SH = 860, legW = 165, padL = 20, padB = 52, S = 1.5;
-  const sc = Math.min((SW - legW - padL - 20) / W, (SH - 50 - padB) / (H + 0.6));
+  const SW = 900, SH = 880, legW = 165, padL = 20, padB = 66, S = 1.5;
+  const sc = Math.min((SW - legW - padL - 20) / W, (SH - 60 - padB) / (H + 0.75));
   const ox = padL + ((SW - legW - padL - 20) - W * sc) / 2, oy = SH - padB - 0.15 * sc;
   const X = a => ox + a * sc, Y = b => oy - b * sc;
   const cv = document.createElement('canvas'); cv.width = SW * S; cv.height = SH * S;
@@ -3077,26 +3080,35 @@ function mapaPlan(fe, m, c, mode, unit) {
     g.beginPath(); P.forEach(([a, b], k) => k ? g.lineTo(X(a), Y(b)) : g.moveTo(X(a), Y(b))); g.closePath();
     g.fillStyle = col; g.strokeStyle = col; g.lineWidth = 0.5; g.fill(); g.stroke();
   });
-  const LAB = { top: 'Laje de topo (planta)', bot: 'Laje de fundo e aba (planta)', wx: 'Parede longa (x = +B/2)', wy: 'Parede curta (y = +L/2)' };
-  g.strokeStyle = '#1f2b37'; g.fillStyle = '#1f2b37'; g.lineWidth = 1.6; g.textAlign = 'center';
+  // rótulos em duas linhas, centrados em cada peça e reduzidos se não couberem na largura dela (sem sobrepor)
+  const LAB = { top: ['Laje de topo', '(planta)'], bot: ['Laje de fundo e aba', '(planta)'], wx: ['Parede longa', '(x = +B/2)'], wy: ['Parede curta', '(y = +L/2)'] };
+  g.strokeStyle = '#000000'; g.fillStyle = '#000000'; g.lineWidth = 1.6; g.textAlign = 'center';
+  const fitLine = (t, maxW, px, bold) => { let f = px; do { g.font = `${bold ? '600 ' : ''}${f}px Arial, sans-serif`; if (g.measureText(t).width <= maxW) break; f -= 1; } while (f > 11); return f; };
   Object.entries(boxes).forEach(([s, [a, b, w, h]]) => {
     g.strokeRect(X(a), Y(b + h), w * sc, h * sc);
-    g.font = '600 22px Arial, sans-serif';
-    g.fillText(LAB[s], X(a + w / 2), s === 'wx' || s === 'wy' ? Y(b) + 30 : Y(b + h) - 10);
+    const maxW = w * sc - 8, [l1, l2] = LAB[s], wall = s === 'wx' || s === 'wy';
+    const f1 = fitLine(l1, maxW, 21, true), f2 = fitLine(l2, maxW, 18, false);
+    if (wall) {
+      fitLine(l1, maxW, f1, true); g.fillText(l1, X(a + w / 2), Y(b) + 26);
+      fitLine(l2, maxW, f2, false); g.fillText(l2, X(a + w / 2), Y(b) + 48);
+    } else {
+      fitLine(l1, maxW, f1, true); g.fillText(l1, X(a + w / 2), Y(b + h) - 30);
+      fitLine(l2, maxW, f2, false); g.fillText(l2, X(a + w / 2), Y(b + h) - 9);
+    }
   });
   const cx = X(boxes.wy[0]); g.lineWidth = 2.2; g.beginPath(); g.moveTo(cx, Y(Hc) - 10); g.lineTo(cx, Y(0) + 4); g.stroke();
   g.font = '20px Arial, sans-serif'; g.fillText('canto', cx, Y(Hc) - 16);
-  g.textAlign = 'left'; g.fillStyle = '#5e6b78'; g.font = '18px Arial, sans-serif';
+  g.textAlign = 'left'; g.fillStyle = '#000000'; g.font = '18px Arial, sans-serif';
   g.fillText('x (B) →   y (L) ↑', X(boxes.top[0]), Y(boxes.top[1]) + 24);
   const e = mode === 'max' ? best : worst;
   if (e) { const [a, b] = place[e.s](e.q); g.strokeStyle = '#111'; g.lineWidth = 3.2; g.beginPath(); g.arc(X(a), Y(b), 10, 0, 2 * Math.PI); g.stroke(); g.fillStyle = '#111'; g.beginPath(); g.arc(X(a), Y(b), 3, 0, 2 * Math.PI); g.fill(); }
   // legenda em faixas, maior esforço em cima
   const bh = 44, lx = SW - legW + 10, ly = (SH - NF * bh) / 2 + 10;
   const nf = v => fmt(v, Math.abs(v) >= 100 ? 0 : Math.abs(v) >= 10 ? 1 : 2);
-  g.fillStyle = '#1f2b37'; g.font = '600 22px Arial, sans-serif'; g.fillText(unit, lx, ly - 18);
+  g.fillStyle = '#000000'; g.font = '600 22px Arial, sans-serif'; g.fillText(unit, lx, ly - 18);
   for (let i = 0; i < NF; i++) { g.fillStyle = css(cores[NF - 1 - i]); g.fillRect(lx, ly + i * bh, 24, bh); }
   g.strokeStyle = '#5e6b78'; g.lineWidth = 1; g.strokeRect(lx, ly, 24, NF * bh);
-  g.fillStyle = '#1f2b37'; g.font = '20px Consolas, "IBM Plex Mono", monospace';
+  g.fillStyle = '#000000'; g.font = '20px Consolas, "IBM Plex Mono", monospace';
   for (let i = 0; i <= NF; i++) g.fillText(nf(sg * (chi - span * i / NF)), lx + 32, ly + i * bh + 6);
   const NAME = { top: 'laje de topo', bot: 'laje de fundo', wx: 'parede longa', wy: 'parede curta' };
   return new Promise((res, rej) => cv.toBlob(b => b ? b.arrayBuffer().then(a => res({ jpg: new Uint8Array(a), W: SW, H: SH,
@@ -3114,12 +3126,13 @@ async function buildMemorialFull(D) {
   // texto com subscrito: "A_s,ef" -> A + subscrito "s,ef"
   const R = (t, o = {}) => String(t).split(/(_\{[^}]*\}|_[A-Za-z0-9,.]+)/).filter(x => x !== '').map(part => {
     const sub = part.startsWith('_'), txt = sub ? part.replace(/^_\{?|\}$/g, '') : part;
-    return `<w:r><w:rPr>${o.b ? '<w:b/>' : ''}${o.i ? '<w:i/>' : ''}${o.color ? `<w:color w:val="${o.color}"/>` : ''}<w:sz w:val="${o.sz || 18}"/>${sub ? '<w:vertAlign w:val="subscript"/>' : ''}</w:rPr><w:t xml:space="preserve">${xesc(txt)}</w:t></w:r>`;
+    const sz = o.sz >= 28 ? o.sz : (o.sz && o.sz < 18) ? 20 : 24;   // 12 pt no texto e títulos; 10 pt em tabelas, notas e legendas
+    return `<w:r><w:rPr>${o.b ? '<w:b/>' : ''}<w:color w:val="000000"/><w:sz w:val="${sz}"/>${sub ? '<w:vertAlign w:val="subscript"/>' : ''}</w:rPr><w:t xml:space="preserve">${xesc(txt)}</w:t></w:r>`;
   }).join('');
   const P_ = (t, o = {}) => wPar(R(t, o), o);
   const H1 = t => wPar(R(t.toUpperCase(), { b: true, sz: 24, color: C.accent }), { before: 200, after: 80, keep: true });
   const H2 = t => wPar(R(t, { b: true, sz: 19, color: C.ink }), { before: 120, after: 40, keep: true });
-  const txt = (t, o = {}) => wPar(R(t, Object.assign({ sz: 18 }, o)), { after: 60 });
+  const txt = (t, o = {}) => wPar(R(t, Object.assign({ sz: o.color === C.muted ? 16 : 24 }, o)), { after: 60 });   // observações (antes em cinza): 10 pt
   const W0 = 10206;   // largura útil (twips)
   // tabela genérica: cabeçalho + linhas; cada célula pode ser texto ou {t, b, color, fill, al}
   const table = (widths, head, rows, o = {}) => {
@@ -3135,10 +3148,10 @@ async function buildMemorialFull(D) {
     const im = imgs[idx - 1], cy = Math.round(cx * im.H / im.W);
     return `<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${idx}" name="Figura ${idx}"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${idx}" name="fig${idx}.${im.ext || 'png'}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rIdImg${idx}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`;
   };
-  const figure = (idx, caption, frac = 1) => wPar(imgRun(idx, Math.round(W0 * 635 * frac)), { al: 'center', keep: true }) + wPar(R(caption, { sz: 16, i: true, color: C.muted }), { al: 'center', after: 120 });
+  const figure = (idx, caption, frac = 1) => wPar(R(caption, { sz: 16 }), { al: 'center', before: 60, after: 40, keep: true }) + wPar(imgRun(idx, Math.round(W0 * 635 * frac)), { al: 'center', after: 120 });
   const figPair = (a, b, ca, cb) => {
     const w = Math.round((W0 / 2 - 120) * 635);
-    const c = (idx, cap) => wCell(W0 / 2, wPar(imgRun(idx, w), { al: 'center' }) + wPar(R(cap, { sz: 15, i: true, color: C.muted }), { al: 'center', after: 60 }), { va: 'top' });
+    const c = (idx, cap) => wCell(W0 / 2, wPar(R(cap, { sz: 16 }), { al: 'center', before: 40, after: 40, keep: true }) + wPar(imgRun(idx, w), { al: 'center', after: 60 }), { va: 'top' });
     return wTbl([W0 / 2, W0 / 2], [wRow([c(a, ca), c(b, cb)])], { mar: 0, padx: 40 }) + wPar('', { after: 80 });
   };
   const kv = items => {   // tabela de 4 colunas: rótulo | valor | rótulo | valor
@@ -3208,7 +3221,7 @@ async function buildMemorialFull(D) {
     ['Água sobre a aba (para baixo)', `z_w = ${fz(aux.zwc)} m`, num(aux.qAbaWC || 0), 'permanente'],
     ['Sobrecarga no terreno q', 'topo e aba', num(p.q), 'variável'],
     ...(p.bas > 0 ? [['Aba da laje de topo (balanço de b_as = ' + fmt(p.bas) + ' m): peso + solo · q', 'reação no eixo da parede (força e momento)', { t: `${fmt(aux.qtSelf + aux.qtSoil, 2)} · ${fmt(p.q, 2)}`, al: 'right' }, 'perm. · variável']] : []),
-    ...(p.Pv > 0 && aux.KqCM > 0 ? [['Empuxo da sobrecarga do veículo K · q_CM (kPa, hipótese 3)', `q_CM = ${fmt(aux.qcm, 1)} kPa no terreno (NBR 11682)`, num(aux.KqCM), 'variável']] : []),
+    ...(p.Pv > 0 && aux.KqCM > 0 ? [['Empuxo da sobrecarga do veículo K · q_CM (kPa, hipótese 3)', `q_CM = ${fmt(aux.qcm, 1)} kPa no terreno (NBR 11682:2009)`, num(aux.KqCM), 'variável']] : []),
     ...(p.Pv > 0 ? [['Sobrecarga de veículo CM (kN, concentrada)', `centro da laje de topo, quadrado de ${fmt(aux.bv, 2)} m no plano médio`, num(p.Pv), 'variável']] : []),
     { span: `Pressão lateral nas paredes (kPa), ${aux.k0 ? 'K_0 = 1 − sen φ' : 'K_a'} = ${fmt(aux.K, 3)}` },
     ['Eixo da laje de topo', `z = ${fz(-aux.dA)} m`, num(pg(aux.dA)), 'solo + água'],
@@ -3220,7 +3233,7 @@ async function buildMemorialFull(D) {
       ['Paredes, face interna (para fora)', `de ${fz(z.botTop + aux.hag)} a ${fz(z.botTop)} m`, { t: `0 a ${fmt(p.gw * aux.hag, 2)}`, al: 'right' }, 'permanente']] : [])
   ];
   body.push(table([4306, 2300, 1600, 2000], ['Ação', 'Posição', 'Valor', 'Natureza'], rowsAct));
-  body.push(txt('Hipóteses de ação variável, que não atuam juntas: (1) sem sobrecarga, só permanentes; (2) sobrecarga q no terreno, sobre a laje de topo e a aba e como empuxo K · q nas paredes; ' + (p.Pv > 0 ? `(3) veículo, carga móvel CM = ${fmt(p.Pv, 1)} kN na laje de topo, com a sobrecarga q_CM = ${fmt(aux.qcm, 1)} kPa no terreno junto às paredes (NBR 11682), que gera o empuxo K · q_CM = ${fmt(aux.KqCM, 2)} kPa.` : '(3) veículo: não considerado (CM = 0).') + ' Permanentes a 1,0 ou γ_g; variáveis a 0 ou γ_q; ψ_1 no ELS frequente.', { sz: 16 }));
+  body.push(txt('Hipóteses de ação variável, que não atuam juntas: (1) sem sobrecarga, só permanentes; (2) sobrecarga q no terreno, sobre a laje de topo e a aba e como empuxo K · q nas paredes; ' + (p.Pv > 0 ? `(3) veículo, carga móvel CM = ${fmt(p.Pv, 1)} kN na laje de topo, com a sobrecarga q_CM = ${fmt(aux.qcm, 1)} kPa no terreno junto às paredes (NBR 11682:2009), que gera o empuxo K · q_CM = ${fmt(aux.KqCM, 2)} kPa.` : '(3) veículo: não considerado (CM = 0).') + ' Permanentes a 1,0 ou γ_g; variáveis a 0 ou γ_q; ψ_1 no ELS frequente.', { sz: 16 }));
   body.push(txt(`Combinações: ELU com cada ação permanente multiplicada por 1,0 ou γ_g = ${fmt(p.gg, 2)} e cada parcela da sobrecarga (vertical e lateral) por 0 ou γ_q = ${fmt(p.gq, 2)}, nas 16 combinações; ELS frequente g + ψ_1 q, com ψ_1 = ${fmt(p.psi1, 2)}.` + (aux.hag > 0 ? ` Com água interna: caixa cheia em operação (as 16 combinações com a água a 1,0 ou γ_g, 32 no total) e teste de estanqueidade (estrutura completa, cheia, sem reaterro, sem água externa e sem sobrecarga: peso próprio e água a 1,0 ou γ_g, 4 combinações). A fissuração com água usa w_{k,lim} de estanqueidade = ${fmt(p.wlimE, 2)} mm.` : '') + ' Etapa construtiva: 4 combinações (peso e água a 1,0 ou γ_g).'));
   body.push(H2('2.2 Diagramas de momento fletor e esforço cortante'));
   const cFull = (fe.cases || []).find(c => /^Teste de estanqueidade: ELU/.test(c[1])), iFull = cFull ? cFull[0] : 15;
@@ -3240,7 +3253,6 @@ async function buildMemorialFull(D) {
   body.push(H2('2.3 Mapas das envoltórias ELU (vista planificada)'));
   if (circ) body.push(txt('Na caixa circular, os esforços são constantes ao redor do eixo (modelo axissimétrico): a distribuição ao longo do meridiano está nos diagramas do item 2.2.', { color: C.muted }));
   else {
-    body.push(txt(`Cada par de figuras mostra um esforço: à esquerda a envoltória máxima (o maior valor em cada ponto entre as ${fe.eluIdx.length} combinações ELU) e à direita a mínima (o menor valor). Em cima, a laje de topo e a laje de fundo com a aba, em planta (x paralelo a B para a direita, y paralelo a L para cima). Embaixo, a parede longa (x = +B/2) e a parede curta (y = +L/2) desdobradas lado a lado e vistas por fora, contínuas no canto que as duas dividem; pela dupla simetria da caixa, os outros três cantos são iguais a este. Todas as peças estão na mesma escala.`, { color: C.muted }));
     body.push(txt('Direção 1: barras horizontais nas paredes e paralelas a B nas lajes. Direção 2: barras verticais nas paredes e paralelas a L nas lajes. M > 0 traciona a face externa; N > 0 é tração. Cores em 12 faixas, com escala própria em cada figura: vermelho é o maior esforço (na envoltória mínima, o mais negativo). O círculo marca o extremo fora dos nós parede-laje.', { color: C.muted }));
     const MAPAS = [['M1', 'Momento fletor Mx (direção 1)', 'kN·m/m'], ['M2', 'Momento fletor My (direção 2)', 'kN·m/m'], ['N1', 'Esforço normal Nx (direção 1)', 'kN/m'],
       ['N2', 'Esforço normal Ny (direção 2)', 'kN/m'], ['Q1', 'Esforço cortante Vx (direção 1)', 'kN/m'], ['Q2', 'Esforço cortante Vy (direção 2)', 'kN/m']];
@@ -3288,13 +3300,13 @@ async function buildMemorialFull(D) {
       body.push(H2('2.6 Punção na laje de topo (veículo)'));
       if (c.open) body.push(txt('Laje de topo com abertura: a tampa leva a carga do veículo às bordas da abertura, sem carga concentrada na laje; a flexão e o cortante dessa carga estão no modelo e nas armaduras.'));
       else {
-        body.push(txt(`F_Sd = γ_q · CM = ${fmt(p.gq, 2)} × ${fmt(p.Pv, 1)} = ${fmt(c.Fsd, 1)} kN, em quadrado de ${fmt(c.a1, 2)} m no topo da laje (lado ${fmt(+p.av, 2)} m + 2 × ${fmt(c.cover, 2)} m de cobertura, espraiamento a 45°); d = ${fmt(c.d * 100, 1)} cm (NBR 6118, 19.5).`));
+        body.push(txt(`F_Sd = γ_q · CM = ${fmt(p.gq, 2)} × ${fmt(p.Pv, 1)} = ${fmt(c.Fsd, 1)} kN, em quadrado de ${fmt(c.a1, 2)} m no topo da laje (lado ${fmt(+p.av, 2)} m + 2 × ${fmt(c.cover, 2)} m de cobertura, espraiamento a 45°); d = ${fmt(c.d * 100, 1)} cm (NBR 6118:2026, 19.5).`));
         body.push(txt(`Contorno C: u_0 = ${fmt(c.u0, 2)} m, τ_Sd = ${fmt(c.t0, 3)} MPa ${c.ok0 ? '≤' : '>'} τ_Rd2 = 0,27·α_v2·f_cd = ${fmt(c.tR2, 3)} MPa: ${c.ok0 ? 'atende' : 'não atende'}.`));
         body.push(txt(c.alcanca ? 'Contorno C′ (a 2d) chega aos apoios: a carga vai direto às paredes e a punção em C′ não governa.' : `Contorno C′ (a 2d): u_1 = ${fmt(c.u1, 2)} m, τ_Sd = ${fmt(c.t1, 3)} MPa ${c.ok1 ? '≤' : '>'} τ_Rd1 = ${fmt(c.tR1, 3)} MPa (com ρ = 0,15 %, a favor da segurança): ${c.ok1 ? 'atende' : 'não atende'}.`));
       }
     }
   }
-  body.push(H1('3. Dimensionamento das armaduras (NBR 6118)'));
+  body.push(H1('3. Dimensionamento das armaduras (NBR 6118:2026)'));
   body.push(kv([
     ['Concreto f_ck · γ_c', `${fmt(p.fck, 0)} MPa · ${fmt(p.gmc, 2)}`], ['Aço f_yk · γ_s', `${fmt(p.fyk, 0)} MPa · ${fmt(p.gms, 2)}`],
     ['f_cd · f_yd', `${fmt(P.fcd * 10, 2)} · ${fmt(P.fyd * 10, 1)} MPa`], ['d′ (centro da barra à face)', `${fmt(p.dl, 1)} cm`],
@@ -3345,7 +3357,7 @@ async function buildMemorialFull(D) {
 
   const sect = '<w:sectPr><w:footerReference w:type="default" r:id="rIdFt"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="850" w:right="850" w:bottom="850" w:left="850" w:header="400" w:footer="400" w:gutter="0"/></w:sectPr>';
   const doc = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"><w:body>${body.join('')}${sect}</w:body></w:document>`;
-  const footer = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:p><w:pPr><w:jc w:val="right"/></w:pPr><w:r><w:rPr><w:color w:val="566872"/><w:sz w:val="15"/></w:rPr><w:t xml:space="preserve">Memória de cálculo · caixa enterrada · página </w:t></w:r><w:r><w:rPr><w:color w:val="566872"/><w:sz w:val="15"/></w:rPr><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:rPr><w:color w:val="566872"/><w:sz w:val="15"/></w:rPr><w:instrText xml:space="preserve"> PAGE </w:instrText></w:r><w:r><w:rPr><w:color w:val="566872"/><w:sz w:val="15"/></w:rPr><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:rPr><w:color w:val="566872"/><w:sz w:val="15"/></w:rPr><w:t>1</w:t></w:r><w:r><w:rPr><w:color w:val="566872"/><w:sz w:val="15"/></w:rPr><w:fldChar w:fldCharType="end"/></w:r></w:p></w:ftr>`;
+  const footer = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:p><w:pPr><w:jc w:val="right"/></w:pPr><w:r><w:rPr><w:color w:val="000000"/><w:sz w:val="15"/></w:rPr><w:t xml:space="preserve">Memória de cálculo · caixa enterrada · página </w:t></w:r><w:r><w:rPr><w:color w:val="000000"/><w:sz w:val="15"/></w:rPr><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:rPr><w:color w:val="000000"/><w:sz w:val="15"/></w:rPr><w:instrText xml:space="preserve"> PAGE </w:instrText></w:r><w:r><w:rPr><w:color w:val="000000"/><w:sz w:val="15"/></w:rPr><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:rPr><w:color w:val="000000"/><w:sz w:val="15"/></w:rPr><w:t>1</w:t></w:r><w:r><w:rPr><w:color w:val="000000"/><w:sz w:val="15"/></w:rPr><w:fldChar w:fldCharType="end"/></w:r></w:p></w:ftr>`;
   const NS = 'http://schemas.openxmlformats.org/';
   const rels = imgs.map((_, i) => `<Relationship Id="rIdImg${i + 1}" Type="${NS}officeDocument/2006/relationships/image" Target="media/fig${i + 1}.${imgs[i].ext || 'png'}"/>`).join('');
   const files = [
@@ -3935,7 +3947,7 @@ if (typeof document !== 'undefined') {
       nDet: A.rows.filter(rw => chk[rw.key].okPhi && chk[rw.key].okS && asMaxOk[rw.key] && (!RF[rw.key] || RF[rw.key].c.okPhiR)).length
     });
     const wa = [];
-    if (A.rows.some(rw => !rw.flex.ok)) wa.push('Há faces em que x/d passa do limite da NBR 6118 (seria preciso armadura dupla): aumente a espessura do elemento ou o f<sub>ck</sub>.');
+    if (A.rows.some(rw => !rw.flex.ok)) wa.push('Há faces em que x/d passa do limite da NBR 6118:2026 (seria preciso armadura dupla): aumente a espessura do elemento ou o f<sub>ck</sub>.');
     if (A.rows.some(rw => !rw.sug.found && !sel[rw.key].manual)) wa.push('Em alguma face nenhuma combinação de ø 8 a ø 20 com s de 10 a 20 cm atende A<sub>s,nec</sub> e w<sub>k,lim</sub>. A linha mostra a maior área disponível.');
     if (A.floated) wa.push('A caixa flutua em alguma combinação ELU; o dimensionamento dessa combinação não é confiável.');
     if (p.bo > 0 && p.lo > 0) wa.push('Há abertura na laje de topo: detalhe a armadura de reforço em volta dela à parte.');
