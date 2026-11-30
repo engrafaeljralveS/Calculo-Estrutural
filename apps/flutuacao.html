@@ -263,7 +263,7 @@ td .pill { font-size: 11.5px; padding: 2px 8px; }
 
 <div class="wrap">
   <header>
-    <p class="eyebrow">Aplicativo v4.6 · base: roteiro v1.1 · verificação preliminar</p>
+    <p class="eyebrow">Aplicativo v4.7 · base: roteiro v1.1 · verificação preliminar</p>
     <h1>Flutuação em Caixas</h1>
     <p class="sub">Caixas enterradas de concreto armado: fator de segurança contra flutuação nas etapas construtiva e de operação, e esforços por elementos finitos e dimensionamento das armaduras das lajes e paredes.</p>
   </header>
@@ -733,6 +733,8 @@ const Calc = (function () {
     const sub = waterAt(p.zw);
     const hasZr = p.zr != null && Number.isFinite(p.zr);
     const subC = waterAt(hasZr ? Math.min(p.zw, p.zr) : p.zw);
+    // lâmina mínima de água interna na operação: peso resistente, coeficiente 1,0
+    const aguaOp = (() => { const h = Math.min(Math.max(0, +p.hagop || 0), p.H), A = ar(p.B, p.L); return { h, A, V: A * h, W: p.gw * A * h }; })();
     subC.rebaixo = hasZr && p.zr < p.zw;
 
     function stage(oper) {
@@ -754,6 +756,7 @@ const Calc = (function () {
         if (abaSup.Aout > 0 && comPrisma && abaSup.deslOut.W > 0) parts.push({ key: 'abaSupPr', label: 'Solo do prisma ocupado pela aba superior', W: -abaSup.deslOut.W, div: p.fpr, incl: oper });
       }
       if (Wchim > 0) parts.splice(3, 0, { key: 'chamine', label: 'Chaminé da abertura (até o terreno)', W: Wchim, div: p.fc, incl: oper });
+      if (aguaOp.W > 0) parts.push({ key: 'aguaOp', label: 'Água interna mínima (operação)', W: aguaOp.W, div: 1, incl: oper });
       if (p.wa > 0) parts.push({ key: 'adicional', label: 'Peso adicional (equipamentos, ancoragens)', W: p.wa, div: p.fa, incl: oper });
       const R = parts.reduce((s, x) => s + (x.incl ? x.W / x.div : 0), 0);
       const FS = U > 1e-9 ? R / U : null;
@@ -761,7 +764,7 @@ const Calc = (function () {
       return { parts, R, FS, status, sub: sb };
     }
     return {
-      p, circ, Bext, Lext, Binf, Linf, Bsup, Lsup, abaSup, Htot, z, vol, W: { p: Wp, i: Wi, s: Ws, open: Wopen, chim: Wchim }, soloTopo, soloAba, prisma,
+      p, circ, Bext, Lext, Binf, Linf, Bsup, Lsup, abaSup, aguaOp, Htot, z, vol, W: { p: Wp, i: Wi, s: Ws, open: Wopen, chim: Wchim }, soloTopo, soloAba, prisma,
       sub, subC, constr: stage(false), oper: stage(true)
     };
   }
@@ -2147,7 +2150,7 @@ const DEFAULTS = {
   forma: 'ret', B: 2.10, L: 2.50, D: 2.50, H: 2.10, ep: 0.20, ei: 0.20, es: 0.20, zs: -0.50, ba: 0.20, bas: 0, gc: 25,
   gd: 17, gsat: 19, phi: 30, c: 0, zw: -2.00, gw: 10,
   fc: 1.10, fs: 1.10, fst: 1.10, fa: 1.10, fpr: 1.30, prisma: true, fsmin: 1.00, abaConstr: true, bo: 0, lo: 0, wa: 0, chamine: true, zr: null,
-  fck: 30, fyk: 500, gmc: 1.40, gms: 1.15, dl: 4.0, wlim: 0.30, q: 4, gg: 1.40, gq: 1.40, psi1: 0.40, k0: true, kv: 30000, sadm: 200, hm: 10, agua: true, hag: 2.10, wlimE: 0.20, Pv: 75, av: 0.20, qcm: 20
+  fck: 30, fyk: 500, gmc: 1.40, gms: 1.15, dl: 4.0, wlim: 0.30, q: 4, gg: 1.40, gq: 1.40, psi1: 0.40, k0: true, kv: 30000, sadm: 200, hm: 10, agua: true, hag: 2.10, hagop: 0, wlimE: 0.20, Pv: 75, av: 0.20, qcm: 20
 };
 const ARM_KEYS = ['fck', 'fyk', 'gmc', 'gms', 'dl', 'wlim', 'wlimE'];
 const ESF_KEYS = ['q', 'Pv', 'av', 'qcm', 'gg', 'gq', 'psi1', 'k0', 'kv', 'sadm', 'hm'];
@@ -2173,7 +2176,8 @@ const FIELDS = [
   { key: 'zw', lab: 'Cota do N.A., z<sub>w</sub>', tip: 'Cota do nível d\'água em relação ao terreno', unit: 'm' },
   { key: 'zr', lab: 'Rebaixo do N.A., z<sub>r</sub>', tip: 'Cota do rebaixo do lençol freático na etapa construtiva (ponteiras). Vazio = sem rebaixo', unit: 'm', optional: true },
   { key: 'gw', lab: 'Água, γ<sub>w</sub>', tip: 'Peso específico da água', unit: 'kN/m³', gt: 0 },
-  { key: 'hag', lab: 'Altura da água interna, h<sub>ag</sub>', tip: 'Altura da água dentro da caixa, acima da face superior da laje de fundo (0 = sem água)', unit: 'm', ge: 0 },
+  { key: 'hag', lab: 'Altura da água interna – esforços, h<sub>ag</sub>', tip: 'Água máxima dentro da caixa, acima da face superior da laje de fundo, para os esforços: caixa cheia em operação e teste de estanqueidade (0 = sem água)', unit: 'm', ge: 0 },
+  { key: 'hagop', lab: 'Altura da água interna – operação, h<sub>ag,op</sub>', tip: 'Lâmina mínima de água que fica sempre dentro da caixa na operação, acima da face superior da laje de fundo; entra na flutuação como peso resistente, com coeficiente 1,0 (0 = sem água)', unit: 'm', ge: 0 },
   { key: 'fc', lab: 'Concreto', tip: 'Divisor do peso do concreto', unit: '', gt: 0 },
   { key: 'fs', lab: 'Solo sobre a aba', tip: 'Divisor do solo sobre a aba', unit: '', gt: 0 },
   { key: 'fst', lab: 'Solo sobre a laje', tip: 'Divisor do solo sobre a laje de topo', unit: '', gt: 0 },
@@ -2208,7 +2212,7 @@ const LAYOUT = [
   { sec: 'solo', title: 'Resistência ao cisalhamento', cols: 2, keys: ['phi', 'c'] },
   { sec: 'solo', title: 'Prisma de solo (etapa de operação)', cols: 2, keys: ['fpr'], check: { key: 'prisma', text: 'Considerar o prisma de solo na verificação à flutuação (etapa de operação)' }, note: 'Só com aba: sem aba não há solo apoiado na estrutura e a cunha não entra (o atrito lateral nas paredes é desprezado, a favor da segurança). Cunha de solo que parte da borda da aba, na face superior da laje inferior, e sobe até o terreno abrindo com o ângulo φ (medido da vertical), nas quatro faces e nos cantos. Não entra na etapa construtiva.' },
   { sec: 'agua', title: 'Nível d\'água e peso da água', cols: 2, keys: ['zw', 'gw'], note: 'z<sub>w</sub> em relação ao terreno (z = 0). Ex.: 2,0 m abaixo do terreno = −2,00.' },
-  { sec: 'agua', title: 'Água dentro da caixa (reservatório)', cols: 2, keys: ['hag'], check: { key: 'agua', text: 'Considerar água interna nos esforços: caixa cheia em operação e teste de estanqueidade (cheia, sem reaterro)' }, note: 'h<sub>ag</sub> acima da face superior da laje de fundo, até a altura livre H. Pressão nas faces internas das paredes e na laje de fundo; na caixa circular, gera tração anelar nas paredes. Na flutuação, a água interna não entra como peso resistente (a favor da segurança).' },
+  { sec: 'agua', title: 'Água dentro da caixa', cols: 2, keys: ['hag', 'hagop'], check: { key: 'agua', text: 'Considerar água interna nos esforços: caixa cheia em operação e teste de estanqueidade (cheia, sem reaterro)' }, note: 'h<sub>ag</sub> acima da face superior da laje de fundo, até a altura livre H. Pressão nas faces internas das paredes e na laje de fundo; na caixa circular, gera tração anelar nas paredes. h<sub>ag</sub> (esforços) não entra na flutuação. h<sub>ag,op</sub> (operação) é a lâmina mínima garantida na operação: entra na flutuação da etapa de operação como peso resistente, γ<sub>w</sub> · h<sub>ag,op</sub> · área interna, com coeficiente 1,0; não entra na etapa construtiva nem nos esforços.' },
   { sec: 'agua', title: 'Rebaixo do lençol freático (etapa construtiva)', cols: 2, keys: ['zr'], note: 'Cota até onde as ponteiras mantêm o lençol, por exemplo −1,20. Na etapa construtiva o nível d\'água passa a ser o menor entre z<sub>w</sub> e z<sub>r</sub>, e a subpressão diminui. Vazio = sem rebaixo.' },
   { sec: 'prem', title: 'Divisores', cols: 2, keys: ['fc', 'fs', 'fst', 'fa'] },
   { sec: 'prem', title: 'Critério', cols: 2, keys: ['fsmin'] },
@@ -2267,6 +2271,7 @@ function weightsTable(m) {
       ${m.prisma.V > 0 && m.prisma.Vdry > 0 ? sub('seco', `${fmt(m.prisma.Vdry)} m³`, fmt(p.gd, 1), m.prisma.Vdry * p.gd) : ''}
       ${m.prisma.V > 0 && m.prisma.Vsat > 0 ? sub('saturado, só a fração de solo (γ′)', `${fmt(m.prisma.Vsat)} m³`, fmt(m.prisma.gS, 1), m.prisma.Vsat * m.prisma.gS) : ''}
       ${m.oper.parts.some(x => x.key === 'abaSupPr') ? row('s', 'Solo do prisma ocupado pela aba superior (além da aba inferior)', `${fmt(m.abaSup.Aout)} m² × ${fmt(m.abaSup.deslOut.V / m.abaSup.Aout)} m = ${fmt(m.abaSup.deslOut.V)} m³`, fmt(Math.max(0, p.gsat - p.gw), 1) + ' / ' + fmt(p.gd, 1), -m.abaSup.deslOut.W, 'abaSupPr') : ''}
+      ${m.aguaOp.W > 0 ? `<tr class="grp"><td colspan="6">Água interna</td></tr>` + row('a', `Água interna mínima na operação (h<sub>ag,op</sub> = ${fmt(m.aguaOp.h)} m, coef. 1,0)`, `${fmt(m.aguaOp.A)} m² × ${fmt(m.aguaOp.h)} m = ${fmt(m.aguaOp.V)} m³`, fmt(p.gw, 1), m.aguaOp.W, 'aguaOp') : ''}
       ${p.wa > 0 ? `<tr class="grp"><td colspan="6">Adicional</td></tr>` + row('a', 'Peso adicional (equipamentos, blocos de ancoragem)', 'valor informado', '—', p.wa, 'adicional') : ''}
     </tbody></table>${subpressaoTable(m)}`;
 }
@@ -2349,7 +2354,7 @@ function summaryHtml(m) {
     ${it(m.circ ? 'Área interna às paredes A = π·D<sub>ext</sub>²/4' : 'Área interna às paredes A = B<sub>ext</sub>·L<sub>ext</sub>', `${fmt(m.sub.A)} m²`)}
     ${m.circ ? it('Abertura na laje de topo (centrada) d<sub>o</sub>', m.vol.openArea > 0 ? `${fmt(m.vol.boE)} m (${fmt(m.vol.openArea)} m²)` : 'sem abertura') : it('Abertura na laje de topo b<sub>o</sub> × l<sub>o</sub>', m.vol.openArea > 0 ? `${fmt(Math.min(p.bo, m.Bext))} × ${fmt(Math.min(p.lo, m.Lext))} m (${fmt(m.vol.openArea)} m²)` : 'sem abertura')}
     ${it('Chaminé (externa × altura)', m.vol.chimH > 0 ? (m.circ ? `ø ${fmt(m.vol.boE + 2 * p.ep)} m, h = ${fmt(m.vol.chimH)} m` : `${fmt(m.vol.boE + 2 * p.ep)} × ${fmt(m.vol.loE + 2 * p.ep)} m, h = ${fmt(m.vol.chimH)} m`) : 'sem chaminé')}
-    ${it('Água interna', p.agua ? `${fmt(Math.min(p.hag, p.H))} m acima da laje de fundo (só nos esforços)` : 'não considerada')}
+    ${it('Água interna – esforços', p.agua ? `${fmt(Math.min(p.hag, p.H))} m acima da laje de fundo` : 'não considerada')}${it('Água interna – operação', +p.hagop > 0 ? `${fmt(Math.min(p.hagop, p.H))} m (na flutuação, coef. 1,0)` : 'sem lâmina mínima')}
     <h3>Espessuras</h3>
     ${it('Paredes e<sub>p</sub>', `${fmt(p.ep)} m`)}
     ${it('Laje inferior e<sub>i</sub>', `${fmt(p.ei)} m`)}
@@ -2372,6 +2377,8 @@ function warningsFor(m) {
   if (m.sub.h === 0) w.push('O nível d\'água está na face inferior da laje inferior ou abaixo dela: subpressão igual a zero.');
   if (p.gsat < p.gd) w.push('O peso específico do solo saturado está menor que o do solo seco. Confira os dados.');
   if (p.bo > m.Bext || p.lo > m.Lext) w.push('A abertura é maior que a laje de topo e foi limitada às dimensões externas da caixa.');
+  if (+p.hagop > p.H + 1e-9) w.push('A altura da água interna de operação passa da altura livre H: usa-se h<sub>ag,op</sub> = H.');
+  if (+p.hagop > 0 && (!p.agua || +p.hagop > +p.hag + 1e-9)) w.push('A água interna de operação (h<sub>ag,op</sub>) é maior que a água interna dos esforços (h<sub>ag</sub>): confira, a lâmina mínima de operação deveria estar contida na água máxima.');
   if (p.agua && p.hag > p.H + 1e-9) w.push('A altura da água interna passa da altura livre H: nos esforços usa-se h<sub>ag</sub> = H.');
   if ((p.bo > 0) !== (p.lo > 0)) w.push('Informe largura e comprimento da abertura. Com um deles igual a zero, não há desconto.');
   if (p.zr != null && p.zr >= p.zw) w.push('O rebaixo informado está na cota do nível d\'água ou acima dele: não alivia a subpressão da etapa construtiva.');
@@ -2590,7 +2597,8 @@ function armSrcHtml(m) {
     it('Topo da laje · base', `${fz(m.z.topTop)} · ${fz(m.z.base)} m`) +
     it('N.A. z<sub>w</sub> (operação)', `${fz(p.zw)} m`) +
     it('k<sub>v</sub> · malha', `${fmt(p.kv, 0)} kN/m³ · ${fmt(p.hm, 1)} cm`) +
-    it('Água interna', p.agua ? `${fmt(Math.min(p.hag, p.H))} m acima da laje de fundo` : 'não considerada');
+    it('Água interna – esforços', p.agua ? `${fmt(Math.min(p.hag, p.H))} m acima da laje de fundo` : 'não considerada') +
+    it('Água interna – operação', +p.hagop > 0 ? `${fmt(Math.min(p.hagop, p.H))} m (flutuação, coef. 1,0)` : 'sem lâmina mínima');
 }
 
 const card = (title, tag, state, big, lab) => `<article class="stage"><div class="stage-head"><div><h3>${title}</h3><p class="tag">${tag}</p></div>${state === 'ok' ? '<span class="pill ok">✓ Atende</span>' : state === 'bad' ? '<span class="pill bad">✕ Não atende</span>' : state === 'info' ? '' : `<span class="pill neutral">${state}</span>`}</div><div class="fs"><span class="big ${state === 'ok' ? 'ok' : state === 'bad' ? 'bad' : ''}">${big}</span><span class="lab">${lab}</span></div></article>`;
@@ -3164,7 +3172,7 @@ async function buildMemorialFull(D) {
     ['Nível d\'água z_w', `${fz(p.zw)} m`], ['Rebaixo na etapa construtiva z_r', p.zr != null ? `${fz(p.zr)} m` : 'sem rebaixo'],
     ['Divisores: concreto · solo sobre a aba', `${fmt(p.fc, 2)} · ${fmt(p.fs, 2)}`], ['Divisores: solo sobre a laje · adicional', `${fmt(p.fst, 2)} · ${fmt(p.fa, 2)}`],
     ['Prisma de solo (ângulo φ, operação)', !(p.ba > 0) ? 'não se aplica: sem aba não há solo apoiado na estrutura (atrito lateral desprezado)' : p.prisma ? `considerado, divisor ${fmt(p.fpr, 2)}` : 'não considerado'], ['Prisma: abertura no terreno · volume', `${fmt(m.prisma.a)} m · ${fmt(m.prisma.V)} m³`],
-    ['Água interna (só nos esforços)', aux.hag > 0 ? `h_ag = ${fmt(aux.hag)} m acima da laje de fundo` : 'não considerada'], ['Tensão admissível do solo σ_adm', `${fmt(p.sadm, 0)} kPa`]
+    ['Água interna – esforços', aux.hag > 0 ? `h_ag = ${fmt(aux.hag)} m acima da laje de fundo` : 'não considerada'], ['Água interna – operação (flutuação, coef. 1,0)', +p.hagop > 0 ? `h_ag,op = ${fmt(Math.min(p.hagop, p.H))} m` : 'sem lâmina mínima'], ['Tensão admissível do solo σ_adm', `${fmt(p.sadm, 0)} kPa`]
   ]));
   body.push(H2('1.2 Seções e ações atuantes'));
   const iC = await addImg(memorialSvg(m, false)), iO = await addImg(memorialSvg(m, true));
