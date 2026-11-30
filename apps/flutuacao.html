@@ -263,7 +263,7 @@ td .pill { font-size: 11.5px; padding: 2px 8px; }
 
 <div class="wrap">
   <header>
-    <p class="eyebrow">Aplicativo v4.9 · base: roteiro v1.1 · verificação preliminar</p>
+    <p class="eyebrow">Aplicativo v4.10 · base: roteiro v1.1 · verificação preliminar</p>
     <h1>Flutuação em Caixas</h1>
     <p class="sub">Caixas enterradas de concreto armado: fator de segurança contra flutuação nas etapas construtiva e de operação, e esforços por elementos finitos e dimensionamento das armaduras das lajes e paredes.</p>
   </header>
@@ -3229,11 +3229,11 @@ async function buildMemorialFull(D) {
     ...(p.q > 0 ? [['Sobrecarga no terreno q (kN/m²)', p.ba > 0 ? 'laje de topo e aba' : 'laje de topo', nr(p.q), H2v]] : []),
     ...(p.Pv > 0 ? [['Veículo, carga móvel CM (kN)', 'centro da laje de topo', nr(p.Pv), H3v]] : []),
     ...(aux.hag > 0 ? [{ span: `Água interna, h_ag = ${fmt(aux.hag)} m (kN/m²)` },
-      ['Pressão na laje de fundo, para baixo', 'laje de fundo', nr(p.gw * aux.hag), PERM],
-      ['Pressão nas paredes, para fora', 'face interna das paredes', { t: `0 a ${fmt(p.gw * aux.hag, 2)}`, al: 'right' }, PERM]] : []),
+      ['Pressão na laje de fundo, para baixo', 'laje de fundo', nr(p.gw * aux.hag), 'variável'],
+      ['Pressão nas paredes, para fora', 'face interna das paredes', { t: `0 a ${fmt(p.gw * aux.hag, 2)}`, al: 'right' }, 'variável']] : []),
     { span: 'Etapa construtiva: sem laje de topo, escavação alagada até o N.A. da etapa (kN/m²)' },
-    ['Subpressão, para cima', 'base da laje de fundo', nr(aux.uC), PERM],
-    ...(p.ba > 0 ? [['Água sobre a aba, para baixo', 'aba inferior', nr(aux.qAbaWC || 0), PERM]] : [])
+    ['Subpressão, para cima', 'base da laje de fundo', nr(aux.uC), 'variável'],
+    ...(p.ba > 0 ? [['Água sobre a aba, para baixo', 'aba inferior', nr(aux.qAbaWC || 0), 'variável']] : [])
   ];
   body.push(table([3606, 2300, 2200, 2100], ['Ação', 'Posição', 'Valor', 'Natureza'], rowsAct));
   body.push(txt('Hipóteses de ação variável, que não atuam juntas: (1) sem sobrecarga, só permanentes; (2) sobrecarga q no terreno, sobre a laje de topo e a aba e como empuxo K · q nas paredes; ' + (p.Pv > 0 ? `(3) veículo, carga móvel CM = ${fmt(p.Pv, 1)} kN na laje de topo, com a sobrecarga q_CM = ${fmt(aux.qcm, 1)} kN/m² no terreno junto às paredes (NBR 11682:2009), que gera o empuxo K · q_CM = ${fmt(aux.KqCM, 2)} kN/m².` : '(3) veículo: não considerado (CM = 0).') + ' Permanentes a 1,0 ou γ_g; variáveis a 0 ou γ_q; ψ_1 no ELS frequente.', { sz: 16 }));
