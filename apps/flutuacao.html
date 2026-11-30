@@ -263,7 +263,7 @@ td .pill { font-size: 11.5px; padding: 2px 8px; }
 
 <div class="wrap">
   <header>
-    <p class="eyebrow">Aplicativo v4.5 · base: roteiro v1.1 · verificação preliminar</p>
+    <p class="eyebrow">Aplicativo v4.6 · base: roteiro v1.1 · verificação preliminar</p>
     <h1>Flutuação em Caixas</h1>
     <p class="sub">Caixas enterradas de concreto armado: fator de segurança contra flutuação nas etapas construtiva e de operação, e esforços por elementos finitos e dimensionamento das armaduras das lajes e paredes.</p>
   </header>
@@ -1639,6 +1639,8 @@ const Arm = (function () {
     const combos = [];
     eluSet('vazia', 0, 'Caixa vazia: ELU com todas as ações majoradas (sobrecarga q)', 'Caixa vazia: ELU com todas as ações majoradas (veículo CM + empuxo de q_CM)');
     VS.forEach((v, i) => combos.push({ f: fv(1, 1, v, 0), tag: tag('els', 'vazia', i === 3 ? 'Caixa vazia: ELS frequente (g + ψ₁ q)' : i === 6 ? 'Caixa vazia: ELS frequente (g + ψ₁ CM)' : '') }));
+    // características (tensão no solo e recalque): só permanentes; com a sobrecarga q; com o veículo CM
+    combos.push({ f: fv(1, 1, [0, 0, 0, 0], 0), tag: tag('car', 'vazia', 'Caixa vazia: característica (g)') });
     combos.push({ f: fv(1, 1, [1, 1, 0, 0], 0), tag: tag('car', 'vazia', 'Caixa vazia: característica (g + q)') });
     if (hasCM) combos.push({ f: fv(1, 1, [0, 0, 1, 1], 0), tag: tag('car', 'vazia', 'Caixa vazia: característica (g + CM)') });
     [['Só permanentes verticais (linear)', 0], ['Só empuxo e água externa (linear)', 1], ['Só sobrecarga vertical q (linear)', 2], ['Só sobrecarga lateral K·q (linear)', 3]]
@@ -1650,6 +1652,7 @@ const Arm = (function () {
       // caixa cheia em operação: as mesmas combinações com a água interna a 1,0 ou γ_g
       [1, p.gg].forEach(w => eluSet('cheia', w, w !== 1 ? 'Caixa cheia: ELU com todas as ações majoradas (sobrecarga q)' : '', w !== 1 ? 'Caixa cheia: ELU com todas as ações majoradas (veículo CM)' : ''));
       VS.forEach((v, i) => combos.push({ f: fv(1, 1, v, 1), tag: tag('els', 'cheia', i === 3 ? 'Caixa cheia: ELS frequente' : '') }));
+      combos.push({ f: fv(1, 1, [0, 0, 0, 0], 1), tag: tag('car', 'cheia', 'Caixa cheia: característica (g + água interna)') });
       combos.push({ f: fv(1, 1, [1, 1, 0, 0], 1), tag: tag('car', 'cheia', 'Caixa cheia: característica (g + q)') });
       if (hasCM) combos.push({ f: fv(1, 1, [0, 0, 1, 1], 1), tag: tag('car', 'cheia', 'Caixa cheia: característica (g + CM)') });
     }
@@ -1697,7 +1700,7 @@ const Arm = (function () {
     const eluIdx = idx((t, r) => t.t === 'elu' && !(t.st === 'constr' && r.floated));
     const elsIdx = idx((t, r) => t.t === 'els' && (t.st === 'vazia' || (t.st === 'constr' && !r.floated)));
     const elsW = idx(t => t.t === 'els' && (t.st === 'cheia' || t.st === 'teste'));
-    const carIdx = idx((t, r) => t.t === 'car' || (t.t === 'els' && (t.st === 'teste' || t.st === 'constr')));
+    const carIdx = idx(t => t.t === 'car');
     const cIdx = idx(t => t.st === 'constr');
     const cases = tags.map((t, i) => [i, t.lab]).filter(c => c[1]);
     const ms = rs.reduce((s, r) => s + r.stats.ms, 0);
@@ -1847,12 +1850,22 @@ const Arm = (function () {
     const SITU = { vazia: 'operação, caixa vazia', cheia: 'operação, caixa cheia', teste: 'teste de estanqueidade', constr: 'etapa construtiva' };
     const Abot = circ ? Math.PI * Math.pow(p.B / 2 + p.ep + p.ba, 2) : (p.B + 2 * p.ep + 2 * p.ba) * (p.L + 2 * p.ep + 2 * p.ba), pMed = car.R / Abot;
     const nSpr = fe.surfNodes.bot.length || 1;
-    const soilList = (fe.carIdx || [NCOMB.car]).map(i => { const r = fe.results[i] || {}; return { st: st(i) || 'vazia', lab: SITU[st(i) || 'vazia'] + (/\(g \+ CM\)/.test((tags[i] || {}).lab || '') ? ', com veículo CM' : /\(g \+ q\)/.test((tags[i] || {}).lab || '') && fe.carIdx.some(j => /\(g \+ CM\)/.test((tags[j] || {}).lab || '')) ? ', com sobrecarga q' : ''), p: pOf(r), R: r.floated ? 0 : (r.R || 0), pm: r.floated ? 0 : (r.R || 0) / Abot, fl: !!r.floated, cont: r.floated ? 0 : Math.max(0, 1 - (r.lifted || 0) / nSpr) }; });
+    // situações da tensão no solo: caixa vazia e cheia (com reaterro e N.A.), só permanentes (longa duração)
+    // ou com a sobrecarga q ou o veículo CM (ações momentâneas)
+    const wOf = r => { let v = 0; if (r && !r.floated) fe.surfNodes.bot.forEach(i => { const w = -r.disp[3 * i + 2]; if (w > v) v = w; }); return v * 1000; };
+    const soilList = (fe.carIdx || [NCOMB.car]).map(i => {
+      const r = fe.results[i] || {}, lb = (tags[i] || {}).lab || '', s0 = st(i) || 'vazia';
+      const v = /\(g \+ CM\)/.test(lb) ? 'cm' : /\(g \+ q\)/.test(lb) ? 'q' : 'g';
+      const lab = (s0 === 'cheia' ? 'Caixa cheia (água interna)' : 'Caixa vazia') + (v === 'cm' ? ' + veículo CM' : v === 'q' ? ' + sobrecarga q' : '');
+      const acts = 'peso próprio, solo, empuxo, N.A. e subpressão' + (s0 === 'cheia' ? ', água interna' : '') + (v === 'cm' ? ', veículo CM e empuxo de q_CM' : v === 'q' ? ', sobrecarga q' : '');
+      return { st: s0, v, mom: v !== 'g', lab, acts, p: pOf(r), w: wOf(r), R: r.floated ? 0 : (r.R || 0), pm: r.floated ? 0 : (r.R || 0) / Abot, fl: !!r.floated, cont: r.floated ? 0 : Math.max(0, 1 - (r.lifted || 0) / nSpr) };
+    }).sort((a, b) => (a.st === b.st ? 0 : a.st === 'vazia' ? -1 : 1) || ['g', 'q', 'cm'].indexOf(a.v) - ['g', 'q', 'cm'].indexOf(b.v));
     const pMax = Math.max(pOf(car), ...soilList.filter(x => x.st === 'vazia').map(x => x.p));
     const pMaxC = (soilList.find(x => x.st === 'constr') || { p: 0 }).p;
     const sadm = p.sadm > 0 ? p.sadm : null, sTop = Math.max(...soilList.map(x => x.p));
     const gov = soilList.reduce((b, x) => x.p > b.p ? x : b, soilList[0]);
-    const soil = { pMax, pMaxC, pMed, sadm, sMax: sTop, gov, list: soilList, ok: sadm == null ? null : sTop <= sadm + 1e-9, util: sadm ? sTop / sadm : null };
+    const perm = soilList.filter(x => !x.mom), govPerm = perm.reduce((b, x) => !b || x.p > b.p ? x : b, null), govW = soilList.reduce((b, x) => !b || x.w > b.w ? x : b, null);
+    const soil = { pMax, pMaxC, pMed, sadm, sMax: sTop, gov, govPerm, govW, wMax: govW ? govW.w : 0, list: soilList, ok: sadm == null ? null : sTop <= sadm + 1e-9, util: sadm ? sTop / sadm : null };
     const isOp = i => tags.length ? (st(i) === 'vazia' || st(i) === 'cheia') : i < NCOMB.elu[1];
     const elu = ELU.filter(isOp).map(c => fe.results[c]);
     const eluC = tags.length ? tags.map((t, i) => t.st === 'constr' && t.t === 'elu' ? fe.results[i] : null).filter(Boolean) : ELU.filter(c => c >= NCOMB.elu[1] + 9).map(c => fe.results[c]);
@@ -2587,7 +2600,7 @@ function soilCard(A) {
   const s = A.soil, K = Arm.KGF, st = s.ok == null ? 'info' : s.ok ? 'ok' : 'bad';
   return card('Tensão no solo', `característica, máxima (${s.gov ? s.gov.lab : 'operação'})`, st, fmt(s.sMax / K, 2),
     `kgf/cm² (${fmt(s.sMax, 1)} kPa)<br>` + (s.sadm ? `σ<sub>adm</sub> = ${fmt(s.sadm / K, 2)} kgf/cm² (${fmt(s.sadm, 0)} kPa) · ${fmt(s.util * 100, 0)} %<br>` : 'informe σ<sub>adm</sub> para verificar<br>') +
-    `recalque máx. ${fmt(A.wMax, 2)} mm`);
+    `recalque máx. ${fmt(s.wMax != null ? s.wMax : A.wMax, 2)} mm${s.govW ? ` (${lc1(s.govW.lab)})` : ''}`);
 }
 // punção da laje de topo sob a carga de veículo (NBR 6118, 19.5), área carregada no topo da laje
 function puncCalc(m) {
@@ -2610,14 +2623,18 @@ function puncHtml(m) {
       r(`C′ (a 2d), u<sub>1</sub> = ${fmt(c.u1, 2)} m: τ<sub>Rd1</sub> = 0,13·(1 + √(20/d))·(100·ρ·f<sub>ck</sub>)<sup>1/3</sup>, ρ = ${fmt(c.rho * 100, 2)} %`, c.t1, c.tR1, c.ok1)) +
     `</tbody></table><p class="msg" style="margin-top:8px">F<sub>Sd</sub> = γ<sub>q</sub>·CM = ${fmt(c.Fsd, 1)} kN em quadrado de ${fmt(c.a1, 2)} m no topo da laje (lado a + 2·cobertura de solo de ${fmt(c.cover, 2)} m, espraiamento a 45°); d = ${fmt(c.d * 100, 1)} cm. τ<sub>Rd1</sub> com a taxa mínima de 0,15 % (a favor da segurança). A flexão e o cortante do veículo entram no modelo de elementos finitos e na verificação das armaduras da laje de topo.</p>`;
 }
+function lc1(t) { return t ? t.charAt(0).toLowerCase() + t.slice(1) : ''; }
 function soilTableHtml(A) {
-  const s = A.soil, K = Arm.KGF, obs = x => x.fl ? 'flutua: sem contato com o solo' : x.cont < 0.999 ? `contato em ${fmt(x.cont * 100, 0)} % da base` : 'contato em toda a base';
-  const COND = { vazia: 'com reaterro, N.A. e sobrecarga', cheia: 'com reaterro, N.A., sobrecarga e água interna', teste: 'sem reaterro, sem N.A. externo e sem subpressão, cheia', constr: 'sem laje de topo, escavação alagada até o N.A. da etapa' };
-  return `<table class="calc"><thead><tr><th class="l">Situação (característica g + q)</th><th class="num" style="text-transform:none">Máxima, kPa</th><th class="num" style="text-transform:none">Máxima, kgf/cm²</th><th class="num" style="text-transform:none">Média Σ reações ÷ área, kPa</th><th class="l" style="text-transform:none">Contato</th></tr></thead><tbody>` +
-    (s.list || []).map(x => `<tr><td class="l">${x.lab}<br><small style="color:var(--muted)">${COND[x.st] || ''}</small></td><td class="num">${fmt(x.p, 1)}</td><td class="num">${fmt(x.p / K, 2)}</td><td class="num">${fmt(x.pm, 1)}</td><td class="l">${obs(x)}</td></tr>`).join('') +
-    (s.sadm ? `<tr class="tot"><td class="l">Tensão admissível σ<sub>adm</sub></td><td class="num">${fmt(s.sadm, 1)}</td><td class="num">${fmt(s.sadm / K, 2)}</td><td></td><td></td></tr>` : '') + `</tbody></table>` +
-    ((s.list || []).some(x => x.fl || x.cont < 0.5) ? `<p class="msg" style="margin-top:8px;color:var(--bad)">Em alguma situação a caixa flutua ou toca o solo só em parte da base: a carga vertical efetiva (peso + solo − subpressão) é quase nula ou para cima. Nessas situações a tensão máxima é pequena e instável (concentra em poucos nós); confira a aba Flutuação.</p>` : '') +
-    (s.sadm ? `<p class="msg" style="margin-top:8px;font-weight:600;color:var(${s.ok ? '--ok' : '--bad'})">${s.ok ? '✓' : '✕'} σ<sub>máx</sub> = ${fmt(s.sMax / K, 2)} kgf/cm² ${s.ok ? '≤' : '>'} σ<sub>adm</sub> = ${fmt(s.sadm / K, 2)} kgf/cm² (${fmt(s.util * 100, 0)} %). ${s.ok ? 'O solo resiste à carga aplicada.' : 'O solo não resiste: aumente a aba ou a área da laje de fundo, ou reveja a fundação.'}</p>` : '');
+  const s = A.soil, K = Arm.KGF, obs = x => x.fl ? 'flutua: sem contato' : x.cont < 0.999 ? `contato em ${fmt(x.cont * 100, 0)} % da base` : 'toda a base';
+  const L = s.list || [];
+  const tipo = x => x.mom ? '<span class="pill neutral">momentânea</span>' : '<span class="pill ok">permanente</span>';
+  const crit = x => (s.govW === x ? ' <b style="color:var(--accent)">· maior recalque</b>' : '') + (s.gov === x ? ' <b style="color:var(--accent)">· maior tensão</b>' : '');
+  return `<table class="calc"><thead><tr><th class="l">Situação (característica, sem majorar)</th><th class="l" style="text-transform:none">Duração</th><th class="num" style="text-transform:none">σ máx., kPa</th><th class="num" style="text-transform:none">σ máx., kgf/cm²</th><th class="num" style="text-transform:none">Média, kPa</th><th class="num" style="text-transform:none">Recalque máx., mm</th><th class="l" style="text-transform:none">Contato</th></tr></thead><tbody>` +
+    L.map(x => `<tr><td class="l">${x.lab}${crit(x)}<br><small style="color:var(--muted)">${x.acts.replace('q_CM', 'q<sub>CM</sub>')}</small></td><td class="l">${tipo(x)}</td><td class="num">${fmt(x.p, 1)}</td><td class="num">${fmt(x.p / K, 2)}</td><td class="num">${fmt(x.pm, 1)}</td><td class="num">${fmt(x.w, 2)}</td><td class="l">${obs(x)}</td></tr>`).join('') +
+    (s.sadm ? `<tr class="tot"><td class="l">Tensão admissível σ<sub>adm</sub></td><td></td><td class="num">${fmt(s.sadm, 1)}</td><td class="num">${fmt(s.sadm / K, 2)}</td><td></td><td></td><td></td></tr>` : '') + `</tbody></table>` +
+    `<p class="msg" style="margin-top:8px">Todas com reaterro, N.A. e subpressão. A sobrecarga q e o veículo CM são ações rápidas (o veículo passa): a situação de longa duração que governa a tensão e o recalque é ${s.govPerm ? `<b>${lc1(s.govPerm.lab)}</b> (σ = ${fmt(s.govPerm.p / K, 2)} kgf/cm², recalque ${fmt(s.govPerm.w, 2)} mm)` : 'só com as permanentes'}. As situações momentâneas são mostradas para conferir que também atendem.</p>` +
+    (L.some(x => x.fl || x.cont < 0.5) ? `<p class="msg" style="margin-top:8px;color:var(--bad)">Em alguma situação a caixa flutua ou toca o solo só em parte da base: a carga vertical efetiva (peso + solo − subpressão) é quase nula ou para cima. Nessas situações a tensão máxima é pequena e instável (concentra em poucos nós); confira a aba Flutuação.</p>` : '') +
+    (s.sadm ? `<p class="msg" style="margin-top:8px;font-weight:600;color:var(${s.ok ? '--ok' : '--bad'})">${s.ok ? '✓' : '✕'} σ<sub>máx</sub> = ${fmt(s.sMax / K, 2)} kgf/cm² (${s.gov ? lc1(s.gov.lab) : ''}) ${s.ok ? '≤' : '>'} σ<sub>adm</sub> = ${fmt(s.sadm / K, 2)} kgf/cm² (${fmt(s.util * 100, 0)} %). Recalque máximo ${fmt(s.wMax, 2)} mm (${s.govW ? lc1(s.govW.lab) : ''}). ${s.ok ? 'O solo resiste à carga aplicada.' : 'O solo não resiste: aumente a aba ou a área da laje de fundo, ou reveja a fundação.'}</p>` : '');
 }
 function feSummaryHtml(fe, A) {
   const err = A.Fz !== 0 ? Math.abs(A.R - A.Fz) / Math.abs(A.Fz) * 100 : 0;
@@ -3248,10 +3265,10 @@ async function buildMemorialFull(D) {
   body.push(H2('2.5 Tensão no solo'));
   {
     const s = A.soil, K = Arm.KGF;
-    const rs = (s.list || []).map(x => [x.lab + (x.fl ? ' (flutua)' : x.cont < 0.999 ? ` (contato em ${fmt(x.cont * 100, 0)} %)` : ''), num(x.p, 1), { t: fmt(x.p / K, 2), al: 'right' }, num(x.pm, 1)]);
-    if (s.sadm) rs.push([{ t: 'Tensão admissível σ_adm', b: true }, num(s.sadm, 1), { t: fmt(s.sadm / K, 2), al: 'right', b: true }, '']);
-    body.push(table([4406, 1600, 1600, 1800], ['Situação (característica g + q)', 'Máxima, kPa', 'Máxima, kgf/cm²', 'Média Σ reações ÷ área, kPa'], rs));
-    body.push(txt('Teste de estanqueidade: caixa cheia antes do reaterro, sem N.A. externo e sem subpressão. Etapa construtiva: sem laje de topo, escavação alagada até o N.A. da etapa. Operação: com reaterro, N.A., subpressão e sobrecarga.', { color: C.muted, sz: 16 }));
+    const rs = (s.list || []).map(x => [x.lab + (x.fl ? ' (flutua)' : x.cont < 0.999 ? ` (contato em ${fmt(x.cont * 100, 0)} %)` : ''), x.mom ? 'momentânea' : 'permanente', num(x.p, 1), { t: fmt(x.p / K, 2), al: 'right' }, num(x.pm, 1), num(x.w, 2)]);
+    if (s.sadm) rs.push([{ t: 'Tensão admissível σ_adm', b: true }, '', num(s.sadm, 1), { t: fmt(s.sadm / K, 2), al: 'right', b: true }, '', '']);
+    body.push(table([3406, 1300, 1300, 1300, 1400, 1500], ['Situação (característica)', 'Duração', 'σ máx., kPa', 'σ máx., kgf/cm²', 'Média, kPa', 'Recalque máx., mm'], rs));
+    body.push(txt('Todas as situações com reaterro, N.A. e subpressão. Caixa cheia: com a água interna. A sobrecarga q e o veículo CM (com o empuxo de q_CM) são ações rápidas; a situação de longa duração que governa a tensão e o recalque é ' + (s.govPerm ? `${lc1(s.govPerm.lab)} (σ = ${fmt(s.govPerm.p / K, 2)} kgf/cm², recalque ${fmt(s.govPerm.w, 2)} mm)` : 'a só com permanentes') + `. Recalque máximo entre todas: ${fmt(s.wMax, 2)} mm (${s.govW ? lc1(s.govW.lab) : ''}).`, { color: C.muted, sz: 16 }));
     body.push(txt(`Tensão p = k_v · w nas molas sob a laje de fundo e a aba (k_v = ${fmt(p.kv, 0)} kN/m³), nas combinações características, sem majorar; é a tensão efetiva, já descontada a subpressão.` +
       (s.sadm ? ` σ_máx = ${fmt(s.sMax / K, 2)} kgf/cm² ${s.ok ? '≤' : '>'} σ_adm = ${fmt(s.sadm / K, 2)} kgf/cm² (${fmt(s.util * 100, 0)} %): ${s.ok ? 'atende' : 'não atende'}.` : ''), { color: C.muted, sz: 16 }));
   }
