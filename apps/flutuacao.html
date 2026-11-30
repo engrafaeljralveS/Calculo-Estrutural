@@ -263,7 +263,7 @@ td .pill { font-size: 11.5px; padding: 2px 8px; }
 
 <div class="wrap">
   <header>
-    <p class="eyebrow">Aplicativo v4.0 · base: roteiro v1.1 · verificação preliminar</p>
+    <p class="eyebrow">Aplicativo v4.4 · base: roteiro v1.1 · verificação preliminar</p>
     <h1>Flutuação em Caixas</h1>
     <p class="sub">Caixas enterradas de concreto armado: fator de segurança contra flutuação nas etapas construtiva e de operação, e esforços por elementos finitos e dimensionamento das armaduras das lajes e paredes.</p>
   </header>
@@ -371,6 +371,7 @@ td .pill { font-size: 11.5px; padding: 2px 8px; }
           <li>Sem atrito lateral nem resistência passiva do solo.</li>
           <li>Subpressão: coluna d'água inteira sob a área interna às paredes (B<sub>ext</sub> × L<sub>ext</sub>); na aba, só a parte da coluna dentro da espessura dela (mín(h; e<sub>i</sub>)), porque a água sobre a aba equilibra o restante. Solo sobre a laje de topo com γ<sub>sat</sub> abaixo do N.A.; sobre a aba e no prisma, com γ′.</li>
           <li>Etapa construtiva: escavação aberta, sem solo junto às paredes e sobre a aba, com água até o N.A. da etapa (com o rebaixo, se houver).</li>
+          <li>Aba da laje de topo (b<sub>as</sub>, opcional): balanço engastado na face externa das paredes, sem apoio no solo. Na flutuação entra o peso dela (γ<sub>c</sub> − γ<sub>w</sub> na parte submersa), descontado o solo que ela ocupa; além da aba inferior, sem o prisma, o solo acima dela também resiste. Nos esforços, peso próprio, solo de cobertura e sobrecarga q geram M<sub>d</sub> = p<sub>d</sub>·b<sub>as</sub>²/2 e V<sub>Sd</sub> = p<sub>d</sub>·b<sub>as</sub>; a reação (força e momento) vai ao modelo no topo das paredes. O veículo não atua na aba.</li>
           <li>O desenho explica as premissas e não é resultado de dimensionamento.</li>
         </ul>
       </details>
@@ -666,6 +667,29 @@ const Calc = (function () {
     const chimRing = chimH > 0 ? chimOuter - ar(boE, loE) : 0;
     vol.chimH = chimH; vol.chimOuter = chimOuter; vol.chimRing = chimRing; vol.chim = chimRing * chimH; vol.boE = boE; vol.loE = loE;
     const Wchim = vol.chim * p.gc;
+    // Aba da laje de topo (balanço além da face externa das paredes): concreto com γc − γw na parte
+    // submersa (empuxo da água sobre o volume dela). O solo que ela ocupa dentro da coluna sobre a aba
+    // inferior sai do peso desse solo; além da aba inferior, o solo acima dela fica apoiado nela.
+    const bas = Math.max(0, +p.bas || 0), Bsup = Bext + 2 * bas, Lsup = Lext + 2 * bas;
+    const band = (zb, zt, area, gSatEff) => {
+      const top = Math.min(zt, 0), satTop = Math.min(0, p.zw);
+      if (!(top > zb) || !(area > 0)) return { V: 0, Vsat: 0, Vdry: 0, W: 0 };
+      const sat = Math.max(0, Math.min(top, satTop) - zb), dry = (top - zb) - sat;
+      return { V: area * (top - zb), Vsat: area * sat, Vdry: area * dry, W: area * (sat * gSatEff + dry * p.gd) };
+    };
+    const abaSup = (() => {
+      const A = bas > 0 ? ar(Bsup, Lsup) - ar(Bext, Lext) : 0, V = A * p.es;
+      const hsub = Math.max(0, Math.min(p.es, p.zw - z.topBot)), Vsub = A * hsub;
+      const W = V * p.gc - Vsub * p.gw;
+      // parte dentro da coluna sobre a aba inferior e parte além dela
+      const Ain = bas > 0 ? ar(Math.min(Bsup, Binf), Math.min(Lsup, Linf)) - ar(Bext, Lext) : 0, Aout = Math.max(0, A - Ain);
+      const gS = Math.max(0, p.gsat - p.gw);
+      const desl = band(z.topBot, z.topTop, Ain, gS);
+      const soloOut = layer(p, z.topTop, Aout, true);
+      const deslOut = band(z.topBot, z.topTop, Aout, gS);
+      return { b: bas, Bsup, Lsup, A, V, hsub, Vsub, W, Ain, Aout, desl, soloOut, deslOut };
+    })();
+    vol.abaSup = abaSup.V;
     // Solo sobre a laje de topo: sem a área da chaminé (ou da abertura, se não houver chaminé);
     // a parcela saturada entra com γsat − γw.
     const soilArea = Math.max(0, supArea - (chimH > 0 ? Math.min(chimOuter, supArea) : openArea));
@@ -711,6 +735,13 @@ const Calc = (function () {
         { key: 'soloTopo', label: 'Solo sobre a laje de topo', W: soloTopo.W, div: p.fst, incl: oper },
         { key: 'prisma', label: p.ba > 0 ? 'Prisma de solo (ângulo φ)' : 'Prisma de solo (sem aba: não se aplica)', W: prisma.W, div: p.fpr, incl: oper && !!p.prisma && p.ba > 0 }
       ];
+      if (abaSup.A > 0) {
+        const comPrisma = !!p.prisma && p.ba > 0;
+        parts.splice(3, 0, { key: 'abaSup', label: 'Peso da aba da laje de topo' + (abaSup.Vsub > 0 ? ' (γc − γw na parte submersa)' : ''), W: abaSup.W, div: p.fc, incl: oper });
+        if (abaSup.desl.W > 0) parts.push({ key: 'abaSupDesl', label: 'Solo ocupado pela aba superior (sai do solo sobre a aba inferior)', W: -abaSup.desl.W, div: p.fs, incl: oper && p.ba > 0 });
+        if (abaSup.Aout > 0 && !comPrisma) parts.push({ key: 'abaSupSolo', label: 'Solo sobre a aba superior (além da aba inferior)', W: abaSup.soloOut.W, div: p.fs, incl: oper });
+        if (abaSup.Aout > 0 && comPrisma && abaSup.deslOut.W > 0) parts.push({ key: 'abaSupPr', label: 'Solo do prisma ocupado pela aba superior', W: -abaSup.deslOut.W, div: p.fpr, incl: oper });
+      }
       if (Wchim > 0) parts.splice(3, 0, { key: 'chamine', label: 'Chaminé da abertura (até o terreno)', W: Wchim, div: p.fc, incl: oper });
       if (p.wa > 0) parts.push({ key: 'adicional', label: 'Peso adicional (equipamentos, ancoragens)', W: p.wa, div: p.fa, incl: oper });
       const R = parts.reduce((s, x) => s + (x.incl ? x.W / x.div : 0), 0);
@@ -719,7 +750,7 @@ const Calc = (function () {
       return { parts, R, FS, status, sub: sb };
     }
     return {
-      p, circ, Bext, Lext, Binf, Linf, Htot, z, vol, W: { p: Wp, i: Wi, s: Ws, open: Wopen, chim: Wchim }, soloTopo, soloAba, prisma,
+      p, circ, Bext, Lext, Binf, Linf, Bsup, Lsup, abaSup, Htot, z, vol, W: { p: Wp, i: Wi, s: Ws, open: Wopen, chim: Wchim }, soloTopo, soloAba, prisma,
       sub, subC, constr: stage(false), oper: stage(true)
     };
   }
@@ -1110,6 +1141,19 @@ function FEengine() {
     lineLoad(F[0], topEdgeY, 0, [0, 0, -(L.qtSelf + L.qtSoil) * g.ep / 2]);
     lineLoad(F[2], topEdgeX, 1, [0, 0, -L.q * g.ep / 2]);
     lineLoad(F[2], topEdgeY, 0, [0, 0, -L.q * g.ep / 2]);
+    // aba da laje de topo (balanço de b_as além da face externa): força V e momento M = V·(e_p/2 + b_as/2) por
+    // metro no eixo da parede; o momento entra como binário entre o eixo da parede e a face interna (x_f).
+    if (L.bas > 0) {
+      const a = L.bas, e = g.ep / 2 + a / 2, arm = G.xw - G.xf;
+      const fx = (G.yw + g.ep / 2 + a) / G.yw, fy = (G.xw + g.ep / 2 + a) / G.xw;   // cantos da aba rateados nas bordas
+      const topInX = p => near(p[0], G.xf) && near(p[2], g.Hc), topInY = p => near(p[1], G.yf) && near(p[2], g.Hc);
+      [[0, L.qtSelf + L.qtSoil], [2, L.q]].forEach(([k, pa]) => {
+        if (!(pa > 0)) return;
+        const V = pa * a, M = V * e;
+        lineLoad(F[k], topEdgeX, 1, [0, 0, -(V + M / arm) * fx]); lineLoad(F[k], topInX, 1, [0, 0, (M / arm) * fx]);
+        lineLoad(F[k], topEdgeY, 0, [0, 0, -(V + M / arm) * fy]); lineLoad(F[k], topInY, 0, [0, 0, (M / arm) * fy]);
+      });
+    }
     lineLoad(F[1], topEdgeX, 1, [-pTop, 0, 0]); lineLoad(F[1], topEdgeY, 0, [0, -pTop, 0]);
     lineLoad(F[1], botEdgeX, 1, [-pBot, 0, 0]); lineLoad(F[1], botEdgeY, 0, [0, -pBot, 0]);
     lineLoad(F[3], topEdgeX, 1, [-L.Kq * g.es / 2, 0, 0]); lineLoad(F[3], topEdgeY, 0, [0, -L.Kq * g.es / 2, 0]);
@@ -1315,6 +1359,19 @@ function FEengine() {
     const add = (k, nd, d, v) => { const q = eq[3 * nd + d]; if (q >= 0) F[k][q] += v; };
     const Astrip = Math.PI * (xo * xo - Rc * Rc);
     add(0, cTop, 1, -(L.qtSelf + L.qtSoil) * Astrip); add(2, cTop, 1, -L.q * Astrip);
+    // aba da laje de topo em balanço: força e momento por metro no eixo da parede, o momento como binário
+    // entre o eixo (R_c) e a face interna (x_f); forças totais dos anéis
+    const absLoads = [];
+    if (L.bas > 0) {
+      const Rs = xo + L.bas, cIn = mesh.nodes.findIndex(q => Math.abs(q[0] - xf) < 1e-7 && Math.abs(q[2] - g.Hc) < 1e-7), arm = Rc - xf;
+      const Ftot = Math.PI * (Rs * Rs - xo * xo), Mper = ((Rs ** 3 - xo ** 3) / 3 - Rc * (Rs * Rs - xo * xo) / 2) / Rc;   // ∫(r − Rc) r dr / Rc, por kPa
+      [[0, L.qtSelf + L.qtSoil], [2, L.q]].forEach(([k, pa]) => {
+        if (!(pa > 0) || cIn < 0) return;
+        const Mt = pa * Mper / arm * 2 * Math.PI * Rc;
+        absLoads.push([k, cTop, -(pa * Ftot + Mt)], [k, cIn, Mt]);
+      });
+      absLoads.forEach(([k, nd, v]) => add(k, nd, 1, v));
+    }
     add(1, cTop, 0, -integ(pg, L.dA - g.es / 2, L.dA) * TWO_PI * xo); add(1, cBot, 0, -integ(pg, L.dB, L.dB + g.ei / 2) * TWO_PI * xo);
     add(3, cTop, 0, -L.Kq * g.es / 2 * TWO_PI * xo); add(3, cBot, 0, -L.Kq * g.ei / 2 * TWO_PI * xo);
     // veículo com abertura: a tampa leva a carga ao anel da borda da abertura (força total do anel)
@@ -1325,6 +1382,7 @@ function FEengine() {
     const ring = F.map(() => new Map());
     const ringAdd = (k, nd, d, v) => { const m = ring[k]; const a = m.get(nd) || [0, 0, 0]; a[d] += v; m.set(nd, a); };
     ringAdd(0, cTop, 1, -(L.qtSelf + L.qtSoil) * Astrip); ringAdd(2, cTop, 1, -L.q * Astrip);
+    absLoads.forEach(([k, nd, v]) => ringAdd(k, nd, 1, v));
     if (cOpen >= 0) ringAdd(6, cOpen, 1, -L.Pv);
 
     // ---- solução com molas só de compressão
@@ -1540,7 +1598,9 @@ const Arm = (function () {
       qtSelf: p.gc * p.es, qtSoil: svT(cover), qChim: p.gc * (m.vol.chimH || 0), qbSelf: p.gc * p.ei, uBase: uw(-z.base),
       // peso das paredes só na altura livre H (o trecho dentro das lajes já está no peso delas)
       qAba: svT(dAba), wallW: p.gc * p.ep * p.H / Hc, q: p.q, Kq: K * p.q, hagW: hag, gwI: p.gw,
-      Pv: Math.max(0, +p.Pv || 0), bv: Math.max(0.05, +p.av || 0.2) + 2 * cover + p.es
+      Pv: Math.max(0, +p.Pv || 0), bv: Math.max(0.05, +p.av || 0.2) + 2 * cover + p.es,
+      // aba da laje de topo em balanço: reação (força e momento) aplicada no eixo da parede
+      bas: Math.max(0, +p.bas || 0)
     };
     const tag = (t, st, lab) => ({ t, st, lab });
     const G = [p.gg, p.gg, p.gq, p.gq], combos = [];
@@ -1707,6 +1767,27 @@ const Arm = (function () {
       });
     });
 
+    // aba da laje de topo: balanço engastado na face externa da parede, sem apoio no solo. Cargas por m²:
+    // peso próprio + solo de cobertura (permanentes) e sobrecarga q; o veículo não atua na aba.
+    const bas = Math.max(0, +p.bas || 0);
+    let abaSup = null;
+    if (bas > 0) {
+      const hc = p.es * 100, mn = asMin(hc, p.dl, P), g0 = aux.qtSelf + aux.qtSoil, q0 = p.q, a = bas;
+      const Md = (p.gg * g0 + p.gq * q0) * a * a / 2, Vd = (p.gg * g0 + p.gq * q0) * a, Ms = (g0 + p.psi1 * q0) * a * a / 2, Mk = (g0 + q0) * a * a / 2;
+      const r = flex(Md, hc, p.dl, P);
+      abaSup = { a, g: g0, q: q0, Md, Vd, Ms, Mk, h: hc };
+      const name = 'Aba da laje de topo (balanço)', dir = circ ? 'Radial' : 'Perpendicular à parede';
+      groups.push({ key: 'abs', name, h: p.es, s: 'top', faces: ['inferior', 'superior (tracionada)'], items: [] });
+      [['int', 'inferior', 0, { As: 0, xi: 0, ok: true, mode: 'flex' }, 0], ['ext', 'superior (tracionada)', Md, r, Ms]].forEach(([side, face, M, fr, Mser]) => {
+        const AsReq = Math.max(Number.isFinite(fr.As) ? fr.As : Infinity, mn.As);
+        const row = { ref: null, key: 'abs-R-' + side, group: 'abs', el: name, dir, face, side, h: hc, Md: M, Nd: 0, Mmax: M, Ms: Mser, Ns: 0, MsW: 0, NsW: 0, hasW: false, flex: fr,
+          AsCalc: fr.As, AsMin: mn.As, AsReq, govMin: !(fr.As > mn.As), at: null, combo: null };
+        row.sug = suggest(AsReq, svcList(row, p), hc, p.dl, P);
+        rows.push(row);
+      });
+      shear.push({ key: 'abs-R', group: 'abs', el: name, dir, h: hc, Vd, Nd: 0, at: null, extKey: 'abs-R-ext' });
+    }
+
     // reforço: definido nas paredes longas e válido para as quatro paredes. A linha de borda das paredes
     // longas leva a envoltória das bordas das paredes longas e curtas; as curtas mostram só o campo.
     rows.forEach(rl => {
@@ -1750,7 +1831,7 @@ const Arm = (function () {
       frames[d] = { geo: { xin: xf, xw, xtip: p.ba > 0 ? xo + p.ba : xo }, contact: strip(d), pMax, wMax: wMax * 1000, upliftC: car.lifted > 0, Rtot: car.R, Ftot: car.Fz };
     });
     return {
-      P, rows, shear, groups, frames, pMax, wMax: wMax * 1000, R: car.R, Fz: car.Fz, soil, circ, hasW: ELSW.length > 0,
+      P, rows, shear, groups, frames, abaSup, pMax, wMax: wMax * 1000, R: car.R, Fz: car.Fz, soil, circ, hasW: ELSW.length > 0,
       lifted: Math.max(0, ...elu.map(r => r.lifted || 0)), floated: elu.some(r => r.floated), nSpring: fe.surfNodes.bot.length,
       liftedC: fe.liftedC != null ? fe.liftedC : (eluC.length ? Math.max(...eluC.map(r => r.lifted || 0)) : 0), floatedC: fe.floatedC != null ? fe.floatedC : eluC.some(r => r.floated), hasC: eluC.length > 0
     };
@@ -1787,7 +1868,7 @@ function drawSection(m, oper) {
   const sbD = oper ? m.sub : m.subC;
   const naTxt = rb ? 'N.A. rebaixado' : 'N.A.';
   const gut = 210, rightPad = 24, top = 34;
-  const spanW = m.Binf + 4.0;
+  const spanW = Math.max(m.Binf, m.Bsup || 0) + 4.0;
   let zTop = Math.max(0, z.topTop) + 0.6;
   if (zwD > 0) zTop = Math.max(zTop, Math.min(zwD, 3) + 0.4);
   const zBot = z.base - 0.8;
@@ -1853,7 +1934,12 @@ function drawSection(m, oper) {
   o.push(rect(-m.Binf / 2, m.Binf / 2, z.botTop, z.base));
   o.push(rect(-m.Bext / 2, -p.B / 2, z.topBot, z.botTop));
   o.push(rect(p.B / 2, m.Bext / 2, z.topBot, z.botTop));
-  if (oper) o.push(rect(-m.Bext / 2, m.Bext / 2, z.topTop, z.topBot));
+  if (oper) o.push(rect(-(m.Bsup || m.Bext) / 2, (m.Bsup || m.Bext) / 2, z.topTop, z.topBot));
+  if (oper && m.abaSup && m.abaSup.A > 0) {
+    const yt = Y(z.topTop) - 12;
+    o.push(`<line x1="${f1(X(m.Bext / 2))}" y1="${f1(yt)}" x2="${f1(X(m.Bsup / 2))}" y2="${f1(yt)}" marker-start="url(#aI)" marker-end="url(#aI)" style="stroke:var(--ink);stroke-width:1"/>`);
+    o.push(`<text class="halo" x="${f1(X(m.Bsup / 2) + 6)}" y="${f1(yt + 4)}" font-size="11" style="fill:var(--ink)">b<tspan font-size="8" dy="2">as</tspan><tspan dy="-2"> = ${fmt(p.bas)}</tspan></text>`);
+  }
   if (op) {
     // abertura na laje de topo (centrada); com a opção ligada, também sem solo sobre o furo
     const yT = Y(Math.max(0, z.topTop));
@@ -2010,7 +2096,7 @@ function drawSection(m, oper) {
 
 /* ---------- Aplicativo ---------- */
 const DEFAULTS = {
-  forma: 'ret', B: 2.10, L: 2.50, D: 2.50, H: 2.10, ep: 0.20, ei: 0.20, es: 0.20, zs: -0.50, ba: 0.20, gc: 25,
+  forma: 'ret', B: 2.10, L: 2.50, D: 2.50, H: 2.10, ep: 0.20, ei: 0.20, es: 0.20, zs: -0.50, ba: 0.20, bas: 0, gc: 25,
   gd: 17, gsat: 19, phi: 30, c: 0, zw: -2.00, gw: 10,
   fc: 1.10, fs: 1.10, fst: 1.10, fa: 1.10, fpr: 1.30, prisma: true, fsmin: 1.00, abaConstr: true, bo: 0, lo: 0, wa: 0, chamine: true, zr: null,
   fck: 30, fyk: 500, gmc: 1.40, gms: 1.15, dl: 4.0, wlim: 0.30, q: 4, gg: 1.40, gq: 1.40, psi1: 0.40, k0: true, kv: 30000, sadm: 200, hm: 10, agua: true, hag: 2.10, wlimE: 0.20, Pv: 75, av: 0.20
@@ -2025,7 +2111,8 @@ const FIELDS = [
   { key: 'ep', lab: 'Paredes, e<sub>p</sub>', tip: 'Espessura das paredes', unit: 'm', gt: 0 },
   { key: 'ei', lab: 'Laje inferior, e<sub>i</sub>', tip: 'Espessura da laje inferior', unit: 'm', gt: 0 },
   { key: 'es', lab: 'Laje de topo, e<sub>s</sub>', tip: 'Espessura da laje de topo', unit: 'm', gt: 0 },
-  { key: 'ba', lab: 'Aba, b<sub>a</sub>', tip: 'Largura da aba da laje inferior', unit: 'm', ge: 0 },
+  { key: 'ba', lab: 'Aba inferior, b<sub>a</sub>', tip: 'Largura da aba da laje inferior', unit: 'm', ge: 0 },
+  { key: 'bas', lab: 'Aba superior, b<sub>as</sub>', tip: 'Largura da aba da laje de topo (balanço além da face externa das paredes); 0 = sem aba', unit: 'm', ge: 0 },
   { key: 'bo', lab: 'Abertura, largura b<sub>o</sub>', tip: 'Abertura na laje de topo: largura', unit: 'm', ge: 0 },
   { key: 'lo', lab: 'Abertura, compr. l<sub>o</sub>', tip: 'Abertura na laje de topo: comprimento', unit: 'm', ge: 0 },
   { key: 'zs', lab: 'Cota do topo, z<sub>s</sub>', tip: 'Cota da face superior da laje de topo', unit: 'm' },
@@ -2066,7 +2153,7 @@ const FIELDS = [
 const LAYOUT = [
   { sec: 'geo', title: 'Forma e dimensões internas livres', seg: { key: 'forma', opts: [['ret', 'Retangular'], ['circ', 'Circular']] }, cols: 3, keys: ['B', 'L', 'D', 'H'], note: 'H é a distância livre entre a face superior da laje inferior e a face inferior da laje de topo. Na caixa circular, D é o diâmetro interno livre; espessuras, aba, solo, prisma e lençol seguem as mesmas premissas.' },
   { sec: 'geo', title: 'Espessuras', cols: 3, keys: ['ep', 'ei', 'es'] },
-  { sec: 'geo', title: 'Aba e abertura na laje de topo', cols: 3, keys: ['ba', 'bo', 'lo'], check: { key: 'chamine', text: 'Chaminé sobre a abertura: paredes de espessura e<sub>p</sub> até o terreno (só na etapa de operação)' }, note: 'Aba medida a partir da face externa das paredes. A abertura (fase final) desconta o concreto da laje de topo; b<sub>o</sub> e l<sub>o</sub> são o vão livre interno da chaminé. 0 = sem abertura.' },
+  { sec: 'geo', title: 'Abas e abertura na laje de topo', cols: 2, keys: ['ba', 'bas', 'bo', 'lo'], check: { key: 'chamine', text: 'Chaminé sobre a abertura: paredes de espessura e<sub>p</sub> até o terreno (só na etapa de operação)' }, note: 'Abas medidas a partir da face externa das paredes. A aba superior é um balanço da laje de topo, sem apoio no solo: peso próprio, solo de cobertura e sobrecarga q (o veículo não atua nela). A abertura (fase final) desconta o concreto da laje de topo; b<sub>o</sub> e l<sub>o</sub> são o vão livre interno da chaminé. 0 = sem abertura.' },
   { sec: 'geo', title: 'Cota, concreto e carga adicional', cols: 3, keys: ['zs', 'gc', 'wa'], note: 'z<sub>s</sub>: cota da face superior da laje de topo, negativa abaixo do terreno (z = 0); valor de exemplo. W<sub>ad</sub>: equipamentos, blocos de ancoragem etc., só na etapa de operação.' },
   { sec: 'solo', title: 'Peso específico', cols: 2, keys: ['gd', 'gsat'] },
   { sec: 'solo', title: 'Resistência ao cisalhamento', cols: 2, keys: ['phi', 'c'] },
@@ -2119,13 +2206,18 @@ function weightsTable(m) {
       ${row('c', 'Peso da laje inferior', `${fmt(m.vol.infArea)} m² × ${fmt(p.ei)} m = ${fmt(m.vol.inf)} m³`, fmt(p.gc, 1), m.W.i, 'inferior')}
       ${row('c', 'Peso da laje de topo', m.vol.openArea > 0 ? `(${fmt(m.vol.supArea)} − ${fmt(m.vol.openArea)}) m² × ${fmt(p.es)} m = ${fmt(m.vol.sup)} m³` : `${fmt(m.vol.supArea)} m² × ${fmt(p.es)} m = ${fmt(m.vol.sup)} m³`, fmt(p.gc, 1), m.W.s, 'superior')}
       ${m.vol.openArea > 0 ? sub('abertura (já descontada)', `${fmt(m.vol.openArea)} m² × ${fmt(p.es)} m = ${fmt(m.vol.openArea * p.es)} m³`, fmt(p.gc, 1), -m.W.open) : ''}
+      ${m.abaSup.A > 0 ? row('c', `Peso da aba da laje de topo (b<sub>as</sub> = ${fmt(m.abaSup.b)} m, balanço)`, `${fmt(m.abaSup.A)} m² × ${fmt(p.es)} m = ${fmt(m.abaSup.V)} m³`, fmt(p.gc, 1), m.abaSup.W, 'abaSup') : ''}
+      ${m.abaSup.A > 0 && m.abaSup.Vsub > 0 ? sub('parte submersa: empuxo da água sobre o volume (já descontado)', `${fmt(m.abaSup.A)} m² × ${fmt(m.abaSup.hsub)} m = ${fmt(m.abaSup.Vsub)} m³`, fmt(p.gw, 1), -m.abaSup.Vsub * p.gw) : ''}
       ${m.vol.chimH > 0 ? row('c', 'Chaminé da abertura (e = e<sub>p</sub>, até o terreno)', `${fmt(m.vol.chimRing)} m² × ${fmt(m.vol.chimH)} m = ${fmt(m.vol.chim)} m³`, fmt(p.gc, 1), m.W.chim, 'chamine') : ''}
       <tr class="grp"><td colspan="6">Solo</td></tr>
       ${soilRows(m.soloTopo, m.vol.chimH > 0 ? 'Solo sobre a laje de topo (sem a área da chaminé)' : m.vol.openArea > 0 ? 'Solo sobre a laje de topo (sem a área da abertura)' : 'Solo sobre a laje de topo', 'soloTopo', false)}
       ${soilRows(m.soloAba, 'Solo sobre a aba inferior', 'soloAba', true)}
+      ${m.abaSup.A > 0 && m.abaSup.desl.W > 0 ? row('s', 'Solo ocupado pela aba superior (sai do solo sobre a aba inferior)', `${fmt(m.abaSup.Ain)} m² × ${fmt(m.abaSup.desl.V / m.abaSup.Ain)} m = ${fmt(m.abaSup.desl.V)} m³`, m.abaSup.desl.Vsat > 0 && m.abaSup.desl.Vdry > 0 ? `${fmt(p.gd, 1)} / ${fmt(Math.max(0, p.gsat - p.gw), 1)}` : m.abaSup.desl.Vsat > 0 ? fmt(Math.max(0, p.gsat - p.gw), 1) : fmt(p.gd, 1), -m.abaSup.desl.W, 'abaSupDesl') : ''}
+      ${m.abaSup.Aout > 0 && m.oper.parts.some(x => x.key === 'abaSupSolo') ? soilRows(m.abaSup.soloOut, 'Solo sobre a aba superior (além da aba inferior)', 'abaSupSolo', true) : ''}
       ${m.prisma.V > 0 ? row('s', `Prisma de solo (φ = ${fmt(p.phi, 1)}°, ${m.circ ? 'em todo o contorno' : 'nas quatro faces'})`, `h = ${fmt(m.prisma.h)} m, abertura h·tg φ = ${fmt(m.prisma.a)} m · V = ${fmt(m.prisma.V)} m³`, m.prisma.Vsat > 0 && m.prisma.Vdry > 0 ? `${fmt(p.gd, 1)} / ${fmt(m.prisma.gS, 1)}` : (m.prisma.Vsat > 0 ? fmt(m.prisma.gS, 1) : fmt(p.gd, 1)), m.prisma.W, 'prisma') : ''}
       ${m.prisma.V > 0 && m.prisma.Vdry > 0 ? sub('seco', `${fmt(m.prisma.Vdry)} m³`, fmt(p.gd, 1), m.prisma.Vdry * p.gd) : ''}
       ${m.prisma.V > 0 && m.prisma.Vsat > 0 ? sub('saturado, só a fração de solo (γ′)', `${fmt(m.prisma.Vsat)} m³`, fmt(m.prisma.gS, 1), m.prisma.Vsat * m.prisma.gS) : ''}
+      ${m.oper.parts.some(x => x.key === 'abaSupPr') ? row('s', 'Solo do prisma ocupado pela aba superior (além da aba inferior)', `${fmt(m.abaSup.Aout)} m² × ${fmt(m.abaSup.deslOut.V / m.abaSup.Aout)} m = ${fmt(m.abaSup.deslOut.V)} m³`, fmt(Math.max(0, p.gsat - p.gw), 1) + ' / ' + fmt(p.gd, 1), -m.abaSup.deslOut.W, 'abaSupPr') : ''}
       ${p.wa > 0 ? `<tr class="grp"><td colspan="6">Adicional</td></tr>` + row('a', 'Peso adicional (equipamentos, blocos de ancoragem)', 'valor informado', '—', p.wa, 'adicional') : ''}
     </tbody></table>${subpressaoTable(m)}`;
 }
@@ -2213,7 +2305,7 @@ function summaryHtml(m) {
     ${it('Paredes e<sub>p</sub>', `${fmt(p.ep)} m`)}
     ${it('Laje inferior e<sub>i</sub>', `${fmt(p.ei)} m`)}
     ${it('Laje de topo e<sub>s</sub>', `${fmt(p.es)} m`)}
-    ${it('Aba b<sub>a</sub>', `${fmt(p.ba)} m`)}
+    ${it('Aba inferior b<sub>a</sub>', `${fmt(p.ba)} m`)}${p.bas > 0 ? it('Aba superior b<sub>as</sub> (balanço)', `${fmt(p.bas)} m`) : ''}
     <h3>Cotas (terreno z = 0)</h3>
     ${it('Face superior da laje de topo', `${fz(z.topTop)} m`)}
     ${it('Face inferior da laje de topo', `${fz(z.topBot)} m`)}
@@ -2360,7 +2452,8 @@ function memorialDocXml(m, imgs) {
   const items = [
     m.circ ? ['Circular: D × H', `${fmt(p.B)} × ${fmt(p.H)} m`] : ['Internas B × L × H', `${fmt(p.B)} × ${fmt(p.L)} × ${fmt(p.H)} m`],
     ['Espessuras parede / inf. / topo', `${fmt(p.ep)} / ${fmt(p.ei)} / ${fmt(p.es)} m`],
-    ['Aba ba', `${fmt(p.ba)} m`],
+    ['Aba inferior ba', `${fmt(p.ba)} m`],
+    ...(p.bas > 0 ? [['Aba superior bas (balanço)', `${fmt(p.bas)} m`]] : []),
     m.circ ? ['Diâmetro externo Dext', `${fmt(m.Bext)} m`] : ['Externas Bext × Lext', `${fmt(m.Bext)} × ${fmt(m.Lext)} m`],
     ['Área de subpressão A', `${fmt(m.sub.A)} m²`],
     ['Cota topo laje · base', `${fz(z.topTop)} · ${fz(z.base)} m`],
@@ -2444,7 +2537,7 @@ function armSrcHtml(m) {
   const p = m.p, it = (k, v) => `<dt>${k}</dt><dd>${v}</dd>`;
   return (p.forma === 'circ' ? it('Circular: D × H', `${fmt(p.B)} × ${fmt(p.H)} m`) : it('Internas B × L × H', `${fmt(p.B)} × ${fmt(p.L)} × ${fmt(p.H)} m`)) +
     it('Paredes · fundo · topo', `${fmt(p.ep)} · ${fmt(p.ei)} · ${fmt(p.es)} m`) +
-    it('Aba', `${fmt(p.ba)} m`) +
+    it('Aba inferior', `${fmt(p.ba)} m`) + (p.bas > 0 ? it('Aba superior (balanço)', `${fmt(p.bas)} m`) : '') +
     it('Topo da laje · base', `${fz(m.z.topTop)} · ${fz(m.z.base)} m`) +
     it('N.A. z<sub>w</sub> (operação)', `${fz(p.zw)} m`) +
     it('k<sub>v</sub> · malha', `${fmt(p.kv, 0)} kN/m³ · ${fmt(p.hm, 1)} cm`) +
@@ -3012,7 +3105,7 @@ async function buildMemorialFull(D) {
     ...(circ ? [['Caixa circular: D × H', `${fmt(p.B)} × ${fmt(p.H)} m`], ['Diâmetro externo D_ext · com aba D_inf', `${fmt(m.Bext)} · ${fmt(m.Binf)} m`]]
       : [['Dimensões internas B × L × H', `${fmt(p.B)} × ${fmt(p.L)} × ${fmt(p.H)} m`], ['Dimensões externas B_ext × L_ext', `${fmt(m.Bext)} × ${fmt(m.Lext)} m`]]),
     ['Espessura das paredes e_p', `${fmt(p.ep)} m`], ['Laje de fundo e_i · laje de topo e_s', `${fmt(p.ei)} · ${fmt(p.es)} m`],
-    ['Aba da laje de fundo b_a', `${fmt(p.ba)} m`], ['Abertura na laje de topo', m.vol.openArea > 0 ? (circ ? `ø ${fmt(m.vol.boE)} m, centrada` : `${fmt(m.vol.boE)} × ${fmt(m.vol.loE)} m`) : 'sem abertura'],
+    ['Aba da laje de fundo b_a', `${fmt(p.ba)} m`], ...(p.bas > 0 ? [['Aba da laje de topo b_as (balanço)', `${fmt(p.bas)} m`]] : []), ['Abertura na laje de topo', m.vol.openArea > 0 ? (circ ? `ø ${fmt(m.vol.boE)} m, centrada` : `${fmt(m.vol.boE)} × ${fmt(m.vol.loE)} m`) : 'sem abertura'],
     ['Cota do topo da laje · da base', `${fz(z.topTop)} · ${fz(z.base)} m`], ['Peso específico do concreto γ_c', `${fmt(p.gc, 1)} kN/m³`],
     ['Solo seco γ_d · saturado γ_sat', `${fmt(p.gd, 1)} · ${fmt(p.gsat, 1)} kN/m³`], ['Ângulo de atrito φ · coesão c', `${fmt(p.phi, 1)}° · ${fmt(p.c, 1)} kPa`],
     ['Nível d\'água z_w', `${fz(p.zw)} m`], ['Rebaixo na etapa construtiva z_r', p.zr != null ? `${fz(p.zr)} m` : 'sem rebaixo'],
@@ -3053,6 +3146,7 @@ async function buildMemorialFull(D) {
     ['Subpressão na base', `z_w = ${fz(aux.zwc)} m`, num(aux.uC), 'permanente'],
     ['Água sobre a aba (para baixo)', `z_w = ${fz(aux.zwc)} m`, num(aux.qAbaWC || 0), 'permanente'],
     ['Sobrecarga no terreno q', 'topo e aba', num(p.q), 'variável'],
+    ...(p.bas > 0 ? [['Aba da laje de topo (balanço de b_as = ' + fmt(p.bas) + ' m): peso + solo · q', 'reação no eixo da parede (força e momento)', { t: `${fmt(aux.qtSelf + aux.qtSoil, 2)} · ${fmt(p.q, 2)}`, al: 'right' }, 'perm. · variável']] : []),
     ...(p.Pv > 0 ? [['Sobrecarga de veículo P_v (kN, concentrada)', `centro da laje de topo, quadrado de ${fmt(aux.bv, 2)} m no plano médio`, num(p.Pv), 'variável']] : []),
     { span: `Pressão lateral nas paredes (kPa), ${aux.k0 ? 'K_0 = 1 − sen φ' : 'K_a'} = ${fmt(aux.K, 3)}` },
     ['Eixo da laje de topo', `z = ${fz(-aux.dA)} m`, num(pg(aux.dA)), 'solo + água'],
@@ -3109,6 +3203,10 @@ async function buildMemorialFull(D) {
   body.push(table([1500, 2406, 1200, 1200, 1300, 1300, 1300], ['Armadura', 'Face tracionada', 'M_d (kN·m/m)', 'N_d (kN/m)', 'M_{d,máx}', 'M_ser', 'V_Sd (kN/m)'], envRows));
   body.push(txt('Envoltória das combinações ELU (caixa vazia' + (aux.hag > 0 ? ', caixa cheia, teste de estanqueidade' : '') + ' e etapa construtiva) nas regiões entre as faces dos apoios. M_d e N_d são os da seção que exige mais armadura (N_d + = tração); M_ser vem da combinação frequente com a caixa vazia. Na laje de fundo, a região inclui a aba.' + (circ ? ' Na parede circular, a armadura horizontal (anelar) resiste à tração N_θ da água interna.' : ''), { color: C.muted, sz: 16 }));
 
+  if (A.abaSup) {
+    const b = A.abaSup;
+    body.push(txt(`Aba da laje de topo em balanço (b_as = ${fmt(b.a, 2)} m, engastada na face externa da parede, sem apoio no solo): g = peso próprio + solo = ${fmt(b.g, 2)} kN/m², q = ${fmt(b.q, 2)} kN/m² (a sobrecarga de veículo não atua na aba, vai pelo solo). M_d = (γ_g·g + γ_q·q)·b_as²/2 = (${fmt(p.gg, 2)} × ${fmt(b.g, 2)} + ${fmt(p.gq, 2)} × ${fmt(b.q, 2)}) × ${fmt(b.a, 2)}²/2 = ${fmt(b.Md, 2)} kN·m/m; V_Sd = ${fmt(b.Vd, 2)} kN/m; M_ser = (g + ψ_1·q)·b_as²/2 = ${fmt(b.Ms, 2)} kN·m/m. A reação (força e momento) entra no modelo no topo da parede.`, { sz: 16 }));
+  }
   body.push(H2('2.5 Tensão no solo'));
   {
     const s = A.soil, K = Arm.KGF;
@@ -4216,7 +4314,7 @@ window.V3 = (function () {
     solid(Bx, Lx, circ, [[B, L, circ]], yBT, yTB, conc, concE);
     const boE = m.vol.boE, loE = circ ? m.vol.boE : m.vol.loE, hasOpen = m.vol.openArea > 0;
     if (oper) {
-      solid(Bx, Lx, circ, hasOpen ? [[boE, loE, circ]] : [], yTB, yTT, conc, concE);
+      solid(m.Bsup || Bx, m.Lsup || Lx, circ, hasOpen ? [[boE, loE, circ]] : [], yTB, yTT, conc, concE);
       if (m.vol.chimH > 0) solid(boE + 2 * p.ep, (circ ? boE : loE) + 2 * p.ep, circ, [[boE, loE, circ]], yTT, 0, conc, concE);
     }
 
