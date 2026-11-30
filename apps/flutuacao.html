@@ -263,7 +263,7 @@ td .pill { font-size: 11.5px; padding: 2px 8px; }
 
 <div class="wrap">
   <header>
-    <p class="eyebrow">Aplicativo v4.8 · base: roteiro v1.1 · verificação preliminar</p>
+    <p class="eyebrow">Aplicativo v4.9 · base: roteiro v1.1 · verificação preliminar</p>
     <h1>Flutuação em Caixas</h1>
     <p class="sub">Caixas enterradas de concreto armado: fator de segurança contra flutuação nas etapas construtiva e de operação, e esforços por elementos finitos e dimensionamento das armaduras das lajes e paredes.</p>
   </header>
@@ -500,7 +500,7 @@ td .pill { font-size: 11.5px; padding: 2px 8px; }
       <section class="panel" aria-label="Tensão no solo">
         <h2><span class="n">H</span>Tensão no solo</h2>
         <div class="tablewrap" id="soil-table"></div>
-        <p class="msg" style="margin-top:10px">Tensão de contato p = k<sub>v</sub> · w nas molas sob a laje de fundo e a aba (k<sub>v</sub> em kN/m³ = kPa por metro de recalque; tensões em kPa = kN/m²; 1 kgf/cm² = 98,07 kPa), nas combinações características g + q, sem majorar: é a tensão efetiva transmitida ao solo, já descontada a subpressão. A máxima, que ocorre em geral junto às paredes e na aba, é comparada com a tensão admissível σ<sub>adm</sub> do laudo geotécnico (aba Esforços, apoio elástico). A média (Σ reações ÷ área da base, laje de fundo + aba) é a que se compara com a soma das reações de um modelo externo. As situações têm cargas diferentes: o teste de estanqueidade é feito antes do reaterro e sem água externa (sem subpressão), por isso costuma ter tensão maior que a operação.</p>
+        <p class="msg" style="margin-top:10px">Tensão de contato p = k<sub>v</sub> · w nas molas sob a laje de fundo e a aba (k<sub>v</sub> em kN/m³ = kN/m² por metro de recalque; tensões em kN/m² = kN/m²; 1 kgf/cm² = 98,07 kN/m²), nas combinações características g + q, sem majorar: é a tensão efetiva transmitida ao solo, já descontada a subpressão. A máxima, que ocorre em geral junto às paredes e na aba, é comparada com a tensão admissível σ<sub>adm</sub> do laudo geotécnico (aba Esforços, apoio elástico). A média (Σ reações ÷ área da base, laje de fundo + aba) é a que se compara com a soma das reações de um modelo externo. As situações têm cargas diferentes: o teste de estanqueidade é feito antes do reaterro e sem água externa (sem subpressão), por isso costuma ter tensão maior que a operação.</p>
       </section>
 
       <section class="panel" aria-label="Punção na laje de topo">
@@ -1388,7 +1388,7 @@ function FEengine() {
     const absLoads = [];
     if (L.bas > 0) {
       const Rs = xo + L.bas, cIn = mesh.nodes.findIndex(q => Math.abs(q[0] - xf) < 1e-7 && Math.abs(q[2] - g.Hc) < 1e-7), arm = Rc - xf;
-      const Ftot = Math.PI * (Rs * Rs - xo * xo), Mper = ((Rs ** 3 - xo ** 3) / 3 - Rc * (Rs * Rs - xo * xo) / 2) / Rc;   // ∫(r − Rc) r dr / Rc, por kPa
+      const Ftot = Math.PI * (Rs * Rs - xo * xo), Mper = ((Rs ** 3 - xo ** 3) / 3 - Rc * (Rs * Rs - xo * xo) / 2) / Rc;   // ∫(r − Rc) r dr / Rc, por kN/m²
       [[0, L.qtSelf + L.qtSoil], [2, L.q]].forEach(([k, pa]) => {
         if (!(pa > 0) || cIn < 0) return;
         const Mt = pa * Mper / arm * 2 * Math.PI * Rc;
@@ -1570,7 +1570,7 @@ const Arm = (function () {
     return { V: Math.max(0, 0.25 * P.fctd * k * (1.2 + 40 * rho1) * dm * 1000 - red), rho1, k, dm, red };
   }
   const sMax = h => Math.min(20, 2 * h);
-  const KGF = 98.0665;   // 1 kgf/cm² = 98,0665 kPa
+  const KGF = 98.0665;   // 1 kgf/cm² = 98,0665 kN/m²
   // Menor As,ef que atende As,nec e w_k,lim; ø ≤ h/8 e s ≤ mín(20 cm; 2h).
   function suggest(AsReq, svc, h, dl, P) {
     const cands = [];
@@ -1848,7 +1848,7 @@ const Arm = (function () {
     const car = fe.results[carI != null ? carI : NCOMB.car];
     let wMax = 0;
     fe.surfNodes.bot.forEach(i => { const w = -car.disp[3 * i + 2]; if (w > wMax) wMax = w; });
-    // tensão de contato (kPa = kN/m²) nas combinações características de cada situação
+    // tensão de contato (kN/m² = kN/m²) nas combinações características de cada situação
     const pOf = r => { let v = 0; if (r && !r.floated) fe.surfNodes.bot.forEach(i => { if (r.press[i] > v) v = r.press[i]; }); return v; };
     const SITU = { vazia: 'operação, caixa vazia', cheia: 'operação, caixa cheia', teste: 'teste de estanqueidade', constr: 'etapa construtiva' };
     const Abot = circ ? Math.PI * Math.pow(p.B / 2 + p.ep + p.ba, 2) : (p.B + 2 * p.ep + 2 * p.ba) * (p.L + 2 * p.ep + 2 * p.ba), pMed = car.R / Abot;
@@ -2094,7 +2094,7 @@ function drawSection(m, oper) {
       const xx = X(-m.Binf / 2) + (i + 0.5) * (m.Binf * s / n);
       o.push(`<line x1="${f1(xx)}" y1="${f1(yb + 34)}" x2="${f1(xx)}" y2="${f1(yb + 4)}" marker-end="url(#aW)" style="stroke:var(--water);stroke-width:1.6"/>`);
     }
-    o.push(`<text class="halo" x="${f1(X(0))}" y="${f1(yb + 50)}" text-anchor="middle" font-size="11.5" style="fill:var(--water);font-weight:600">u = ${fmt(sbD.u, 1)} kPa  ·  U = ${fmt(sbD.U, 1)} kN</text>`);
+    o.push(`<text class="halo" x="${f1(X(0))}" y="${f1(yb + 50)}" text-anchor="middle" font-size="11.5" style="fill:var(--water);font-weight:600">u = ${fmt(sbD.u, 1)} kN/m²  ·  U = ${fmt(sbD.U, 1)} kN</text>`);
   }
 
   // empuxo lateral (esquemático) na parede direita
@@ -2137,7 +2137,7 @@ function drawSection(m, oper) {
         if (L > 8) o.push(`<line x1="${f1(x0 + L)}" y1="${f1(Y(zz))}" x2="${f1(x0 + 1)}" y2="${f1(Y(zz))}" marker-end="url(#aI)" style="stroke:var(--ink);stroke-width:1"/>`);
       }
       const last = lat.pts[lat.pts.length - 1];
-      o.push(`<text class="halo" x="${f1(x0 + (last.sig + last.u) * k + 8)}" y="${f1(yE - 4)}" font-size="11" style="fill:var(--ink)">σ<tspan font-size="8" dy="2">h</tspan><tspan dy="-2"> ≈ ${fmt(last.sig + last.u, 1)} kPa</tspan></text>`);
+      o.push(`<text class="halo" x="${f1(x0 + (last.sig + last.u) * k + 8)}" y="${f1(yE - 4)}" font-size="11" style="fill:var(--ink)">σ<tspan font-size="8" dy="2">h</tspan><tspan dy="-2"> ≈ ${fmt(last.sig + last.u, 1)} kN/m²</tspan></text>`);
       o.push(`<text class="halo" x="${f1(x0 + (last.sig + last.u) * k + 8)}" y="${f1(yE + 9)}" font-size="10.5" style="fill:var(--muted)">K<tspan font-size="8" dy="2">${p.k0 ? '0' : 'a'}</tspan><tspan dy="-2"> = ${fmt(lat.Ka, 3)}</tspan></text>`);
     }
   }
@@ -2172,7 +2172,7 @@ const FIELDS = [
   { key: 'gd', lab: 'Solo seco, γ<sub>d</sub>', tip: 'Peso específico do solo seco', unit: 'kN/m³', gt: 0 },
   { key: 'gsat', lab: 'Solo saturado, γ<sub>sat</sub>', tip: 'Peso específico do solo saturado', unit: 'kN/m³', gt: 0 },
   { key: 'phi', lab: 'Ângulo de atrito, φ', tip: 'Ângulo de atrito interno do solo', unit: '°', ge: 0, le: 60 },
-  { key: 'c', lab: 'Coesão, c', tip: 'Coesão do solo', unit: 'kPa', ge: 0 },
+  { key: 'c', lab: 'Coesão, c', tip: 'Coesão do solo', unit: 'kN/m²', ge: 0 },
   { key: 'zw', lab: 'Cota do N.A., z<sub>w</sub>', tip: 'Cota do nível d\'água em relação ao terreno', unit: 'm' },
   { key: 'zr', lab: 'Rebaixo do N.A., z<sub>r</sub>', tip: 'Cota do rebaixo do lençol freático na etapa construtiva (ponteiras). Vazio = sem rebaixo', unit: 'm', optional: true },
   { key: 'gw', lab: 'Água, γ<sub>w</sub>', tip: 'Peso específico da água', unit: 'kN/m³', gt: 0 },
@@ -2193,13 +2193,13 @@ const FIELDS = [
   { key: 'wlimE', lab: 'w<sub>k,lim</sub> de estanqueidade', tip: 'Abertura máxima de fissuras com a caixa cheia (operação e teste de estanqueidade)', unit: 'mm', gt: 0, dec: 2 },
   { key: 'q', lab: 'Sobrecarga no terreno, q', tip: 'Sobrecarga variável sobre o terreno e a laje de topo', unit: 'kN/m²', ge: 0, dec: 1 },
   { key: 'Pv', lab: 'Sobrecarga de veículo (carga móvel), CM', tip: 'Carga móvel concentrada no centro da laje de topo (0 = sem veículo)', unit: 'kN', ge: 0, dec: 1 },
-  { key: 'qcm', lab: 'Sobrecarga do veículo no terreno, q<sub>CM</sub>', tip: 'Sobrecarga uniforme no terreno junto às paredes quando há veículo (NBR 11682:2009 — mínimo 20 kPa); gera empuxo K · q<sub>CM</sub> nas paredes', unit: 'kN/m²', ge: 0, dec: 1 },
+  { key: 'qcm', lab: 'Sobrecarga do veículo no terreno, q<sub>CM</sub>', tip: 'Sobrecarga uniforme no terreno junto às paredes quando há veículo (NBR 11682:2009 — mínimo 20 kN/m²); gera empuxo K · q<sub>CM</sub> nas paredes', unit: 'kN/m²', ge: 0, dec: 1 },
   { key: 'av', lab: 'Lado da área de contato, a', tip: 'Lado do quadrado de contato da roda na superfície', unit: 'm', gt: 0, dec: 2 },
   { key: 'gg', lab: 'γ<sub>g</sub> permanentes', tip: 'Coeficiente de ponderação das ações permanentes (solo, água, peso próprio)', unit: '', ge: 1, dec: 2 },
   { key: 'gq', lab: 'γ<sub>q</sub> sobrecarga', tip: 'Coeficiente de ponderação da sobrecarga', unit: '', ge: 0, dec: 2 },
   { key: 'psi1', lab: 'ψ<sub>1</sub> (frequente)', tip: 'Fator de redução da sobrecarga na combinação frequente (fissuração)', unit: '', ge: 0, le: 1, dec: 2 },
   { key: 'kv', lab: 'Coeficiente de mola, k<sub>v</sub>', tip: 'Coeficiente de reação vertical do solo (Winkler)', unit: 'kN/m³', gt: 0, dec: 0 },
-  { key: 'sadm', lab: 'Tensão admissível do solo, σ<sub>adm</sub>', tip: 'Tensão admissível do solo (laudo geotécnico)', unit: 'kPa', gt: 0, dec: 0 },
+  { key: 'sadm', lab: 'Tensão admissível do solo, σ<sub>adm</sub>', tip: 'Tensão admissível do solo (laudo geotécnico)', unit: 'kN/m²', gt: 0, dec: 0 },
   { key: 'hm', lab: 'Tamanho dos elementos, h', tip: 'Tamanho máximo dos elementos da malha', unit: 'cm', ge: 5, le: 30, dec: 1 }
 ];
 // Organização do painel de dados: seção, subgrupo, colunas e campos.
@@ -2218,9 +2218,9 @@ const LAYOUT = [
   { sec: 'prem', title: 'Critério', cols: 2, keys: ['fsmin'] },
   { sec: 'am', title: 'Materiais', cols: 2, keys: ['fck', 'fyk', 'gmc', 'gms'] },
   { sec: 'am', title: 'Seção e fissuração', cols: 2, keys: ['dl', 'wlim', 'wlimE'], note: 'Seção de cálculo b = 100 cm e h = espessura do elemento. w<sub>k,lim</sub>: CAA I 0,4 mm; CAA II e III 0,3 mm; CAA IV 0,2 mm (NBR 6118:2026, Tabela 13.4), na caixa vazia. w<sub>k,lim</sub> de estanqueidade: vale com a caixa cheia (operação e teste de estanqueidade); usualmente 0,1 a 0,2 mm, conforme a norma específica de reservatórios.' },
-  { sec: 'aa', title: 'Apoio elástico (Winkler)', cols: 2, keys: ['kv', 'sadm'], note: 'k<sub>v</sub> em kN/m³ (kPa por metro de recalque): molas sob a laje de fundo e a aba, só de compressão. Ordem de grandeza: argila mole 5.000–15.000; areia média 20.000–50.000; areia compacta 50.000–120.000 kN/m³. σ<sub>adm</sub> em kPa = kN/m² (1 kgf/cm² = 98,07 kPa; 200 kPa ≈ 2,0 kgf/cm²): a maior tensão de contato característica é comparada com ela. Use os valores do laudo geotécnico.' },
+  { sec: 'aa', title: 'Apoio elástico (Winkler)', cols: 2, keys: ['kv', 'sadm'], note: 'k<sub>v</sub> em kN/m³ (kN/m² por metro de recalque): molas sob a laje de fundo e a aba, só de compressão. Ordem de grandeza: argila mole 5.000–15.000; areia média 20.000–50.000; areia compacta 50.000–120.000 kN/m³. σ<sub>adm</sub> em kN/m² = kN/m² (1 kgf/cm² = 98,07 kN/m²; 200 kN/m² ≈ 2,0 kgf/cm²): a maior tensão de contato característica é comparada com ela. Use os valores do laudo geotécnico.' },
   { sec: 'aa', title: 'Sobrecarga e empuxo', cols: 2, keys: ['q'], check: { key: 'k0', text: 'Empuxo em repouso K<sub>0</sub> = 1 − sen φ (desmarcado: empuxo ativo K<sub>a</sub>, com a coesão)' }, note: 'q atua sobre a laje de topo, sobre a aba e nas paredes como K · q. É a hipótese 2 de ação variável; não atua junto com o veículo (hipótese 3).' },
-  { sec: 'aa', title: 'Sobrecarga de veículo (carga móvel CM)', cols: 2, keys: ['Pv', 'av', 'qcm'], note: 'Carga concentrada variável no centro da laje de topo (0 = sem veículo), espraiada a 45° pelo solo de cobertura e pela meia espessura da laje: quadrado de lado a + 2·cobertura + e<sub>s</sub> no plano médio. Com abertura na laje de topo, a tampa leva a carga às bordas da abertura (carga de linha no contorno). Com veículo, o terreno junto às paredes recebe q<sub>CM</sub> (NBR 11682:2009 — sobrecarga mínima de 20 kPa), que gera o empuxo K · q<sub>CM</sub> nas paredes. CM e K · q<sub>CM</sub> formam a hipótese 3, sem a sobrecarga q (0 ou γ<sub>q</sub>; ψ<sub>1</sub> no ELS frequente). Com CM = 0, q<sub>CM</sub> não atua.' },
+  { sec: 'aa', title: 'Sobrecarga de veículo (carga móvel CM)', cols: 2, keys: ['Pv', 'av', 'qcm'], note: 'Carga concentrada variável no centro da laje de topo (0 = sem veículo), espraiada a 45° pelo solo de cobertura e pela meia espessura da laje: quadrado de lado a + 2·cobertura + e<sub>s</sub> no plano médio. Com abertura na laje de topo, a tampa leva a carga às bordas da abertura (carga de linha no contorno). Com veículo, o terreno junto às paredes recebe q<sub>CM</sub> (NBR 11682:2009 — sobrecarga mínima de 20 kN/m²), que gera o empuxo K · q<sub>CM</sub> nas paredes. CM e K · q<sub>CM</sub> formam a hipótese 3, sem a sobrecarga q (0 ou γ<sub>q</sub>; ψ<sub>1</sub> no ELS frequente). Com CM = 0, q<sub>CM</sub> não atua.' },
   { sec: 'aa', title: 'Coeficientes', cols: 3, keys: ['gg', 'gq', 'psi1'], note: 'ELU: cada ação com 1,0 ou γ<sub>g</sub> (permanentes) e 0 ou γ<sub>q</sub> (sobrecarga), nas 16 combinações. ELS frequente: g + ψ<sub>1</sub> q. ψ<sub>1</sub> pela NBR 6118:2026, Tabela 11.2: 0,4 sem predominância de equipamentos ou de concentração de pessoas; 0,6 com predominância; 0,7 em bibliotecas, arquivos, oficinas e garagens. Para tráfego de veículos, use o valor da norma de cargas móveis aplicável.' },
   { sec: 'emod', title: 'Malha', cols: 2, keys: ['hm'], note: 'Elementos de casca de até h; junto às ligações parede-laje a malha é refinada (até e/4). 10 cm é um bom padrão; malhas abaixo de 7,5 cm ficam lentas.' }
 ];
@@ -2283,7 +2283,7 @@ function rebaixoRows(m, r, sub) {
       ${r('N.A. rebaixado z<sub>w,c</sub>', `mín(z<sub>w</sub>; z<sub>r</sub>) = mín(${fmt(p.zw)}; ${fmt(p.zr)})`, '—', `${fz(sc.zw)} m`)}
       ${r('Coluna d\'água h<sub>c</sub>', `z<sub>w,c</sub> − z<sub>base</sub> = (${fmt(sc.zw)}) − (${fmt(z.base)})${sc.h === 0 ? ' → sem coluna positiva, h<sub>c</sub> = 0' : ''}`, '—', `${fmt(sc.h)} m`)}
 
-      ${r('Pressão na base u<sub>c</sub>', `γ<sub>w</sub> × h<sub>c</sub> = ${fmt(p.gw, 1)} × ${fmt(sc.h)}`, fmt(p.gw, 1), `${fmt(sc.u, 1)} kPa`)}
+      ${r('Pressão na base u<sub>c</sub>', `γ<sub>w</sub> × h<sub>c</sub> = ${fmt(p.gw, 1)} × ${fmt(sc.h)}`, fmt(p.gw, 1), `${fmt(sc.u, 1)} kN/m²`)}
       ${r('Subpressão U<sub>c</sub>', `u<sub>c</sub> × A + γ<sub>w</sub> × mín(h<sub>c</sub>; e<sub>i</sub>) × A<sub>aba</sub> = ${fmt(sc.u * sc.A, 1)} + ${fmt(sc.Ua, 1)}`, fmt(p.gw, 1), `${fmt(sc.U, 1)} kN`, true)}
       ${sub('alívio pelo rebaixo', `U − U<sub>c</sub> = ${fmt(sb.U, 1)} − ${fmt(sc.U, 1)} = ${fmt(sb.U - sc.U, 1)} kN`)}`;
 }
@@ -2301,7 +2301,7 @@ function subpressaoTable(m) {
       <tr class="grp"><td colspan="4">Coluna d'água e esforço de subpressão</td></tr>
       ${r('Coluna d\'água h', `z<sub>w</sub> − z<sub>base</sub> = (${fmt(p.zw)}) − (${fmt(z.base)})${sb.h === 0 ? ' → sem coluna positiva, h = 0' : ''}`, '—', `${fmt(sb.h)} m`)}
 
-      ${r('Pressão na base u', `γ<sub>w</sub> × h = ${fmt(p.gw, 1)} × ${fmt(sb.h)}`, fmt(p.gw, 1), `${fmt(sb.u, 1)} kPa`)}
+      ${r('Pressão na base u', `γ<sub>w</sub> × h = ${fmt(p.gw, 1)} × ${fmt(sb.h)}`, fmt(p.gw, 1), `${fmt(sb.u, 1)} kN/m²`)}
       ${r('Sob a área interna às paredes', `u × A = ${fmt(sb.u, 1)} × ${fmt(sb.A)}`, fmt(p.gw, 1), `${fmt(sb.u * sb.A, 1)} kN`)}
       ${r('Na aba (líquida)', `γ<sub>w</sub> × mín(h; e<sub>i</sub>) × A<sub>aba</sub> = ${fmt(p.gw, 1)} × ${fmt(sb.ha)} × ${fmt(sb.Aaba)}`, fmt(p.gw, 1), `${fmt(sb.Ua, 1)} kN`)}
       ${sub('na aba', 'a água sobre a aba equilibra a coluna acima da face superior dela: sobra só a parcela da espessura e<sub>i</sub>')}
@@ -2519,7 +2519,7 @@ function memorialDocXml(m, imgs) {
     ['Chaminé (altura)', m.vol.chimH > 0 ? `h = ${fmt(m.vol.chimH)} m` : 'sem chaminé'],
     ['Peso adicional (operação)', p.wa > 0 ? `${fmt(p.wa, 1)} kN` : '—'],
     ['γd / γsat', `${fmt(p.gd, 1)} / ${fmt(p.gsat, 1)} kN/m³`],
-    ['φ / c', `${fmt(p.phi, 1)}° / ${fmt(p.c, 1)} kPa`],
+    ['φ / c', `${fmt(p.phi, 1)}° / ${fmt(p.c, 1)} kN/m²`],
     ['N.A. zw · rebaixo zr', `${fz(p.zw)} m · ${p.zr != null ? fz(p.zr) + ' m' : 'sem rebaixo'}`],
     ['Divisores: concreto · aba', `${fmt(p.fc, 2)} · ${fmt(p.fs, 2)}`],
     ['Divisores: topo · adicional', `${fmt(p.fst, 2)} · ${fmt(p.fa, 2)}`],
@@ -2539,7 +2539,7 @@ function memorialDocXml(m, imgs) {
     const c = (i, t, o = {}) => wCell(W4[i], wPar(wRun(t, { sz: SZ, b: o.b, color: o.color }), { al: i === 0 ? 'left' : 'right' }), { bottom: LN, fill: o.fill });
     const rows = [
       wRow([wCell(5000, wPar(wRun(title.toUpperCase(), { b: true, sz: 13, color: '1d5f8a' })), { span: 4, bottom: '1d5f8a' })]),
-      wRow([wCell(5000, wPar(wRun(`N.A. z = ${fz(sb.zw)} m${sb.rebaixo ? ' (rebaixado)' : ''} · h = zw − base = ${fmt(sb.h)} m · u = γw·h = ${fmt(sb.u, 1)} kPa`, { sz: 12, color: '566872', i: true })), { span: 4, bottom: LN })]),
+      wRow([wCell(5000, wPar(wRun(`N.A. z = ${fz(sb.zw)} m${sb.rebaixo ? ' (rebaixado)' : ''} · h = zw − base = ${fmt(sb.h)} m · u = γw·h = ${fmt(sb.u, 1)} kN/m²`, { sz: 12, color: '566872', i: true })), { span: 4, bottom: LN })]),
       wRow([c(0, 'Parcela resistente', { b: true }), c(1, 'Peso kN', { b: true }), c(2, 'Divisor', { b: true }), c(3, 'Resist. kN', { b: true })])
     ];
     st.parts.forEach(x => {
@@ -2609,7 +2609,7 @@ const card = (title, tag, state, big, lab) => `<article class="stage"><div class
 function soilCard(A) {
   const s = A.soil, K = Arm.KGF, st = s.ok == null ? 'info' : s.ok ? 'ok' : 'bad';
   return card('Tensão no solo', `característica, máxima (${s.gov ? s.gov.lab : 'operação'})`, st, fmt(s.sMax / K, 2),
-    `kgf/cm² (${fmt(s.sMax, 1)} kPa)<br>` + (s.sadm ? `σ<sub>adm</sub> = ${fmt(s.sadm / K, 2)} kgf/cm² (${fmt(s.sadm, 0)} kPa) · ${fmt(s.util * 100, 0)} %<br>` : 'informe σ<sub>adm</sub> para verificar<br>') +
+    `kgf/cm² (${fmt(s.sMax, 1)} kN/m²)<br>` + (s.sadm ? `σ<sub>adm</sub> = ${fmt(s.sadm / K, 2)} kgf/cm² (${fmt(s.sadm, 0)} kN/m²) · ${fmt(s.util * 100, 0)} %<br>` : 'informe σ<sub>adm</sub> para verificar<br>') +
     `recalque máx. ${fmt(s.wMax != null ? s.wMax : A.wMax, 2)} mm${s.govW ? ` (${lc1(s.govW.lab)})` : ''}`);
 }
 // punção da laje de topo sob a carga de veículo (NBR 6118:2026, 19.5), área carregada no topo da laje
@@ -2639,7 +2639,7 @@ function soilTableHtml(A) {
   const L = s.list || [];
   const tipo = x => x.mom ? '<span class="pill neutral">momentânea</span>' : '<span class="pill ok">permanente</span>';
   const crit = x => (s.govW === x ? ' <b style="color:var(--accent)">· maior recalque</b>' : '') + (s.gov === x ? ' <b style="color:var(--accent)">· maior tensão</b>' : '');
-  return `<table class="calc"><thead><tr><th class="l">Situação (característica, sem majorar)</th><th class="l" style="text-transform:none">Duração</th><th class="num" style="text-transform:none">σ máx., kPa</th><th class="num" style="text-transform:none">σ máx., kgf/cm²</th><th class="num" style="text-transform:none">Média, kPa</th><th class="num" style="text-transform:none">Recalque máx., mm</th><th class="l" style="text-transform:none">Contato</th></tr></thead><tbody>` +
+  return `<table class="calc"><thead><tr><th class="l">Situação (característica, sem majorar)</th><th class="l" style="text-transform:none">Duração</th><th class="num" style="text-transform:none">σ máx., kN/m²</th><th class="num" style="text-transform:none">σ máx., kgf/cm²</th><th class="num" style="text-transform:none">Média, kN/m²</th><th class="num" style="text-transform:none">Recalque máx., mm</th><th class="l" style="text-transform:none">Contato</th></tr></thead><tbody>` +
     L.map(x => `<tr><td class="l">${x.lab}${crit(x)}<br><small style="color:var(--muted)">${x.acts.replace('q_CM', 'q<sub>CM</sub>')}</small></td><td class="l">${tipo(x)}</td><td class="num">${fmt(x.p, 1)}</td><td class="num">${fmt(x.p / K, 2)}</td><td class="num">${fmt(x.pm, 1)}</td><td class="num">${fmt(x.w, 2)}</td><td class="l">${obs(x)}</td></tr>`).join('') +
     (s.sadm ? `<tr class="tot"><td class="l">Tensão admissível σ<sub>adm</sub></td><td></td><td class="num">${fmt(s.sadm, 1)}</td><td class="num">${fmt(s.sadm / K, 2)}</td><td></td><td></td><td></td></tr>` : '') + `</tbody></table>` +
     `<p class="msg" style="margin-top:8px">Todas com reaterro, N.A. e subpressão. A sobrecarga q e o veículo CM são ações rápidas (o veículo passa): a situação de longa duração que governa a tensão e o recalque é ${s.govPerm ? `<b>${lc1(s.govPerm.lab)}</b> (σ = ${fmt(s.govPerm.p / K, 2)} kgf/cm², recalque ${fmt(s.govPerm.w, 2)} mm)` : 'só com as permanentes'}. As situações momentâneas são mostradas para conferir que também atendem.</p>` +
@@ -2668,7 +2668,7 @@ function mapComps(s) {
     ['N1', `Esforço normal, direção ${d[0]}`, 'kN/m'], ['N2', `Esforço normal, direção ${d[1]}`, 'kN/m'],
     ['w', 'Deslocamento normal à superfície', 'mm']
   ];
-  if (s === 'bot') out.push(['p', 'Pressão no solo (molas)', 'kPa']);
+  if (s === 'bot') out.push(['p', 'Pressão no solo (molas)', 'kN/m²']);
   return out;
 }
 const CASES = [
@@ -3181,11 +3181,11 @@ async function buildMemorialFull(D) {
     ['Espessura das paredes e_p', `${fmt(p.ep)} m`], ['Laje de fundo e_i · laje de topo e_s', `${fmt(p.ei)} · ${fmt(p.es)} m`],
     ['Aba da laje de fundo b_a', `${fmt(p.ba)} m`], ...(p.bas > 0 ? [['Aba da laje de topo b_as (balanço)', `${fmt(p.bas)} m`]] : []), ['Abertura na laje de topo', m.vol.openArea > 0 ? (circ ? `ø ${fmt(m.vol.boE)} m, centrada` : `${fmt(m.vol.boE)} × ${fmt(m.vol.loE)} m`) : 'sem abertura'],
     ['Cota do topo da laje · da base', `${fz(z.topTop)} · ${fz(z.base)} m`], ['Peso específico do concreto γ_c', `${fmt(p.gc, 1)} kN/m³`],
-    ['Solo seco γ_d · saturado γ_sat', `${fmt(p.gd, 1)} · ${fmt(p.gsat, 1)} kN/m³`], ['Ângulo de atrito φ · coesão c', `${fmt(p.phi, 1)}° · ${fmt(p.c, 1)} kPa`],
+    ['Solo seco γ_d · saturado γ_sat', `${fmt(p.gd, 1)} · ${fmt(p.gsat, 1)} kN/m³`], ['Ângulo de atrito φ · coesão c', `${fmt(p.phi, 1)}° · ${fmt(p.c, 1)} kN/m²`],
     ['Nível d\'água z_w', `${fz(p.zw)} m`], ['Rebaixo na etapa construtiva z_r', p.zr != null ? `${fz(p.zr)} m` : 'sem rebaixo'],
     ['Divisores: concreto · solo sobre a aba', `${fmt(p.fc, 2)} · ${fmt(p.fs, 2)}`], ['Divisores: solo sobre a laje · adicional', `${fmt(p.fst, 2)} · ${fmt(p.fa, 2)}`],
     ['Prisma de solo (ângulo φ, operação)', !(p.ba > 0) ? 'não se aplica: sem aba não há solo apoiado na estrutura (atrito lateral desprezado)' : p.prisma ? `considerado, divisor ${fmt(p.fpr, 2)}` : 'não considerado'], ['Prisma: abertura no terreno · volume', `${fmt(m.prisma.a)} m · ${fmt(m.prisma.V)} m³`],
-    ['Água interna – esforços', aux.hag > 0 ? `h_ag = ${fmt(aux.hag)} m acima da laje de fundo` : 'não considerada'], ['Água interna – operação (flutuação, coef. 1,0)', +p.hagop > 0 ? `h_ag,op = ${fmt(Math.min(p.hagop, p.H))} m` : 'sem lâmina mínima'], ['Tensão admissível do solo σ_adm', `${fmt(p.sadm, 0)} kPa`]
+    ['Água interna – esforços', aux.hag > 0 ? `h_ag = ${fmt(aux.hag)} m acima da laje de fundo` : 'não considerada'], ['Água interna – operação (flutuação, coef. 1,0)', +p.hagop > 0 ? `h_ag,op = ${fmt(Math.min(p.hagop, p.H))} m` : 'sem lâmina mínima'], ['Tensão admissível do solo σ_adm', `${fmt(p.sadm, 0)} kN/m²`]
   ]));
   body.push(H2('1.2 Seções e ações atuantes'));
   const iC = await addImg(memorialSvg(m, false)), iO = await addImg(memorialSvg(m, true));
@@ -3209,31 +3209,34 @@ async function buildMemorialFull(D) {
   /* ===== 2. Esforços ===== */
   body.push(H1('2. Esforços solicitantes (elementos finitos)'));
   body.push(H2('2.1 Ações características'));
-  const pg = aux.pg, dw = aux.dw, rowsAct = [
-    { span: 'Cargas verticais (kN/m²)' },
-    ['Laje de topo: peso próprio + solo', { t: `${fmt(aux.qtSelf, 2)} + ${fmt(aux.qtSoil, 2)}`, al: 'right' }, num(aux.qtg), 'permanente'],
-    ['Laje de fundo: peso próprio', '', num(aux.qbSelf), 'permanente'],
-    ['Subpressão na base (para cima)', `u em ${fz(z.base)} m`, num(aux.uBase), 'permanente'],
-    ...(p.ba > 0 ? [['Solo sobre a aba', `σ_v em ${fz(z.botTop)} m`, num(aux.qAba), 'permanente']] : []),
-    ['Paredes: peso próprio (kN/m de altura)', '', num(aux.wallWreal || aux.wallW), 'permanente'],
-    { span: `Etapa construtiva (sem laje de topo, escavação alagada até o N.A. da etapa)` },
-    ['Subpressão na base', `z_w = ${fz(aux.zwc)} m`, num(aux.uC), 'permanente'],
-    ['Água sobre a aba (para baixo)', `z_w = ${fz(aux.zwc)} m`, num(aux.qAbaWC || 0), 'permanente'],
-    ['Sobrecarga no terreno q', 'topo e aba', num(p.q), 'variável'],
-    ...(p.bas > 0 ? [['Aba da laje de topo (balanço de b_as = ' + fmt(p.bas) + ' m): peso + solo · q', 'reação no eixo da parede (força e momento)', { t: `${fmt(aux.qtSelf + aux.qtSoil, 2)} · ${fmt(p.q, 2)}`, al: 'right' }, 'perm. · variável']] : []),
-    ...(p.Pv > 0 && aux.KqCM > 0 ? [['Empuxo da sobrecarga do veículo K · q_CM (kPa, hipótese 3)', `q_CM = ${fmt(aux.qcm, 1)} kPa no terreno (NBR 11682:2009)`, num(aux.KqCM), 'variável']] : []),
-    ...(p.Pv > 0 ? [['Sobrecarga de veículo CM (kN, concentrada)', `centro da laje de topo, quadrado de ${fmt(aux.bv, 2)} m no plano médio`, num(p.Pv), 'variável']] : []),
-    { span: `Pressão lateral nas paredes (kPa), ${aux.k0 ? 'K_0 = 1 − sen φ' : 'K_a'} = ${fmt(aux.K, 3)}` },
-    ['Eixo da laje de topo', `z = ${fz(-aux.dA)} m`, num(pg(aux.dA)), 'solo + água'],
-    ...(dw > aux.dA && dw < aux.dB ? [['Nível d\'água', `z = ${fz(-dw)} m`, num(pg(dw)), 'solo + água']] : []),
-    ['Eixo da laje de fundo', `z = ${fz(-aux.dB)} m`, num(pg(aux.dB)), 'solo + água'],
-    ['Sobrecarga lateral K · q', 'constante', num(aux.pqL), 'variável'],
-    ...(aux.hag > 0 ? [{ span: `Água interna (caixa cheia e teste de estanqueidade), h_ag = ${fmt(aux.hag)} m` },
-      ['Laje de fundo (para baixo)', `face superior, ${fz(z.botTop)} m`, num(p.gw * aux.hag), 'permanente'],
-      ['Paredes, face interna (para fora)', `de ${fz(z.botTop + aux.hag)} a ${fz(z.botTop)} m`, { t: `0 a ${fmt(p.gw * aux.hag, 2)}`, al: 'right' }, 'permanente']] : [])
+  // ações características: posição só descritiva (sem cotas), unidades kN/m², kN/m e kN
+  const pg = aux.pg, dw = aux.dw, nr = (v, d = 2) => num(v, d), PERM = 'permanente', H2v = 'variável (hipótese 2)', H3v = 'variável (hipótese 3)';
+  const rowsAct = [
+    { span: 'Cargas verticais' },
+    ['Peso próprio + solo de cobertura (kN/m²)', 'laje de topo', { t: aux.qtSoil > 0 ? `${fmt(aux.qtSelf, 2)} + ${fmt(aux.qtSoil, 2)} = ${fmt(aux.qtg, 2)}` : fmt(aux.qtg, 2), al: 'right' }, PERM],
+    ['Peso próprio (kN/m²)', 'laje de fundo', nr(aux.qbSelf), PERM],
+    ['Peso próprio (kN/m de altura)', 'paredes', nr(aux.wallWreal || aux.wallW), PERM],
+    ...(p.ba > 0 ? [['Solo sobre a aba (kN/m²)', 'aba inferior', nr(aux.qAba), PERM]] : []),
+    ...(p.bas > 0 ? [['Peso próprio + solo, em balanço (kN/m²)', `aba superior (b_as = ${fmt(p.bas)} m)`, nr(aux.qtSelf + aux.qtSoil), PERM]] : []),
+    ['Subpressão, para cima (kN/m²)', 'base da laje de fundo', nr(aux.uBase), PERM],
+    { span: `Pressão lateral nas paredes (kN/m²), ${aux.k0 ? 'K_0 = 1 − sen φ' : 'K_a'} = ${fmt(aux.K, 3)}` },
+    ['Solo + água', 'eixo da laje de topo', nr(pg(aux.dA)), PERM],
+    ...(dw > aux.dA && dw < aux.dB ? [['Solo + água', 'nível d\'água', nr(pg(dw)), PERM]] : []),
+    ['Solo + água', 'eixo da laje de fundo', nr(pg(aux.dB)), PERM],
+    ...(aux.pqL > 0 ? [['Sobrecarga K · q', 'constante na altura', nr(aux.pqL), H2v]] : []),
+    ...(p.Pv > 0 && aux.KqCM > 0 ? [[`Sobrecarga do veículo K · q_CM (q_CM = ${fmt(aux.qcm, 1)} kN/m²)`, 'constante na altura', nr(aux.KqCM), H3v]] : []),
+    ...(p.q > 0 || p.Pv > 0 ? [{ span: 'Sobrecargas na laje de topo' }] : []),
+    ...(p.q > 0 ? [['Sobrecarga no terreno q (kN/m²)', p.ba > 0 ? 'laje de topo e aba' : 'laje de topo', nr(p.q), H2v]] : []),
+    ...(p.Pv > 0 ? [['Veículo, carga móvel CM (kN)', 'centro da laje de topo', nr(p.Pv), H3v]] : []),
+    ...(aux.hag > 0 ? [{ span: `Água interna, h_ag = ${fmt(aux.hag)} m (kN/m²)` },
+      ['Pressão na laje de fundo, para baixo', 'laje de fundo', nr(p.gw * aux.hag), PERM],
+      ['Pressão nas paredes, para fora', 'face interna das paredes', { t: `0 a ${fmt(p.gw * aux.hag, 2)}`, al: 'right' }, PERM]] : []),
+    { span: 'Etapa construtiva: sem laje de topo, escavação alagada até o N.A. da etapa (kN/m²)' },
+    ['Subpressão, para cima', 'base da laje de fundo', nr(aux.uC), PERM],
+    ...(p.ba > 0 ? [['Água sobre a aba, para baixo', 'aba inferior', nr(aux.qAbaWC || 0), PERM]] : [])
   ];
-  body.push(table([4306, 2300, 1600, 2000], ['Ação', 'Posição', 'Valor', 'Natureza'], rowsAct));
-  body.push(txt('Hipóteses de ação variável, que não atuam juntas: (1) sem sobrecarga, só permanentes; (2) sobrecarga q no terreno, sobre a laje de topo e a aba e como empuxo K · q nas paredes; ' + (p.Pv > 0 ? `(3) veículo, carga móvel CM = ${fmt(p.Pv, 1)} kN na laje de topo, com a sobrecarga q_CM = ${fmt(aux.qcm, 1)} kPa no terreno junto às paredes (NBR 11682:2009), que gera o empuxo K · q_CM = ${fmt(aux.KqCM, 2)} kPa.` : '(3) veículo: não considerado (CM = 0).') + ' Permanentes a 1,0 ou γ_g; variáveis a 0 ou γ_q; ψ_1 no ELS frequente.', { sz: 16 }));
+  body.push(table([3606, 2300, 2200, 2100], ['Ação', 'Posição', 'Valor', 'Natureza'], rowsAct));
+  body.push(txt('Hipóteses de ação variável, que não atuam juntas: (1) sem sobrecarga, só permanentes; (2) sobrecarga q no terreno, sobre a laje de topo e a aba e como empuxo K · q nas paredes; ' + (p.Pv > 0 ? `(3) veículo, carga móvel CM = ${fmt(p.Pv, 1)} kN na laje de topo, com a sobrecarga q_CM = ${fmt(aux.qcm, 1)} kN/m² no terreno junto às paredes (NBR 11682:2009), que gera o empuxo K · q_CM = ${fmt(aux.KqCM, 2)} kN/m².` : '(3) veículo: não considerado (CM = 0).') + ' Permanentes a 1,0 ou γ_g; variáveis a 0 ou γ_q; ψ_1 no ELS frequente.', { sz: 16 }));
   body.push(txt(`Combinações: ELU com cada ação permanente multiplicada por 1,0 ou γ_g = ${fmt(p.gg, 2)} e cada parcela da sobrecarga (vertical e lateral) por 0 ou γ_q = ${fmt(p.gq, 2)}, nas 16 combinações; ELS frequente g + ψ_1 q, com ψ_1 = ${fmt(p.psi1, 2)}.` + (aux.hag > 0 ? ` Com água interna: caixa cheia em operação (as 16 combinações com a água a 1,0 ou γ_g, 32 no total) e teste de estanqueidade (estrutura completa, cheia, sem reaterro, sem água externa e sem sobrecarga: peso próprio e água a 1,0 ou γ_g, 4 combinações). A fissuração com água usa w_{k,lim} de estanqueidade = ${fmt(p.wlimE, 2)} mm.` : '') + ' Etapa construtiva: 4 combinações (peso e água a 1,0 ou γ_g).'));
   body.push(H2('2.2 Diagramas de momento fletor e esforço cortante'));
   const cFull = (fe.cases || []).find(c => /^Teste de estanqueidade: ELU/.test(c[1])), iFull = cFull ? cFull[0] : 15;
@@ -3287,7 +3290,7 @@ async function buildMemorialFull(D) {
     const s = A.soil, K = Arm.KGF;
     const rs = (s.list || []).map(x => [x.lab + (x.fl ? ' (flutua)' : x.cont < 0.999 ? ` (contato em ${fmt(x.cont * 100, 0)} %)` : ''), x.mom ? 'momentânea' : 'permanente', num(x.p, 1), { t: fmt(x.p / K, 2), al: 'right' }, num(x.pm, 1), num(x.w, 2)]);
     if (s.sadm) rs.push([{ t: 'Tensão admissível σ_adm', b: true }, '', num(s.sadm, 1), { t: fmt(s.sadm / K, 2), al: 'right', b: true }, '', '']);
-    body.push(table([3406, 1300, 1300, 1300, 1400, 1500], ['Situação (característica)', 'Duração', 'σ máx., kPa', 'σ máx., kgf/cm²', 'Média, kPa', 'Recalque máx., mm'], rs));
+    body.push(table([3406, 1300, 1300, 1300, 1400, 1500], ['Situação (característica)', 'Duração', 'σ máx., kN/m²', 'σ máx., kgf/cm²', 'Média, kN/m²', 'Recalque máx., mm'], rs));
     body.push(txt('Todas as situações com reaterro, N.A. e subpressão. Caixa cheia: com a água interna. A sobrecarga q e o veículo CM (com o empuxo de q_CM) são ações rápidas; a situação de longa duração que governa a tensão e o recalque é ' + (s.govPerm ? `${lc1(s.govPerm.lab)} (σ = ${fmt(s.govPerm.p / K, 2)} kgf/cm², recalque ${fmt(s.govPerm.w, 2)} mm)` : 'a só com permanentes') + `. Recalque máximo entre todas: ${fmt(s.wMax, 2)} mm (${s.govW ? lc1(s.govW.lab) : ''}).`, { color: C.muted, sz: 16 }));
     body.push(txt(`Tensão p = k_v · w nas molas sob a laje de fundo e a aba (k_v = ${fmt(p.kv, 0)} kN/m³), nas combinações características, sem majorar; é a tensão efetiva, já descontada a subpressão.` +
       (s.sadm ? ` σ_máx = ${fmt(s.sMax / K, 2)} kgf/cm² ${s.ok ? '≤' : '>'} σ_adm = ${fmt(s.sadm / K, 2)} kgf/cm² (${fmt(s.util * 100, 0)} %): ${s.ok ? 'atende' : 'não atende'}.` : ''), { color: C.muted, sz: 16 }));
@@ -3410,33 +3413,33 @@ function esfData(m, A, key, dir) {
       agua: `Pressão hidrostática u = γ<sub>w</sub> · (profundidade abaixo do N.A.), sem coeficiente K. Com o N.A. em ${fz(p.zw)} m${dw >= dB ? ', abaixo da laje de fundo, não há pressão de água nas paredes' : ''}. Entra na mesma ação permanente do empuxo.`,
       lat: `Soma do empuxo efetivo com a pressão da água: é a pressão aplicada nas paredes do modelo, entre os eixos das lajes (H<sub>c</sub> = ${fmt(A.Hc)} m). A pressão sobre as meias espessuras das lajes, até as faces externas, entra como carga de linha nas bordas.`
     }[key] + splitNote;
-    return { unit: 'kPa', rows: depthPts(fn), sums: [R('Resultante em cada parede', fmt(res, 2), 'kN/m'), R('Ponto de aplicação abaixo do eixo da laje de topo', fmt(res > 0 ? integ(d => fn(d) * (d - dA), dA, dB) / res : 0, 2), 'm')], txt, fn };
+    return { unit: 'kN/m²', rows: depthPts(fn), sums: [R('Resultante em cada parede', fmt(res, 2), 'kN/m'), R('Ponto de aplicação abaixo do eixo da laje de topo', fmt(res > 0 ? integ(d => fn(d) * (d - dA), dA, dB) / res : 0, 2), 'm')], txt, fn };
   }
   if (key === 'agi') {
     const h = A.hag || 0, pb = p.gw * h, ok = h > 0;
     return {
-      unit: 'kPa', rows: ok ? [['Superfície da água interna', `${fz(z.botTop + h)} m`, 0], ['Face superior da laje de fundo', `${fz(z.botTop)} m`, pb]] : [['Sem água interna', '—', 0]],
+      unit: 'kN/m²', rows: ok ? [['Superfície da água interna', `${fz(z.botTop + h)} m`, 0], ['Face superior da laje de fundo', `${fz(z.botTop)} m`, pb]] : [['Sem água interna', '—', 0]],
       sums: ok ? [R('Resultante em cada parede, γ<sub>w</sub> h²/2', fmt(pb * h / 2, 2), 'kN/m'), R('Sobre a laje de fundo (vão interno)', fmt(pb * Sint, 2), 'kN/m'), ...(m.circ ? [R('Tração anelar de membrana junto à base, p · r', fmt(pb * (p.B + p.ep) / 2, 1), 'kN/m')] : [])] : [R('Água interna desligada', '—', '')],
-      txt: ok ? `Pressão hidrostática da água dentro da caixa, γ<sub>w</sub> · (nível − z), nas faces internas das paredes, e γ<sub>w</sub> · h<sub>ag</sub> = ${fmt(p.gw, 1)} × ${fmt(h)} = ${fmt(pb, 1)} kPa na laje de fundo. Ação permanente (1,0 ou γ<sub>g</sub>) nas combinações com a caixa cheia: em operação (com solo, água externa e sobrecarga) e no teste de estanqueidade (sem reaterro).${m.circ ? ' Na parede circular, a pressão interna gera tração anelar N<sub>θ</sub> ≈ p · r, resistida pela armadura horizontal.' : ''}` : 'A água interna está desligada (aba Flutuação, seção 3). Ligue para verificar a caixa cheia e o teste de estanqueidade.'
+      txt: ok ? `Pressão hidrostática da água dentro da caixa, γ<sub>w</sub> · (nível − z), nas faces internas das paredes, e γ<sub>w</sub> · h<sub>ag</sub> = ${fmt(p.gw, 1)} × ${fmt(h)} = ${fmt(pb, 1)} kN/m² na laje de fundo. Ação permanente (1,0 ou γ<sub>g</sub>) nas combinações com a caixa cheia: em operação (com solo, água externa e sobrecarga) e no teste de estanqueidade (sem reaterro).${m.circ ? ' Na parede circular, a pressão interna gera tração anelar N<sub>θ</sub> ≈ p · r, resistida pela armadura horizontal.' : ''}` : 'A água interna está desligada (aba Flutuação, seção 3). Ligue para verificar a caixa cheia e o teste de estanqueidade.'
     };
   }
   if (key === 'sub') {
     return {
-      unit: 'kPa', rows: [['Face inferior da laje de fundo', `${fz(z.base)} m`, A.uBase]],
+      unit: 'kN/m²', rows: [['Face inferior da laje de fundo', `${fz(z.base)} m`, A.uBase]],
       sums: [R('Largura carregada (laje com aba)', fmt(Sinf, 2), 'm'), R('Resultante para cima', fmt(A.uBase * Sinf, 2), 'kN/m')],
       txt: `u = γ<sub>w</sub> · (z<sub>w</sub> − z<sub>base</sub>) = ${fmt(p.gw, 1)} × ${fmt(Math.max(0, p.zw - z.base))} m, uniforme sob toda a laje de fundo, inclusive a aba. Entra junto com o peso próprio da laje na ação permanente vertical. Nesta aba usa-se o N.A. de operação (z<sub>w</sub>), sem o rebaixo da etapa construtiva.` + splitNote
     };
   }
   if (key === 'q') {
     return {
-      unit: 'kPa', rows: [['Sobre a laje de topo', `${fz(z.topTop)} m`, p.q], ...(p.ba > 0 ? [['Sobre a aba', `${fz(z.botTop)} m`, p.q]] : []), ['Nas paredes, K · q (constante)', `${fz(-dA)} a ${fz(-dB)} m`, A.pqL]],
+      unit: 'kN/m²', rows: [['Sobre a laje de topo', `${fz(z.topTop)} m`, p.q], ...(p.ba > 0 ? [['Sobre a aba', `${fz(z.botTop)} m`, p.q]] : []), ['Nas paredes, K · q (constante)', `${fz(-dA)} a ${fz(-dB)} m`, A.pqL]],
       sums: [R('Laje de topo: q · ' + fmt(Sext) + ' m', fmt(p.q * Sext, 2), 'kN/m'), ...(p.ba > 0 ? [R('Abas: q · 2 × ' + fmt(p.ba) + ' m', fmt(p.q * 2 * p.ba, 2), 'kN/m')] : []), R('Cada parede: K · q · H<sub>c</sub>', fmt(A.pqL * A.Hc, 2), 'kN/m')],
       txt: `Sobrecarga variável q = ${fmt(p.q, 1)} kN/m² no terreno, transmitida sem espraiamento à laje de topo e à aba, e às paredes como empuxo K · q. Nas combinações, a parte vertical e a parte lateral entram separadas (0 ou γ<sub>q</sub>, cada uma), e na fissuração com ψ<sub>1</sub> = ${fmt(p.psi1, 2)}.` + splitNote
     };
   }
   if (key === 'g') {
     return {
-      unit: 'kPa', rows: [
+      unit: 'kN/m²', rows: [
         ['Laje de topo: peso próprio', `e<sub>s</sub> = ${fmt(p.es)} m`, A.qtSelf], ['Laje de topo: solo', A.cover > 0 ? `${fmt(A.cover)} m de cobertura` : 'sem cobertura', A.qtSoil],
         ['Paredes: peso próprio (kN/m de altura)', `e<sub>p</sub> = ${fmt(p.ep)} m`, A.wallWreal || A.wallW], ['Laje de fundo: peso próprio', `e<sub>i</sub> = ${fmt(p.ei)} m`, A.qbSelf],
         ...(p.ba > 0 ? [['Aba: solo sobre ela', A.dAba > 0 ? `${fmt(A.dAba)} m de solo` : 'sem cobertura', A.qAbaSoil]] : [])],
@@ -3448,7 +3451,7 @@ function esfData(m, A, key, dir) {
   const c = f.contact, pAt = x => { let best = c[0]; c.forEach(q => { if (Math.abs(q.x - x) < Math.abs(best.x - x)) best = q; }); return best.p; };
   const g = f.geo, ax = dir === 'B' ? 'x' : 'y';
   return {
-    unit: 'kPa', rows: [['Centro da laje de fundo', `${ax} = 0`, pAt(0)], ['Face interna da parede', `${ax} = ${fmt(g.xin)} m`, pAt(g.xin)], ['Eixo da parede', `${ax} = ${fmt(g.xw)} m`, pAt(g.xw)], ...(p.ba > 0 ? [['Ponta da aba', `${ax} = ${fmt(g.xtip)} m`, pAt(g.xtip)]] : []), ['Máxima em toda a laje', '', f.pMax]],
+    unit: 'kN/m²', rows: [['Centro da laje de fundo', `${ax} = 0`, pAt(0)], ['Face interna da parede', `${ax} = ${fmt(g.xin)} m`, pAt(g.xin)], ['Eixo da parede', `${ax} = ${fmt(g.xw)} m`, pAt(g.xw)], ...(p.ba > 0 ? [['Ponta da aba', `${ax} = ${fmt(g.xtip)} m`, pAt(g.xtip)]] : []), ['Máxima em toda a laje', '', f.pMax]],
     sums: [R('Soma das reações das molas (caixa inteira)', fmt(f.Rtot, 2), 'kN'), R('Carga vertical total (g + q − subpressão)', fmt(f.Ftot, 2), 'kN'), R('Recalque máximo', fmt(f.wMax, 2), 'mm')],
     txt: `Pressão de contato p = k<sub>v</sub> · w das molas de Winkler (k<sub>v</sub> = ${fmt(p.kv, 0)} kN/m³), resultado do modelo de elementos finitos na combinação característica g + q, sem majorar, ao longo da faixa central (${dir === 'B' ? 'y = 0' : 'x = 0'}). Molas tracionadas são desligadas${f.upliftC ? ' (há trecho sem contato nesta combinação)' : ''}. A soma das reações confere o equilíbrio vertical da caixa inteira.`,
     contact: c
@@ -3543,12 +3546,12 @@ function esfFigure(m, A, key, dir) {
     } else o.push(lab(W / 2, Y(z.botTop) - 40, 'água interna desligada', 'middle', 'var(--muted)'));
   }
   if (key === 'sub') {
-    if (A.uBase > 1e-9) { band(-Sinf / 2, Sinf / 2, z.base, A.uBase, 56, 'water', false); o.push(lab(W / 2, Y(z.base) + 76, `u = ${fmt(A.uBase, 1)} kPa`, 'middle', 'var(--water)')); }
+    if (A.uBase > 1e-9) { band(-Sinf / 2, Sinf / 2, z.base, A.uBase, 56, 'water', false); o.push(lab(W / 2, Y(z.base) + 76, `u = ${fmt(A.uBase, 1)} kN/m²`, 'middle', 'var(--water)')); }
     else o.push(lab(W / 2, Y(z.base) + 40, 'N.A. abaixo da base: sem subpressão', 'middle', 'var(--muted)'));
   }
   if (key === 'q') {
     band(-Sext / 2, Sext / 2, Math.max(0, z.topTop) > 0 ? z.topTop : 0, p.q, 34, 'warn', true);
-    o.push(lab(W / 2, Y(Math.max(0, z.topTop)) - 42, `q = ${fmt(p.q, 1)} kPa`, 'middle', 'var(--warn)'));
+    o.push(lab(W / 2, Y(Math.max(0, z.topTop)) - 42, `q = ${fmt(p.q, 1)} kN/m²`, 'middle', 'var(--warn)'));
     if (p.ba > 0) [-1, 1].forEach(sg => { const a = sg * Sext / 2, b = sg * Sinf / 2; band(Math.min(a, b), Math.max(a, b), 0, p.q, 34, 'warn', true); });
     if (p.ba > 0) o.push(`<text class="halo" x="${f1(X(Sinf / 2))}" y="${f1(Y(0) - 42)}" text-anchor="middle" font-size="10.5" style="fill:var(--muted)">sobre a aba</text>`);
     [-1, 1].forEach(sg => {
@@ -3561,13 +3564,13 @@ function esfFigure(m, A, key, dir) {
   if (key === 'g') {
     const mx = Math.max(A.qtg, A.qAbaSoil, A.qbSelf), kk = 70 / mx;
     band(-Sext / 2, Sext / 2, z.topTop, A.qtg, A.qtg * kk, 'accent', true);
-    o.push(lab(W / 2, Y(z.topTop) - A.qtg * kk - 8, `${fmt(A.qtg, 1)} kPa (pp ${fmt(A.qtSelf, 1)} + solo ${fmt(A.qtSoil, 1)})`, 'middle', 'var(--accent)'));
+    o.push(lab(W / 2, Y(z.topTop) - A.qtg * kk - 8, `${fmt(A.qtg, 1)} kN/m² (pp ${fmt(A.qtSelf, 1)} + solo ${fmt(A.qtSoil, 1)})`, 'middle', 'var(--accent)'));
     if (p.ba > 0 && A.qAbaSoil > 0) {
       [-1, 1].forEach(sg => { const a = sg * Sext / 2, b = sg * Sinf / 2; band(Math.min(a, b), Math.max(a, b), z.botTop, A.qAbaSoil, A.qAbaSoil * kk, 'accent', true); });
       o.push(lab(X(Sinf / 2) + 8, Y(z.botTop) - A.qAbaSoil * kk + 12, `${fmt(A.qAbaSoil, 1)}`, 'start', 'var(--accent)'));
     }
     band(-Sint / 2, Sint / 2, z.botTop, A.qbSelf, A.qbSelf * kk, 'accent', true);
-    o.push(lab(W / 2, Y(z.botTop) - A.qbSelf * kk - 8, `pp laje de fundo ${fmt(A.qbSelf, 1)} kPa`, 'middle', 'var(--accent)'));
+    o.push(lab(W / 2, Y(z.botTop) - A.qbSelf * kk - 8, `pp laje de fundo ${fmt(A.qbSelf, 1)} kN/m²`, 'middle', 'var(--accent)'));
     o.push(`<text class="halo" transform="translate(${f1(X(-Sext / 2 + p.ep / 2) + 4)} ${f1((Y(z.topBot) + Y(z.botTop)) / 2)}) rotate(-90)" text-anchor="middle" font-size="11" style="fill:var(--ink)">pp ${fmt(A.wallWreal || A.wallW, 1)} kN/m</text>`);
   }
   if (key === 'reac') {
@@ -4056,7 +4059,7 @@ window.E3 = (function () {
       ['WI1', 'Dimensionamento (Wood-Armer), face interna, direção 1', 'kN·m/m'], ['WI2', 'Dimensionamento (Wood-Armer), face interna, direção 2', 'kN·m/m'],
       ['Q1', 'Esforço cortante, direção 1', 'kN/m'], ['Q2', 'Esforço cortante, direção 2', 'kN/m'],
       ['N1', 'Esforço normal, direção 1 (+ tração)', 'kN/m'], ['N2', 'Esforço normal, direção 2 (+ tração)', 'kN/m'],
-      ['w', 'Deslocamento normal à superfície', 'mm'], ['p', 'Pressão no solo (molas da laje de fundo)', 'kPa']);
+      ['w', 'Deslocamento normal à superfície', 'mm'], ['p', 'Pressão no solo (molas da laje de fundo)', 'kN/m²']);
     return L;
   }
   // valor bruto no nó j da superfície s, na combinação k (sem espelhamento)
@@ -4257,7 +4260,7 @@ window.E3 = (function () {
 </style>
 <script>
 /* Vista 3D da caixa: concreto, solo, nível d'água e carregamentos característicos, a partir do mesmo modelo (Calc.compute).
-   Eixos da cena: x ao longo de B, z ao longo de L, y vertical (y = cota; terreno em y = 0). Unidades em m e kPa. */
+   Eixos da cena: x ao longo de B, z ao longo de L, y vertical (y = cota; terreno em y = 0). Unidades em m e kN/m². */
 window.V3 = (function () {
   const $ = id => document.getElementById(id);
   const css = (n, d) => (getComputedStyle(document.documentElement).getPropertyValue(n) || '').trim() || d;
@@ -4422,7 +4425,7 @@ window.V3 = (function () {
       legend.push([C.water, `Nível d'água na cota ${f1(zwE)} m${!oper && m.subC.rebaixo ? ' (rebaixado)' : ''}`, 0.5]);
     }
 
-    /* carregamentos: escala única de comprimento por kPa */
+    /* carregamentos: escala única de comprimento por kN/m² */
     const Ka = p.k0 ? 1 - Math.sin(p.phi * Math.PI / 180) : Math.pow(Math.tan((45 - p.phi / 2) * Math.PI / 180), 2);
     const dw = p.zw < 0 ? -p.zw : 0, gp = Math.max(0, p.gsat - p.gw);
     const sv = d => (d <= dw ? p.gd * d : p.gd * dw + gp * (d - dw));
@@ -4440,7 +4443,7 @@ window.V3 = (function () {
 
     if (show('v3-sub') && sub > 0) {
       grid(Bi, Li, circ, nG).forEach(([x, zz]) => { const len = lenOf(sub); arrow(new THREE.Vector3(x, yBase - len, -zz), new THREE.Vector3(0, 1, 0), len, C.water); });
-      legend.push([C.water, `Subpressão sob a laje de fundo: ${f1(sub)} kPa (uniforme)`, 1]);
+      legend.push([C.water, `Subpressão sob a laje de fundo: ${f1(sub)} kN/m² (uniforme)`, 1]);
     }
     if (show('v3-emp')) {
       const ys = []; const yTopW = oper ? yTT : yTB, n = 6;
@@ -4461,20 +4464,20 @@ window.V3 = (function () {
               arrow(new THREE.Vector3(a * w, y, l / 2 + len), new THREE.Vector3(0, 0, -1), len, C.emp);
             }); });
         }
-        legend.push([C.emp, oper ? `Empuxo lateral (solo ${p.k0 ? 'K₀' : 'Kₐ'} = ${Ka.toLocaleString('pt-BR', { maximumFractionDigits: 3 })} + água + K·q): ${f1(lat(yTT))} kPa no topo a ${f1(pBase)} kPa na base` : `Pressão da água na escavação alagada: até ${f1(pBase)} kPa na base`, 1]);
+        legend.push([C.emp, oper ? `Empuxo lateral (solo ${p.k0 ? 'K₀' : 'Kₐ'} = ${Ka.toLocaleString('pt-BR', { maximumFractionDigits: 3 })} + água + K·q): ${f1(lat(yTT))} kN/m² no topo a ${f1(pBase)} kN/m² na base` : `Pressão da água na escavação alagada: até ${f1(pBase)} kN/m² na base`, 1]);
       }
     }
     if (show('v3-sobre') && oper && p.q > 0) {
       const len = lenOf(p.q);
       const skip = m.vol.chimH > 0 || yTT >= 0 ? null : null;
       grid(Wsoil, Lsoil, circ, circ ? 8 : 7, skip).forEach(([x, zz]) => arrow(new THREE.Vector3(x, yTerr + len, -zz), new THREE.Vector3(0, -1, 0), len, C.sobre));
-      legend.push([C.sobre, `Sobrecarga no terreno e sobre a laje de topo: q = ${f1(p.q)} kPa`, 1]);
+      legend.push([C.sobre, `Sobrecarga no terreno e sobre a laje de topo: q = ${f1(p.q)} kN/m²`, 1]);
     }
     if (show('v3-stop') && pStop > 0) {
       const inHole = (x, zz) => { if (!hasOpen) return false; const hw = (m.vol.chimH > 0 ? boE + 2 * p.ep : boE) / 2, hl = ((circ ? boE : loE) + (m.vol.chimH > 0 ? 2 * p.ep : 0)) / 2; return circ ? Math.hypot(x, zz) < hw : (Math.abs(x) < hw && Math.abs(zz) < hl); };
       const len = lenOf(pStop);
       grid(Bx, Lx, circ, nG, inHole).forEach(([x, zz]) => arrow(new THREE.Vector3(x, yTT + len, -zz), new THREE.Vector3(0, -1, 0), len, C.stop));
-      legend.push([C.stop, `Peso do solo sobre a laje de topo: ${f1(pStop)} kPa`, 1]);
+      legend.push([C.stop, `Peso do solo sobre a laje de topo: ${f1(pStop)} kN/m²`, 1]);
     }
     if (show('v3-int') && pInt > 0) {
       const wInt = mk({ color: C.water, transparent: true, opacity: 0.18, depthWrite: false });
@@ -4490,7 +4493,7 @@ window.V3 = (function () {
           arrow(new THREE.Vector3(a * B, y, L / 2 - len), new THREE.Vector3(0, 0, 1), len, C.water);
         });
       }
-      legend.push([C.water, `Água interna (h = ${f1(hag)} m): até ${f1(pInt)} kPa no fundo`, 0.55]);
+      legend.push([C.water, `Água interna (h = ${f1(hag)} m): até ${f1(pInt)} kN/m² no fundo`, 0.55]);
     }
     if (!oper) legend.unshift([C.conc, 'Etapa construtiva: sem laje de topo e sem solo encostado nas paredes', 1]);
     root.traverse(o => { if (o.material && !o.material.clippingPlanes && clip.length) o.material.clippingPlanes = clip; });
