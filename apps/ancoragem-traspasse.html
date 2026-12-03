@@ -43,6 +43,11 @@ details .body{padding:0 18px 14px}
 .mem tr.h td{background:var(--soft);font-weight:700}
 .msg{font-size:13px;color:var(--muted)}
 .scale{overflow-x:auto}
+table.tres{font-size:15px;border:1px solid var(--line)}
+table.tres th,table.tres td{text-align:center;border:1px solid var(--line);padding:8px 6px}
+table.tres th.zona,table.tres th.bar{background:#fff;font-weight:700}
+table.tres td{font-variant-numeric:tabular-nums}
+table.tres .on{background:#dbe7f5;color:var(--accent);font-weight:800}
 svg text{font-family:Arial,sans-serif}
 </style></head><body><div class="app">
 <div class="eyebrow">Concreto armado · NBR 6118:2026</div>
@@ -94,7 +99,7 @@ svg text{font-family:Arial,sans-serif}
     <details id="bib"><summary>Bibliografia</summary><div class="body"><ol id="bibl" style="margin:0;padding-left:20px"></ol></div></details>
   </main>
 </div>
-<p class="msg" style="margin-top:20px"><b>Versão 1.0.</b> Ferramenta de apoio ao cálculo. A interpretação e a validação dos resultados são de responsabilidade do engenheiro.</p>
+<p class="msg" style="margin-top:20px"><b>Versão 1.1.</b> Ferramenta de apoio ao cálculo. A interpretação e a validação dos resultados são de responsabilidade do engenheiro.</p>
 </div>
 <script>
   var Docx = (function () {
@@ -304,9 +309,37 @@ svg text{font-family:Arial,sans-serif}
         row('Diâmetro interno mínimo do pino (Tabela 9.1: ' + (isFinite(r.kPino) ? r.kPino + 'Φ' : '–') + ')', isFinite(r.pino) ? cm(r.pino, 1) : '–') : '') +
       row('Valor prático (arredondado a 5 cm)', cm(Math.ceil(r.lbNec / 50) * 50, 0)) + '</div>' +
       '<p class="hint">lb,nec = α·lb·As,calc/As,ef ≥ lb,mín (9.4.2.5). Com gancho, lb,nec é medido até o início do gancho; a ponta reta e o pino seguem 9.4.2.3 e a Tabela 9.1.</p></div>';
+    h += tabelaResumo(r);
     h += '<details><summary>Memória de cálculo · ancoragem</summary><div class="body">' + memTab(memBase(r).concat([['Comprimento necessário (9.4.2.5)'], ['α', f(r.alfa, 2), r.alfaTxt],
       ['α·lb·As,calc/As,ef', cm(r.lbNecCalc, 2), ''], ['lb,mín = máx(0,3·lb; 10Φ; 100 mm)', cm(r.lbMin, 2), ''], ['lb,nec', cm(r.lbNec, 2), '']])) + '</div></details>';
     $('out-anc').innerHTML = h;
+  }
+  // tabela resumida em múltiplos de Φ (barra tracionada, As,calc/As,ef = 1): reta = lb/Φ; dobrada (gancho) = 0,7·lb/Φ;
+  // valores arredondados ao inteiro e não menores que 25Φ, como na tabela usual de referência
+  function tabelaResumo(r) {
+    var FCKS = [20, 25, 30, 35, 40, 45, 50], keep = { fck: st.fck, ader: st.ader };
+    var val = function (fck, ader, dob) {
+      st.fck = String(fck); st.ader = ader; var q = calc();
+      var k = q.lbCalc / q.phi * (dob ? 0.7 : 1);
+      return Math.max(Math.round(k), 25);
+    };
+    var selA = keep.ader, selD = !r.comp && r.gancho > 0 && r.cob3, selF = keep.fck;
+    var cell = function (fck, ader, dob) {
+      var on = String(fck) === selF && ader === selA && dob === selD;
+      return '<td' + (on ? ' class="on"' : '') + '>' + val(fck, ader, dob) + ' Φ</td>';
+    };
+    var linha = function (ader, dob, zona) {
+      return '<tr>' + (zona ? '<th rowspan="2" class="zona">' + zona + '</th>' : '') + '<th class="bar">' + (dob ? 'Dobrada' : 'Reta') + (ader === 'boa' && !dob ? ' <sup>b</sup>' : '') + '</th>' +
+        FCKS.map(function (fk) { return cell(fk, ader, dob); }).join('') + '</tr>';
+    };
+    var t = '<div class="card"><h2>Tabela resumida de comprimentos de ancoragem · CA-' + st.aco + '</h2><div class="scale"><table class="tres"><thead>' +
+      '<tr><th rowspan="2" class="zona">Zona</th><th rowspan="2" class="bar">Barra</th><th colspan="' + FCKS.length + '">fck (MPa)</th></tr>' +
+      '<tr>' + FCKS.map(function (fk) { return '<th' + (String(fk) === selF ? ' class="on"' : '') + '>' + fk + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      linha('boa', false, 'Boa') + linha('boa', true) + linha('ma', false, 'Má <sup>a</sup>') + linha('ma', true) + '</tbody></table></div>' +
+      '<p class="hint" style="margin-top:8px">a – Comprimento típico de ancoragem nas armaduras negativas de vigas.<br>b – Comprimento típico de emenda por traspasse em pilares.<br>' +
+      'Barra tracionada com As,calc/As,ef = 1. Reta: lb/Φ; dobrada (gancho com cobrimento normal ≥ 3Φ): 0,7·lb/Φ. Valores arredondados e não menores que 25Φ. Em destaque, a combinação escolhida acima.</p></div>';
+    st.fck = keep.fck; st.ader = keep.ader;
+    return t;
   }
   function renderTras(r) {
     var h = '';
