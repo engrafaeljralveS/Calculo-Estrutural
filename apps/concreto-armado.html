@@ -412,7 +412,7 @@ details .body{padding:0 16px 12px}
     </main>
   </div>
 
-  <p class="foot"><b>Versão 2.0.</b> <b>Importante.</b> O motor de cálculo reproduz as abas Flexão, Cisalhamento e Torção da planilha “1.3.0 - CA - DIM. DE VIGAS”, desenvolvida pelo Eng. Rafael Júnior Alves; a Flexotração (pequena e grande excentricidade, com fissuração) foi incluída na versão 2.0. Esta ferramenta deve ser usada apenas para fins didáticos, em auxílio ao estudo do conteúdo das disciplinas de Concreto Armado. A interpretação e a validação dos resultados são de exclusiva responsabilidade do usuário.</p>
+  <p class="foot"><b>Versão 2.1.</b> <b>Importante.</b> O motor de cálculo reproduz as abas Flexão, Cisalhamento e Torção da planilha “1.3.0 - CA - DIM. DE VIGAS”, desenvolvida pelo Eng. Rafael Júnior Alves; a Flexotração (pequena e grande excentricidade, com fissuração) foi incluída na versão 2.0. Esta ferramenta deve ser usada apenas para fins didáticos, em auxílio ao estudo do conteúdo das disciplinas de Concreto Armado. A interpretação e a validação dos resultados são de exclusiva responsabilidade do usuário.</p>
 </div>
 
 <dialog class="dlg" id="dlg-calcs" aria-labelledby="dlg-t"><div class="in">
@@ -636,12 +636,14 @@ var Motor = (function () {
      Estádio II com αe = Es/Ecs; wk = mín(w1, w2); Acri limitada a 7,5·Φ do eixo da barra.
      Momento de serviço = Mk informado (sem minoração/combinação). Unidades: kN, cm (σ em MPa no cálculo de w). */
   var WLIM = { 1: 0.4, 2: 0.3, 3: 0.3, 4: 0.2 };
+  // coeficiente de conformação superficial η1 (NBR 6118:2026, 9.3.2.1): CA-25 liso 1,0; CA-60 entalhado 1,4; CA-50 nervurado 2,25
+  function eta1(fyk) { return fyk >= 600 ? 1.4 : fyk >= 500 ? 2.25 : 1.0; }
   function fissuracao(i) {
     var m = materiais(i.fck, i.fyk), Es = 210000;
     var Eci = 5600 * Math.sqrt(i.fck), alI = Math.min(1, 0.8 + 0.2 * i.fck / 80), Ecs = alI * Eci, aE = Es / Ecs;
     var bw = i.bw, h = i.h, bf = i.bf || 0, hf = i.hf || 0, isT = !i.laje && bf > bw && hf > 0;
     var fctInf = 0.7 * m.fctm, fctmMPa = 10 * m.fctm;
-    var out = { Ecs: Ecs, alphaE: aE, wlim: WLIM[i.caa] || 0.3, eta: i.fyk >= 500 ? 2.25 : 1.0, fctm: fctmMPa, fctInf: fctInf * 10, caa: i.caa };
+    var out = { Ecs: Ecs, alphaE: aE, wlim: WLIM[i.caa] || 0.3, eta: eta1(i.fyk), fctm: fctmMPa, fctInf: fctInf * 10, caa: i.caa };
     // seção bruta (Mr)
     var bT = i.laje ? 100 : bw, A, yc, Ic, alfa;
     if (isT) {
@@ -745,7 +747,7 @@ var Motor = (function () {
 
   /* abertura de fissuras (NBR 6118:2026, 17.3.3.2) de uma armadura tracionada com tensão σs (MPa) */
   function wkBarra(sigma, phi, rho, fyk, fctmMPa) {
-    var eta = fyk >= 500 ? 2.25 : 1.0, Es = 210000, k = phi / (12.5 * eta) * sigma / Es;
+    var eta = eta1(fyk), Es = 210000, k = phi / (12.5 * eta) * sigma / Es;
     var w1 = k * 3 * sigma / fctmMPa, w2 = k * (4 / rho + 45);
     return { w1: w1, w2: w2, wk: Math.min(w1, w2), eta: eta };
   }
@@ -768,12 +770,19 @@ var Motor = (function () {
       s1 = 10 * Nk * (ys2 + out.ek) / (i.As1 * z12);
       s2 = i.As2 > 0 ? 10 * Nk * (ys1 - out.ek) / (i.As2 * z12) : null;
     } else {
-      // estádio II com o momento em relação a As1 (Ms = Mk − Nk·ys1) e braço z = d1 − x/3 da flexão simples
-      var aA = aE * i.As1;
-      x = (-aA + Math.sqrt(aA * aA + 2 * b * aA * i.d1)) / b;
-      var zz = i.d1 - x / 3, Ms = Mk - Nk * ys1;
-      out.x = x; out.z = zz; out.Ms = Ms;
-      s1 = 10 * (Ms / zz + Nk) / i.As1;
+      // estádio II (concreto sem tração, comportamento linear) com a força normal: a linha neutra x vem da condição de que
+      // o momento das forças internas em relação a As1, dividido pela resultante delas, seja igual à distância de Nk a As1,
+      // e′ = ek − ys1. Forças por unidade de curvatura k: C = b·x²/2, C2 = αe·As2·(x − d2), T1 = αe·As1·(d1 − x).
+      var ep = out.ek - ys1, d1 = i.d1, d2 = i.d2, A1 = aE * i.As1, A2 = aE * (i.As2 || 0);
+      var num = function (xx) { return b * xx * xx / 2 * (d1 - xx / 3) + A2 * (xx - d2) * (d1 - d2); };
+      var den = function (xx) { return A1 * (d1 - xx) - b * xx * xx / 2 - A2 * (xx - d2); };
+      var g = function (xx) { return num(xx) - ep * den(xx); };
+      var lo = 1e-6, hi = d1 - 1e-6;
+      for (var k = 0; k < 200; k++) { var mid = (lo + hi) / 2; if (g(lo) * g(mid) <= 0) hi = mid; else lo = mid; }
+      x = (lo + hi) / 2;
+      var kk = isFinite(ep) ? Nk / den(x) : Mk / num(x);   // curvatura × Ecs (kN/cm³)
+      out.x = x; out.ep = ep; out.Ms = Mk - Nk * ys1; out.z = num(x) / (b * x * x / 2 + A2 * (x - d2));
+      s1 = 10 * A1 * kk * (d1 - x) / i.As1;
     }
     var face = function (lab, sigma, phi, y1, nb, s, AsReg) {
       var r75 = 7.5 * phi / 10, alt = Math.min(y1 + r75, out.caso === 'pequena' ? h / 2 : h - x), larg;
@@ -1949,6 +1958,17 @@ if (typeof module !== 'undefined') module.exports = Motor;
 
 
   /* ---------- Flexotração ---------- */
+  var BIBLIO_FT = [
+    'ABNT – Associação Brasileira de Normas Técnicas. NBR 6118:2026 – Projeto de estruturas de concreto (edição 2023 consolidada com a Emenda 1). Rio de Janeiro: ABNT. Itens 8.2 (propriedades do concreto: fctm, fctk,inf, Eci, Ecs), 8.3 (aço: fyd, Es), 9.3.2.1 (coeficiente η1), 17.2 (ELU sob solicitações normais: hipóteses, domínios 1 a 4, diagrama retangular), 17.3.3.2 (abertura de fissuras w1, w2, Acr) e 17.3.5.2 (armaduras mínima e máxima).',
+    'FUSCO, P. B. Estruturas de concreto: solicitações normais. Rio de Janeiro: Guanabara Dois, 1981. Flexão composta com tração: pequena excentricidade (seção inteiramente tracionada, domínio 1) e grande excentricidade (redução ao momento em relação à armadura tracionada).',
+    'CARVALHO, R. C.; FIGUEIREDO FILHO, J. R. Cálculo e detalhamento de estruturas usuais de concreto armado: segundo a NBR 6118:2014. 4. ed. São Carlos: EdUFSCar, 2014. Flexão simples (KMD, KX, armadura dupla), armaduras mínimas e verificação de fissuração no estádio II.',
+    'LEONHARDT, F.; MÖNNIG, E. Construções de concreto, v. 1: princípios básicos do dimensionamento de estruturas de concreto armado. Rio de Janeiro: Interciência, 1977. Dimensionamento à flexão composta e comportamento no estádio II.',
+    'SÜSSEKIND, J. C. Curso de concreto, v. 1: concreto armado. Rio de Janeiro: Globo, 1980. Flexão composta: casos de pequena e grande excentricidade e tirantes.'
+  ];
+  function biblioHtml() {
+    return '<details><summary>Bibliografia</summary><div class="body"><ol style="margin:0;padding-left:20px">' + BIBLIO_FT.map(function (t) { return '<li style="margin:0 0 6px">' + esc(t) + '</li>'; }).join('') + '</ol></div></details>';
+  }
+
   function ftFigura(c) {
     var ft = c.ft, g = c.geo.g, lj = isLaje();
     if (!ft || ft.errs.length || !ft.r) return '';
@@ -2013,7 +2033,7 @@ if (typeof module !== 'undefined') module.exports = Motor;
       fh += '<div class="scale"><table><thead><tr><th>Face</th><th>σs (MPa)</th><th>Acr (cm²)</th><th>ρr</th><th>w1 (mm)</th><th>w2 (mm)</th><th>wk (mm)</th><th></th></tr></thead><tbody>' +
         fis.faces.map(function (q) { return '<tr><td class="k">' + q.lab + ' · Φ' + phiTxt(q.phi) + '</td><td>' + f(q.sigma, 1) + '</td><td>' + f(q.Acri, 1) + '</td><td>' + f(q.rho * 100, 2) + ' %</td><td>' + f(q.w1, 3) + '</td><td>' + f(q.w2, 3) + '</td><td><b>' + f(q.wk, 3) + '</b></td><td>' + pill(q.ok ? 'ok' : 'bad', q.ok ? 'Atende' : 'Não atende') + '</td></tr>'; }).join('') +
         '</tbody></table></div>';
-      fh += '<p class="hint">' + (fis.caso === 'pequena' ? 'Pequena excentricidade: estádio II com as duas armaduras tracionadas, σs pelas mesmas equações do ELU com Nk e Mk.' : 'Grande excentricidade: estádio II com o momento em relação a As1, Ms = Mk − Nk·ys1, braço z = d1 − x/3 (x = ' + f(fis.x, 2) + ' cm) e σs1 = (Ms/z + Nk)/As1. As2 fica comprimida e não fissura.') + '</p>';
+      fh += '<p class="hint">' + (fis.caso === 'pequena' ? 'Pequena excentricidade: estádio II com as duas armaduras tracionadas, σs pelas mesmas equações do ELU com Nk e Mk.' : 'Grande excentricidade: estádio II com a força normal, concreto sem tração e αe = Es/Ecs = ' + f(fis.alphaE, 2) + '. A linha neutra (x = ' + f(fis.x, 2) + ' cm) sai do equilíbrio de forças e de momentos em relação a As1, com Nk a e′ = e − ys1 = ' + f(fis.ep, 2) + ' cm de As1; σs1 = αe·k·(d1 − x). A face de As2 fica comprimida e não fissura.') + '</p>';
     }
     fh += '</div>';
     html += fh;
@@ -2026,6 +2046,7 @@ if (typeof module !== 'undefined') module.exports = Motor;
       ['As1 = As + Nd/fyd', f(r.As1Calc, 3), u], ['As′ (armadura dupla)', f(r.As2Calc, 3), u], ['As,mín de flexão', f(r.As1Min, 3), u], ['x / d1', f(r.kx, 3), '']);
     mem.push(['Resultado'], ['As1', f(r.As1, 3), u], ['As2', f(r.As2, 3), u]);
     html += memoria(mem);
+    html += biblioHtml();
     box.innerHTML = html;
   }
 
@@ -2397,11 +2418,13 @@ if (typeof module !== 'undefined') module.exports = Motor;
           ['As2 (face ' + fNome(2) + ')', tA(2), f(ad.As2, 2), w.As2 > 0 ? f(w.As2, 2) : 'construtiva', w.As2 > 0 ? okTxt(ad.ok2) : '–']], [2000, 2400, 1700, 1700, 1838]);
         b += D.p('Fissuração (ELS-W, NBR 6118:2026, 17.3.3.2), com Nk e Mk de serviço: σct = Nk/Ac + Mk/W = ' + f(fs2.sigCt, 2) + ' MPa ' + (fs2.fissurado ? '> fctk,inf = ' + f(fs2.fctInf, 2) + ' MPa: a seção fissura.' : '≤ fctk,inf = ' + f(fs2.fctInf, 2) + ' MPa: a seção não fissura (estádio I).'));
         if (fs2.fissurado) {
-          b += D.p(fs2.caso === 'pequena' ? 'Estádio II com as duas armaduras tracionadas: σs1 = Nk·(ys2 + e)/(As1·(d1 − d2)) e σs2 = Nk·(ys1 − e)/(As2·(d1 − d2)).' : 'Estádio II com o momento em relação a As1, Ms = Mk − Nk·ys1, braço z = d1 − x/3 (x = ' + f(fs2.x, 2) + ' cm) e σs1 = (Ms/z + Nk)/As1; As2 fica comprimida.');
+          b += D.p(fs2.caso === 'pequena' ? 'Estádio II com as duas armaduras tracionadas: σs1 = Nk·(ys2 + e)/(As1·(d1 − d2)) e σs2 = Nk·(ys1 − e)/(As2·(d1 − d2)).' : 'Estádio II com a força normal (concreto sem tração, αe = Es/Ecs = ' + f(fs2.alphaE, 2) + '): a linha neutra x = ' + f(fs2.x, 2) + ' cm sai do equilíbrio de forças e de momentos em relação a As1, com Nk a e′ = e − ys1 = ' + f(fs2.ep, 2) + ' cm de As1 (C = b·x²/2, C2 = αe·As2·(x − d2), T1 = αe·As1·(d1 − x), por unidade de curvatura); σs1 = αe·k·(d1 − x). A face de As2 fica comprimida.');
           b += D.tabelaGrade(['Face', 'σs (MPa)', 'Acr (cm²)', 'ρr (%)', 'w1 (mm)', 'w2 (mm)', 'wk (mm)', 'wk,lim'], fs2.faces.map(function (q) {
             return [q.lab + ' Φ' + phiTxt(q.phi), f(q.sigma, 1), f(q.Acri, 1), f(q.rho * 100, 2), f(q.w1, 3), f(q.w2, 3), f(q.wk, 3), f(fs2.wlim, 1) + ' · ' + okTxt(q.ok)];
           }), [1500, 1100, 1100, 1000, 1100, 1100, 1100, 1538]);
         }
+        b += D.p('Bibliografia da flexotração:', { b: true });
+        BIBLIO_FT.forEach(function (t, k) { b += D.p((k + 1) + '. ' + t, { sz: 20 }); });
       }
     }
 
