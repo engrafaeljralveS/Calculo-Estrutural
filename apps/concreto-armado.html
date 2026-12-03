@@ -190,7 +190,7 @@ details .body{padding:0 16px 12px}
 <div class="app">
   <header class="top">
     <div class="bar">
-      <div class="brand"><h1>Calculadora de Concreto</h1><span>Vigas de concreto armado · NBR 6118</span></div>
+      <div class="brand"><h1>Calculadora de Concreto</h1><span>Vigas de concreto armado · NBR 6118:2026</span></div>
       <div class="tools">
         <div class="seg" role="group" aria-label="Unidade dos esforços">
           <button type="button" id="u-kn" aria-pressed="true">kN · kN·m</button>
@@ -206,6 +206,7 @@ details .body{padding:0 16px 12px}
       <button type="button" role="tab" data-tab="flexao" aria-selected="false">Flexão<span class="st" id="st-flexao"></span></button>
       <button type="button" role="tab" data-tab="cisalhamento" aria-selected="false">Cisalhamento<span class="st" id="st-cisalhamento"></span></button>
       <button type="button" role="tab" data-tab="torcao" aria-selected="false">Torção<span class="st" id="st-torcao"></span></button>
+      <button type="button" role="tab" data-tab="flexotracao" aria-selected="false">Flexotração<span class="st" id="st-flexotracao"></span></button>
     </nav>
   </header>
 
@@ -327,7 +328,7 @@ details .body{padding:0 16px 12px}
             <label><span class="lt">Classe de agressividade ambiental</span>
               <select id="caa" data-k="caa"><option value="1">I · fraca (wk ≤ 0,4 mm)</option><option value="2">II · moderada (wk ≤ 0,3 mm)</option><option value="3">III · forte (wk ≤ 0,3 mm)</option><option value="4">IV · muito forte (wk ≤ 0,2 mm)</option></select></label>
           </div>
-          <p class="hint">Verificação da NBR 6118 (17.3.3.2) com o Mk informado como momento de serviço, sem minoração nem fatores de combinação. Vale para viga e laje de concreto armado.</p>
+          <p class="hint">Verificação da NBR 6118:2026 (17.3.3.2) com o Mk informado como momento de serviço, sem minoração nem fatores de combinação. Vale para viga e laje de concreto armado.</p>
           <div id="fis-out"></div>
         </div>
       </section>
@@ -376,10 +377,42 @@ details .body{padding:0 16px 12px}
         </div>
         <div id="out-torcao" class="main"></div></div>
       </section>
+
+      <section class="panel" id="p-flexotracao" hidden>
+        <div class="fgrid">
+        <div class="card">
+          <h2>Esforços de flexotração <small id="ft-por"></small></h2>
+          <div class="ctl">
+            <label><span class="lt">Nk · tração <span class="u" id="ft-un"></span></span><input id="ftNk" data-k="ftNk" inputmode="decimal" placeholder="tração"></label>
+            <label><span class="lt">Mk <span class="u" id="ft-um"></span></span><input id="ftMk" data-k="ftMk" inputmode="decimal" placeholder="0 = tração simples"></label>
+            <label style="min-width:220px"><span class="lt">O momento traciona a face</span>
+              <select id="ftFace" data-k="ftFace"><option value="inf">Inferior (As1 embaixo)</option><option value="sup">Superior (As1 em cima)</option></select></label>
+          </div>
+          <p class="hint">Nk é a força normal de tração no centro da seção (h/2) e Mk o momento em relação a esse ponto, valores característicos; os de cálculo são majorados por γf = 1,4. Estes esforços são independentes dos da aba Flexão.</p>
+          <h3 class="fh">As1 · face tracionada pelo momento</h3>
+          <div class="ctl">
+            <label><span class="lt">Φ <span class="u">mm</span></span>
+              <select id="ftPhi1" data-k="ftPhi1"><option>5</option><option>6.3</option><option>8</option><option>10</option><option>12.5</option><option>16</option><option>20</option><option>25</option></select></label>
+            <label class="onlyviga"><span class="lt">Barras</span><input id="ftN1" data-k="ftN1" inputmode="numeric" placeholder="automático"></label>
+            <label class="onlylaje"><span class="lt">Espaçamento <span class="u">cm</span></span><input id="ftS1" data-k="ftS1" inputmode="decimal" placeholder="automático"></label>
+          </div>
+          <h3 class="fh">As2 · outra face</h3>
+          <div class="ctl">
+            <label><span class="lt">Φ <span class="u">mm</span></span>
+              <select id="ftPhi2" data-k="ftPhi2"><option>5</option><option>6.3</option><option>8</option><option>10</option><option>12.5</option><option>16</option><option>20</option><option>25</option></select></label>
+            <label class="onlyviga"><span class="lt">Barras</span><input id="ftN2" data-k="ftN2" inputmode="numeric" placeholder="automático"></label>
+            <label class="onlylaje"><span class="lt">Espaçamento <span class="u">cm</span></span><input id="ftS2" data-k="ftS2" inputmode="decimal" placeholder="automático"></label>
+          </div>
+          <p class="hint" id="ft-dhint"></p>
+        </div>
+        <aside class="fright" aria-label="Esquema da flexotração"><div id="ft-fig"></div></aside>
+        </div>
+        <div id="out-flexotracao" class="main"></div>
+      </section>
     </main>
   </div>
 
-  <p class="foot"><b>Importante.</b> O motor de cálculo reproduz as abas Flexão, Cisalhamento e Torção da planilha “1.3.0 - CA - DIM. DE VIGAS”, desenvolvida pelo Eng. Rafael Júnior Alves. Esta ferramenta deve ser usada apenas para fins didáticos, em auxílio ao estudo do conteúdo das disciplinas de Concreto Armado. A interpretação e a validação dos resultados são de exclusiva responsabilidade do usuário.</p>
+  <p class="foot"><b>Versão 2.0.</b> <b>Importante.</b> O motor de cálculo reproduz as abas Flexão, Cisalhamento e Torção da planilha “1.3.0 - CA - DIM. DE VIGAS”, desenvolvida pelo Eng. Rafael Júnior Alves; a Flexotração (pequena e grande excentricidade, com fissuração) foi incluída na versão 2.0. Esta ferramenta deve ser usada apenas para fins didáticos, em auxílio ao estudo do conteúdo das disciplinas de Concreto Armado. A interpretação e a validação dos resultados são de exclusiva responsabilidade do usuário.</p>
 </div>
 
 <dialog class="dlg" id="dlg-calcs" aria-labelledby="dlg-t"><div class="in">
@@ -549,7 +582,7 @@ var Motor = (function () {
     r.sigS = sigS; r.epsS = epsS;
     r.exagerada = dupla && As > 0 && (Asc / As) > 0.27;
     r.razaoAsc = dupla && As > 0 ? Asc / As : 0;
-    // deformações no ELU (NBR 6118): εcu = 3,5‰ (fck ≤ 50 MPa) e alongamento do aço limitado a 10‰.
+    // deformações no ELU (NBR 6118:2026): εcu = 3,5‰ (fck ≤ 50 MPa) e alongamento do aço limitado a 10‰.
     // Se 3,5·(d − x)/x passar de 10‰, a seção está no domínio 2: o aço fica em 10‰ e o concreto não chega a 3,5‰.
     var epsLivre = x > 0 ? 3.5 * (d - x) / x : Infinity;
     if (epsLivre >= 10) { r.dominio = 2; r.epsTracao = 10; r.epsConc = d - x > 0 ? 10 * x / (d - x) : 0; }
@@ -599,7 +632,7 @@ var Motor = (function () {
   }
 
 
-  /* ---------- FISSURAÇÃO (ELS-W) — NBR 6118, 17.3.3.2 ----------
+  /* ---------- FISSURAÇÃO (ELS-W) — NBR 6118:2026, 17.3.3.2 ----------
      Estádio II com αe = Es/Ecs; wk = mín(w1, w2); Acri limitada a 7,5·Φ do eixo da barra.
      Momento de serviço = Mk informado (sem minoração/combinação). Unidades: kN, cm (σ em MPa no cálculo de w). */
   var WLIM = { 1: 0.4, 2: 0.3, 3: 0.3, 4: 0.2 };
@@ -656,6 +689,105 @@ var Motor = (function () {
     var k = phi / (12.5 * out.eta) * out.sigma / Es;
     out.w1 = k * 3 * out.sigma / fctmMPa; out.w2 = k * (4 / out.rho + 45);
     out.wk = Math.min(out.w1, out.w2); out.ok = out.wk <= out.wlim + 1e-9;
+    return out;
+  }
+
+
+  /* ---------- FLEXOTRAÇÃO (flexão composta com tração) ----------
+     Nd de tração aplicado no centro da seção (h/2) e Md em relação a esse ponto.
+     As1: armadura da face tracionada pelo momento (altura útil d1); As2: armadura da outra face (d2 = d′, da face 2 ao CG).
+     e = Md/Nd; ys1 = d1 − h/2; ys2 = h/2 − d2.
+     Pequena excentricidade (e ≤ ys1): Nd entre as armaduras, seção toda tracionada (domínio 1, reta a/domínio 1);
+       o concreto não colabora e as duas armaduras escoam: As1 = Nd·(ys2 + e)/(fyd·(d1 − d2)), As2 = Nd·(ys1 − e)/(fyd·(d1 − d2)).
+     Grande excentricidade (e > ys1): Nd fora das armaduras, há zona comprimida (domínios 2, 3 ou 4).
+       Momento em relação a As1: Msd = Nd·(e − ys1) = Md − Nd·ys1, dimensionado como flexão simples; As1 = As(Msd) + Nd/fyd e,
+       se a flexão pedir armadura dupla, As2 = As′ comprimida. Sem armadura dupla, As2 é só construtiva. Unidades: kN, cm. */
+  function flexoTracao(i) {
+    var m = materiais(i.fck, i.fyk), fyd = m.fyd;
+    var h = i.h, b = i.bw, d1 = i.d1, d2 = i.d2, Nd = i.Nd, Md = i.Md, Ac = b * h;
+    var ys1 = d1 - h / 2, ys2 = h / 2 - d2, z12 = d1 - d2;
+    var r = { mat: m, Nd: Nd, Md: Md, ys1: ys1, ys2: ys2, z12: z12, Ac: Ac };
+    r.e = Nd > 0 ? Md / Nd : Infinity;
+    // armadura mínima: flexão (NBR 6118:2026, 17.3.5.2.1) para grande excentricidade; tirante (Ac·fctm/fyk, armadura que absorve
+    // a força de fissuração da seção tracionada) dividida entre as faces para pequena excentricidade
+    r.AsMinTir = Ac * m.fctm / (0.1 * i.fyk);
+    r.AsMax = 0.04 * Ac;
+    if (Nd > 0 && r.e <= ys1 + EPS) {
+      r.caso = 'pequena';
+      r.dominio = 1;
+      r.As1Calc = Nd * (ys2 + r.e) / (fyd * z12);
+      r.As2Calc = Nd * (ys1 - r.e) / (fyd * z12);
+      r.e1 = ys1 - r.e; r.e2 = ys2 + r.e;            // distâncias de Nd a As1 e As2
+      r.As1Min = r.AsMinTir / 2; r.As2Min = r.AsMinTir / 2;
+      r.As1 = Math.max(r.As1Calc, r.As1Min); r.As2 = Math.max(r.As2Calc, r.As2Min);
+      r.part1 = true; r.part2 = true; r.trac2 = true;
+      r.esmagamento = false;
+    } else {
+      r.caso = 'grande';
+      r.Msd = Md - Nd * ys1;                          // momento em relação a As1
+      var fl = flexao({ bw: b, h: h, bf: i.bf || 0, hf: i.hf || 0, cob: i.cob, d: d1, dl: d2, fck: i.fck, fyk: i.fyk, Md: r.Msd });
+      r.flex = fl;
+      if (fl.erroD) { r.erroD = true; return r; }
+      if (fl.esmagamento) { r.esmagamento = true; return r; }
+      r.esmagamento = false;
+      r.dominio = fl.dominio; r.kx = fl.kx; r.x = fl.x; r.dupla = fl.dupla;
+      r.AsFlex = fl.As; r.AsN = Nd / fyd;
+      r.As1Calc = fl.As + Nd / fyd;
+      r.As2Calc = fl.dupla ? fl.Asc : 0;
+      r.As1Min = fl.Asmin; r.As2Min = 0;
+      r.As1 = Math.max(r.As1Calc, r.As1Min); r.As2 = r.As2Calc;
+      r.part1 = true; r.part2 = !!fl.dupla; r.trac2 = false;
+    }
+    r.AsTot = r.As1 + r.As2;
+    r.excedeMax = r.AsTot > r.AsMax + EPS;
+    return r;
+  }
+
+  /* abertura de fissuras (NBR 6118:2026, 17.3.3.2) de uma armadura tracionada com tensão σs (MPa) */
+  function wkBarra(sigma, phi, rho, fyk, fctmMPa) {
+    var eta = fyk >= 500 ? 2.25 : 1.0, Es = 210000, k = phi / (12.5 * eta) * sigma / Es;
+    var w1 = k * 3 * sigma / fctmMPa, w2 = k * (4 / rho + 45);
+    return { w1: w1, w2: w2, wk: Math.min(w1, w2), eta: eta };
+  }
+
+  /* fissuração na flexotração: esforços de serviço Nk (tração) e Mk; faces com As1ef, As2ef */
+  function fissFlexoTracao(i) {
+    var m = materiais(i.fck, i.fyk), Es = 210000;
+    var Eci = 5600 * Math.sqrt(i.fck), alI = Math.min(1, 0.8 + 0.2 * i.fck / 80), Ecs = alI * Eci, aE = Es / Ecs;
+    var b = i.bw, h = i.h, Ac = b * h, W = b * h * h / 6, fctInf = 0.7 * m.fctm, fctmMPa = 10 * m.fctm;
+    var Nk = i.Nk, Mk = i.Mk, ys1 = i.d1 - h / 2, ys2 = h / 2 - i.d2, z12 = i.d1 - i.d2;
+    var out = { Ecs: Ecs, alphaE: aE, wlim: WLIM[i.caa] || 0.3, fctm: fctmMPa, fctInf: 10 * fctInf, faces: [] };
+    out.sigCt = 10 * (Nk / Ac + Mk / W);              // tensão máxima de tração no concreto, seção íntegra (MPa)
+    out.fissurado = out.sigCt > out.fctInf + 1e-9;
+    out.ek = Nk > 0 ? Mk / Nk : Infinity;
+    out.caso = Nk > 0 && out.ek <= ys1 + EPS ? 'pequena' : 'grande';
+    if (!out.fissurado) { out.estadio = 'I'; out.ok = true; return out; }
+    out.estadio = 'II';
+    var s1, s2 = null, x = null;
+    if (out.caso === 'pequena') {
+      s1 = 10 * Nk * (ys2 + out.ek) / (i.As1 * z12);
+      s2 = i.As2 > 0 ? 10 * Nk * (ys1 - out.ek) / (i.As2 * z12) : null;
+    } else {
+      // estádio II com o momento em relação a As1 (Ms = Mk − Nk·ys1) e braço z = d1 − x/3 da flexão simples
+      var aA = aE * i.As1;
+      x = (-aA + Math.sqrt(aA * aA + 2 * b * aA * i.d1)) / b;
+      var zz = i.d1 - x / 3, Ms = Mk - Nk * ys1;
+      out.x = x; out.z = zz; out.Ms = Ms;
+      s1 = 10 * (Ms / zz + Nk) / i.As1;
+    }
+    var face = function (lab, sigma, phi, y1, nb, s, AsReg) {
+      var r75 = 7.5 * phi / 10, alt = Math.min(y1 + r75, out.caso === 'pequena' ? h / 2 : h - x), larg;
+      if (i.laje) { larg = Math.min(s, 2 * r75); AsReg = area(phi); }
+      else {
+        var n = nb, e = n > 1 ? (b - 2 * y1) / (n - 1) : 0;
+        larg = n > 1 ? Math.min((n - 1) * Math.min(e, 2 * r75) + 2 * Math.min(r75, y1), b) : 2 * Math.min(r75, y1);
+      }
+      var Acri = larg * alt, rho = AsReg / Acri, w = wkBarra(sigma, phi, rho, i.fyk, fctmMPa);
+      return { lab: lab, sigma: sigma, phi: phi, Acri: Acri, rho: rho, w1: w.w1, w2: w.w2, wk: w.wk, ok: w.wk <= out.wlim + 1e-9, larg: larg, alt: alt, AsReg: AsReg };
+    };
+    out.faces.push(face('As1', s1, i.phi1, i.y11, i.n1, i.s1, i.AsReg1));
+    if (s2 !== null && s2 > 0) out.faces.push(face('As2', s2, i.phi2, i.y12, i.n2, i.s2, i.AsReg2));
+    out.ok = out.faces.every(function (q) { return q.ok; });
     return out;
   }
 
@@ -752,7 +884,7 @@ var Motor = (function () {
   }
 
   /* ---------- LAJES (faixa de 1 m) ---------- */
-  function fywdLaje(h, fywdFull) {           // NBR 6118, 19.4.2: limite de fywd conforme a espessura
+  function fywdLaje(h, fywdFull) {           // NBR 6118:2026, 19.4.2: limite de fywd conforme a espessura
     if (h <= 15) return Math.min(25, fywdFull);
     if (h > 35) return fywdFull;
     return Math.min(25 + (fywdFull - 25) * (h - 15) / 20, fywdFull);
@@ -918,7 +1050,7 @@ var Motor = (function () {
     return r;
   }
 
-  return { BARS: BARS, BRITA: BRITA, area: area, materiais: materiais, flexao: flexao, barrasFlexao: barrasFlexao,
+  return { BARS: BARS, BRITA: BRITA, area: area, materiais: materiais, flexao: flexao, barrasFlexao: barrasFlexao, flexoTracao: flexoTracao, fissFlexoTracao: fissFlexoTracao,
     fissuracao: fissuracao, estriboCis: estriboCis, estribosTorcao: estribosTorcao, armaduraFace: armaduraFace, faixaLaje: faixaLaje, cisalhamento: cisalhamento, cisalhamentoLaje: cisalhamentoLaje, barrasLaje: barrasLaje, fywdLaje: fywdLaje, torcao: torcao, phiMaxEstribo: phiMaxEstribo };
 })();
 if (typeof module !== 'undefined') module.exports = Motor;
@@ -935,7 +1067,8 @@ if (typeof module !== 'undefined') module.exports = Motor;
     bw: '175', h: '100', bf: '', hf: '', cob: '5', d: '93', phiT: '8', ramos: '6',
     Mk: '368', Vk: '973', Tk: '580',
     phiTr: '20', phiCo: '16', phiPele: '16',
-    modoMin: 'parcela', tipo: 'viga', apoio: 'chega', lajeDir: '1', MkY: '', MknY: '', phiTrY: '8', phiCoY: '5', sTrY: '', sCoY: '', nPele: '', sTr: '', sCo: '', Mkn: '', dSup: '', layInf: '20:', laySup: '16:', sEst: '', estTor: 'f:1:8:', asInfF: '', asSupF: '', c1: ''
+    modoMin: 'parcela', tipo: 'viga', apoio: 'chega', lajeDir: '1', MkY: '', MknY: '', phiTrY: '8', phiCoY: '5', sTrY: '', sCoY: '', nPele: '', sTr: '', sCo: '', Mkn: '', dSup: '', layInf: '20:', laySup: '16:', sEst: '', estTor: 'f:1:8:', asInfF: '', asSupF: '', c1: '',
+    ftNk: '', ftMk: '', ftFace: 'inf', ftPhi1: '16', ftN1: '', ftS1: '', ftPhi2: '12.5', ftN2: '', ftS2: ''
   };
   var state = {};
   var tab = 'resumo';
@@ -1175,7 +1308,56 @@ if (typeof module !== 'undefined') module.exports = Motor;
       out.tor.r = M.torcao(out.tor.inp);
       if (!out.tor.r.esmagamento) out.tor.est = M.estribosTorcao(out.tor.r, grp);
     }
+    out.ft = flexoTracaoCalc(g, gErr);
     return out;
+  }
+
+  // flexotração: As1 na face tracionada pelo momento, As2 na outra; d1 e d2 pelas barras adotadas (viga: camadas reais)
+  function flexoTracaoCalc(g, gErr) {
+    var lj = isLaje(), Nk = state.ftNk === '' ? NaN : num(state.ftNk), Mk = state.ftMk === '' ? 0 : num(state.ftMk);
+    var fe = gErr.filter(function (e) { return e.indexOf('d ') !== 0 && e.indexOf('d =') !== 0 && e.indexOf('d deve') !== 0; });
+    var ft = { errs: fe, Nk: Nk, Mk: Mk, face: state.ftFace === 'sup' ? 'sup' : 'inf' };
+    if (!(Nk > 0)) fe.push('Informe Nk de tração maior que zero (para momento sem normal, use a aba Flexão).');
+    if (!isFinite(Mk) || Mk < 0) fe.push('Mk deve ser um número maior ou igual a zero.');
+    if (fe.length) return ft;
+    var phi1 = num(state.ftPhi1), phi2 = num(state.ftPhi2);
+    var n1u = Math.round(num(state.ftN1)), n2u = Math.round(num(state.ftN2)), s1u = num(state.ftS1), s2u = num(state.ftS2);
+    var tT = lj ? 0 : g.phiT / 10;
+    var y1 = g.cob + tT + phi1 / 20, y2 = g.cob + tT + phi2 / 20;   // CG de cada face (1 camada; viga recalcula pelas camadas)
+    var isT = !lj && ft.face === 'inf' && g.bf > 0 && g.hf > 0;       // mesa comprimida só com o momento tracionando embaixo
+    var Nd = 1.4 * Nk * kF(), Md = 1.4 * Mk * kM(), r, F1 = null, F2 = null, L1 = null, L2 = null;
+    for (var it = 0; it < 4; it++) {
+      var d1 = g.h - y1, d2 = y2;
+      r = M.flexoTracao({ bw: g.bw, h: g.h, bf: isT ? g.bf : 0, hf: isT ? g.hf : 0, cob: g.cob, d1: d1, d2: d2, fck: g.fck, fyk: g.fyk, Nd: Nd, Md: Md });
+      ft.d1 = d1; ft.d2 = d2;
+      if (r.erroD || r.esmagamento) break;
+      var req1 = r.As1 * (lj ? 100 / g.bw : 1), req2 = r.As2 * (lj ? 100 / g.bw : 1);
+      if (lj) {
+        L1 = M.faixaLaje(phi1, req1, s1u, g.h);
+        L2 = (req2 > 0 || s2u > 0) ? M.faixaLaje(phi2, Math.max(req2, 0.0001), s2u, g.h) : M.faixaLaje(phi2, 0.0001, 0, g.h);
+        break;
+      }
+      F1 = M.armaduraFace({ layers: [{ phi: phi1, n: n1u > 0 ? n1u : '' }], req: req1, bw: g.bw, cob: g.cob, phiT: g.phiT, brita: g.brita });
+      F2 = M.armaduraFace({ layers: [{ phi: phi2, n: n2u > 0 ? n2u : '' }], req: req2, bw: g.bw, cob: g.cob, phiT: g.phiT, brita: g.brita });
+      var ny1 = isFinite(F1.cg) ? F1.cg : y1, ny2 = isFinite(F2.cg) ? F2.cg : y2;
+      if (Math.abs(ny1 - y1) < 1e-6 && Math.abs(ny2 - y2) < 1e-6) break;
+      y1 = ny1; y2 = ny2;
+    }
+    ft.r = r; ft.Nd = Nd; ft.Md = Md; ft.isT = isT;
+    if (r.erroD) { fe.push('As armaduras se sobrepõem (d1 = ' + f(ft.d1, 1) + ' cm, d2 = ' + f(ft.d2, 1) + ' cm): confira h e o cobrimento.'); return ft; }
+    if (r.esmagamento) return ft;
+    var As1ef = lj ? L1.As : F1.As, As2ef = lj ? L2.As : F2.As;
+    ft.adot = { lj: lj, L1: L1, L2: L2, F1: F1, F2: F2, As1: As1ef, As2: As2ef,
+      ok1: As1ef >= r.As1 * (lj ? 100 / g.bw : 1) - 1e-9, ok2: As2ef >= r.As2 * (lj ? 100 / g.bw : 1) - 1e-9,
+      exc: !lj && ((F1 && F1.excede) || (F2 && F2.excede)), maxOk: As1ef + As2ef <= 0.04 * g.bw * g.h * (lj ? 1 : 1) + 1e-9 };
+    // fissuração com os esforços de serviço (Nk, Mk) e a armadura adotada
+    var nb1 = lj ? 0 : (F1.layers[0] ? F1.layers[0].n : 0), nb2 = lj ? 0 : (F2.layers[0] ? F2.layers[0].n : 0);
+    ft.fis = M.fissFlexoTracao({ fck: g.fck, fyk: g.fyk, caa: state.caa, bw: g.bw, h: g.h, d1: ft.d1, d2: ft.d2, Nk: Nk * kF(), Mk: Mk * kM(),
+      As1: As1ef, As2: As2ef, laje: lj, phi1: phi1, phi2: phi2,
+      y11: lj ? g.cob + phi1 / 20 : g.cob + g.phiT / 10 + phi1 / 20, y12: lj ? g.cob + phi2 / 20 : g.cob + g.phiT / 10 + phi2 / 20,
+      n1: nb1, n2: nb2, s1: lj ? L1.s : 0, s2: lj ? L2.s : 0,
+      AsReg1: lj ? 0 : nb1 * M.area(phi1), AsReg2: lj ? 0 : nb2 * M.area(phi2) });
+    return ft;
   }
 
   /* ---------- componentes ---------- */
@@ -1376,7 +1558,7 @@ if (typeof module !== 'undefined') module.exports = Motor;
   }
   function avisoMax(asTot, Ac) {
     var l = limite4(asTot, Ac);
-    return l.excede ? banner('bad', 'Armadura máxima excedida', 'As + As′ = ' + f(asTot, 2) + ' cm² é ' + f(l.pct, 2) + ' % da área da seção, acima do limite de 4 % (NBR 6118, 17.3.5.2.4). Aumente a seção.') : '';
+    return l.excede ? banner('bad', 'Armadura máxima excedida', 'As + As′ = ' + f(asTot, 2) + ' cm² é ' + f(l.pct, 2) + ' % da área da seção, acima do limite de 4 % (NBR 6118:2026, 17.3.5.2.4). Aumente a seção.') : '';
   }
   function flexEsmag(fx) {
     var rs = [['Momento positivo (Mk⁺)', fx.pos], ['Momento negativo (Mk⁻)', fx.neg]].filter(function (x) { return x[1] && x[1].esmagamento; });
@@ -1451,7 +1633,7 @@ if (typeof module !== 'undefined') module.exports = Motor;
         '<tr><td class="k">Ramos por metro</td><td>' + r.ramos + '</td></tr>' +
         '<tr><td class="k">Asw por ramo</td><td>' + f(r.aswPerna, 3) + ' cm²/m</td></tr></tbody></table></div>' +
         '<div class="card"><h2>Estribos com ' + r.ramos + ' ramos por metro</h2>' + optsHtml(r.opcoes) +
-        '<p class="hint">Opções de estribo ou gancho. Confira o diâmetro máximo e o detalhamento na NBR 6118, item 19.4.2.</p></div></div>';
+        '<p class="hint">Opções de estribo ou gancho. Confira o diâmetro máximo e o detalhamento na NBR 6118:2026, item 19.4.2.</p></div></div>';
     }
     var o1 = r.precisa && !r.esmagamento && ci.est ? { phi: ci.est.phi, s: ci.est.s } : null;
     html += '<div class="card sec"><h2>Seção transversal · faixa de 1 m</h2>' + secao({
@@ -1460,7 +1642,7 @@ if (typeof module !== 'undefined') module.exports = Motor;
     }) + legend(o1 ? [['var(--ink)', 'Estribo Φ' + phiTxt(o1.phi) + ' c/ ' + f(o1.s, 0) + ' cm · ' + g.ramos + ' ramos'], ['var(--rebar)', 'Armadura de tração']]
       : [['var(--rebar)', 'Armadura de tração · sem estribos']]) + '</div>';
     html += memoria([['Materiais'], ['fck', f(r.mat.fck, 0), 'MPa'], ['fctd = 0,7·0,3·fck^(2/3)/1,4', f(r.mat.fctd * 10, 3), 'MPa'],
-      ['VRd1 (NBR 6118, 19.4.1)'], ['τRd = 0,25·fctd', f(r.tauRd * 10, 3), 'MPa'],
+      ['VRd1 (NBR 6118:2026, 19.4.1)'], ['τRd = 0,25·fctd', f(r.tauRd * 10, 3), 'MPa'],
       ['k ' + (state.apoio === 'nao' ? '(50 % não chega ao apoio)' : '= |1,6 − d|'), f(r.k, 3), ''],
       ['As1', f(r.As1, 2), 'cm²/m'], ['ρ1 = As1/(bw·d) ≤ 0,02', f(r.rho1 * 100, 3), '%'],
       ['VRd1 = τRd·k·(1,2 + 40·ρ1)·bw·d', f(toF(r.VRd1), 2), uF() + '/m'], ['Vsd', f(toF(r.Vsd), 2), uF() + '/m'],
@@ -1765,6 +1947,88 @@ if (typeof module !== 'undefined') module.exports = Motor;
     box.innerHTML = html;
   }
 
+
+  /* ---------- Flexotração ---------- */
+  function ftFigura(c) {
+    var ft = c.ft, g = c.geo.g, lj = isLaje();
+    if (!ft || ft.errs.length || !ft.r) return '';
+    var r = ft.r, W = lj ? 220 : Math.max(120, Math.min(220, g.bw / g.h * 260)), H = 220, sc = H / g.h, x0 = 50, y0 = 0.3 * H + 24;
+    var top = ft.face === 'inf';    // As1 embaixo quando o momento traciona a face inferior
+    var yOf = function (dist) { return y0 + dist * sc; };   // distância a partir da face superior
+    var yAs1 = top ? yOf(ft.d1) : yOf(g.h - ft.d1), yAs2 = top ? yOf(ft.d2) : yOf(g.h - ft.d2), yC = yOf(g.h / 2);
+    var eMax = 0.78 * g.h, fora = !isFinite(r.e) || r.e > eMax, eVis = fora ? eMax : r.e, yN = yC + (top ? 1 : -1) * eVis * sc;
+    var o = '<svg viewBox="0 0 ' + (x0 + W + 130) + ' ' + (H + 2 * y0 + 30) + '" role="img" aria-label="Esquema da flexotração" style="width:100%;max-width:420px">';
+    o += '<rect x="' + x0 + '" y="' + y0 + '" width="' + W + '" height="' + H + '" class="s-conc"/>';
+    if (r.caso === 'grande' && isFinite(r.x)) {
+      var yx = top ? y0 : y0 + H - r.x * sc;
+      o += '<rect x="' + x0 + '" y="' + yx + '" width="' + W + '" height="' + Math.min(r.x * sc, H) + '" class="s-hi"/>';
+    }
+    var bar = function (y, cls) { var n = 5, out = ''; for (var k = 0; k < n; k++) out += '<circle cx="' + (x0 + 14 + k * (W - 28) / (n - 1)) + '" cy="' + y + '" r="5" class="' + cls + '"/>'; return out; };
+    o += bar(yAs1, 's-bar') + bar(yAs2, r.part2 ? 's-bar' : 's-barc');
+    o += '<text class="s-txt" x="' + (x0 - 8) + '" y="' + (yAs1 + 4) + '" text-anchor="end">As1</text><text class="s-txt" x="' + (x0 - 8) + '" y="' + (yAs2 + 4) + '" text-anchor="end">As2</text>';
+    o += '<line class="s-na" x1="' + (x0 - 6) + '" y1="' + yC + '" x2="' + (x0 + W + 6) + '" y2="' + yC + '"/><text class="s-txt" x="' + (x0 - 8) + '" y="' + (yC + 4) + '" text-anchor="end">h/2</text>';
+    var xa = x0 + W + 40;
+    o += '<line x1="' + xa + '" y1="' + yN + '" x2="' + (xa + 60) + '" y2="' + yN + '" stroke="var(--accent)" stroke-width="2.5" marker-end="url(#ftArr)"/>';
+    o += '<defs><marker id="ftArr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--accent)"/></marker></defs>';
+    o += '<circle cx="' + xa + '" cy="' + yN + '" r="4" fill="var(--accent)"/><text class="s-txt" x="' + (xa + 4) + '" y="' + (yN - 8) + '">Nd' + (fora ? ' (e fora de escala)' : '') + '</text>';
+    o += '<line class="s-dim" x1="' + (xa - 14) + '" y1="' + yC + '" x2="' + (xa - 14) + '" y2="' + yN + '"/><text class="s-txt" x="' + (xa - 18) + '" y="' + ((yC + yN) / 2 + 4) + '" text-anchor="end">e</text>';
+    o += '<text class="s-txt" x="' + x0 + '" y="' + (H + 2 * y0 + 18) + '">' + (r.caso === 'pequena' ? 'Pequena excentricidade: seção toda tracionada' : 'Grande excentricidade: zona comprimida destacada') + '</text>';
+    return o + '</svg>';
+  }
+  function renderFt(c) {
+    var box = $('out-flexotracao'), ft = c.ft, g = c.geo.g, lj = isLaje(), pm = lj ? '/m' : '', html = '';
+    var ftSvg = ftFigura(c);
+    $('ft-fig').innerHTML = ftSvg;
+    if (ftSvg) secLog.push({ tag: 'ft', svg: ftSvg.replace(/var\(--accent\)/g, '#000'), laje: false });
+    if (ft && ft.d1) $('ft-dhint').textContent = 'Alturas úteis pelas barras adotadas: d1 = ' + f(ft.d1, 1) + ' cm (As1) e d2 = d′ = ' + f(ft.d2, 1) + ' cm (As2, medida da outra face).' + (lj ? ' Laje: direção principal, faixa de 1 m.' : '');
+    else $('ft-dhint').textContent = '';
+    if (!ft || ft.errs.length) { box.innerHTML = errBox(ft ? ft.errs : ['Sem dados.']); return; }
+    var r = ft.r, a = ft.adot, fis = ft.fis, u = 'cm²' + pm;
+    if (r.esmagamento) { box.innerHTML = banner('bad', 'Esmagamento do concreto', 'Grande excentricidade: o momento em relação a As1 (Msd = ' + f(toM(r.Msd), 2) + ' ' + uM() + pm + ') passa do limite da seção com armadura dupla. Aumente a seção ou o fck.'); return; }
+    var peq = r.caso === 'pequena';
+    html += banner(peq ? 'ok' : 'ok', peq ? 'Pequena excentricidade · seção inteiramente tracionada' : 'Grande excentricidade · seção parcialmente comprimida',
+      'e = Md/Nd = ' + f(r.e, 2) + ' cm ' + (peq ? '≤' : '>') + ' ys1 = d1 − h/2 = ' + f(r.ys1, 2) + ' cm. ' +
+      (peq ? 'A força de tração fica entre as duas armaduras: o concreto não colabora (domínio 1) e As1 e As2 trabalham tracionadas, as duas participam.'
+        : 'A força de tração fica fora das armaduras: há zona comprimida (domínio ' + r.dominio + '). As1 resiste à tração; As2 ' + (r.part2 ? 'participa comprimida (armadura dupla).' : 'não participa do cálculo: é só construtiva' + (lj ? '.' : ' (porta-estribo).'))));
+    html += '<div class="kpis">' +
+      kpi('As1 necessária', f(r.As1, 2), u, r.As1 > r.As1Calc + 1e-9 ? 'governa As,mín' : (peq ? 'tracionada' : 'tracionada: flexão + Nd/fyd'), true) +
+      kpi('As2 necessária', f(r.As2, 2), u, peq ? (r.As2 > r.As2Calc + 1e-9 ? 'governa As,mín · tracionada' : 'tracionada') : (r.part2 ? 'comprimida' : 'construtiva'), true) +
+      kpi('Excentricidade e', f(r.e, 1), 'cm', 'ys1 = ' + f(r.ys1, 1) + ' · ys2 = ' + f(r.ys2, 1) + ' cm') +
+      kpi('Domínio', String(r.dominio), '', peq ? 'reta a / domínio 1' : 'x/d = ' + f(r.kx, 3)) + '</div>';
+    // armadura adotada
+    var t1 = a.lj ? 'Φ' + phiTxt(a.L1.phi) + ' c/ ' + f(a.L1.s, 0) + ' cm' : layTxt(a.F1), t2 = a.lj ? 'Φ' + phiTxt(a.L2.phi) + ' c/ ' + f(a.L2.s, 0) + ' cm' : layTxt(a.F2);
+    var faceNome = function (k) { return (k === 1) === (ft.face === 'inf') ? 'inferior' : 'superior'; };
+    html += '<div class="card"><h2>Armadura adotada</h2><div class="adopt">' +
+      chk('As1 · face ' + faceNome(1) + ': ' + t1, 'As,ef = ' + f(a.As1, 2) + ' ' + u + ' · necessária ' + f(r.As1, 2) + ' ' + u, a.ok1, a.ok1 ? 'Atende' : 'Não atende') +
+      chk('As2 · face ' + faceNome(2) + ': ' + t2, 'As,ef = ' + f(a.As2, 2) + ' ' + u + (r.As2 > 0 ? ' · necessária ' + f(r.As2, 2) + ' ' + u : ' · construtiva'), r.As2 > 0 ? a.ok2 : null, r.As2 > 0 ? (a.ok2 ? 'Atende' : 'Não atende') : 'Construtiva') +
+      (a.exc ? chk('Espaçamento entre barras', 'há mais barras do que cabem em uma camada: use mais camadas ou outro diâmetro', false, 'Revisar') : '') +
+      chk('Armadura máxima', 'As1 + As2 = ' + f(a.As1 + a.As2, 2) + ' ≤ 4 % Ac = ' + f(r.AsMax, 2) + ' ' + u, a.maxOk, a.maxOk ? 'Atende' : 'Não atende') +
+      (a.lj && (a.L1.acimaSmax || a.L2.acimaSmax) ? chk('Espaçamento máximo', 's ≤ ' + f(a.L1.smax, 0) + ' cm', false, 'Não atende') : '') +
+      '</div></div>';
+    // fissuração
+    var fh = '<div class="card"><h2>Fissuração · abertura de fissuras (ELS-W)</h2>';
+    fh += '<p class="hint" style="margin-top:0">Esforços de serviço Nk e Mk (característicos). Classe de agressividade da aba Flexão: wk,lim = ' + f(fis.wlim, 1) + ' mm.</p>';
+    fh += '<div class="adopt">' + chk('Seção íntegra (estádio I)', 'σct = Nk/Ac + Mk/W = ' + f(fis.sigCt, 2) + ' MPa ' + (fis.fissurado ? '>' : '≤') + ' fctk,inf = ' + f(fis.fctInf, 2) + ' MPa', fis.fissurado ? null : true, fis.fissurado ? 'Fissura' : 'Não fissura') + '</div>';
+    if (fis.fissurado) {
+      fh += '<div class="scale"><table><thead><tr><th>Face</th><th>σs (MPa)</th><th>Acr (cm²)</th><th>ρr</th><th>w1 (mm)</th><th>w2 (mm)</th><th>wk (mm)</th><th></th></tr></thead><tbody>' +
+        fis.faces.map(function (q) { return '<tr><td class="k">' + q.lab + ' · Φ' + phiTxt(q.phi) + '</td><td>' + f(q.sigma, 1) + '</td><td>' + f(q.Acri, 1) + '</td><td>' + f(q.rho * 100, 2) + ' %</td><td>' + f(q.w1, 3) + '</td><td>' + f(q.w2, 3) + '</td><td><b>' + f(q.wk, 3) + '</b></td><td>' + pill(q.ok ? 'ok' : 'bad', q.ok ? 'Atende' : 'Não atende') + '</td></tr>'; }).join('') +
+        '</tbody></table></div>';
+      fh += '<p class="hint">' + (fis.caso === 'pequena' ? 'Pequena excentricidade: estádio II com as duas armaduras tracionadas, σs pelas mesmas equações do ELU com Nk e Mk.' : 'Grande excentricidade: estádio II com o momento em relação a As1, Ms = Mk − Nk·ys1, braço z = d1 − x/3 (x = ' + f(fis.x, 2) + ' cm) e σs1 = (Ms/z + Nk)/As1. As2 fica comprimida e não fissura.') + '</p>';
+    }
+    fh += '</div>';
+    html += fh;
+    var mem = [['Geometria'], ['h', f(g.h, 1), 'cm'], ['b', f(g.bw, 0), 'cm'], ['d1 (As1)', f(ft.d1, 2), 'cm'], ['d2 = d′ (As2)', f(ft.d2, 2), 'cm'],
+      ['ys1 = d1 − h/2', f(r.ys1, 2), 'cm'], ['ys2 = h/2 − d2', f(r.ys2, 2), 'cm'],
+      ['Esforços de cálculo'], ['Nd = 1,4·Nk', f(toF(r.Nd), 2), uF() + pm], ['Md = 1,4·Mk', f(toM(r.Md), 2), uM() + pm], ['e = Md/Nd', f(r.e, 2), 'cm']];
+    if (peq) mem.push(['Pequena excentricidade (e ≤ ys1)'], ['As1 = Nd·(ys2 + e)/(fyd·(d1 − d2))', f(r.As1Calc, 3), u], ['As2 = Nd·(ys1 − e)/(fyd·(d1 − d2))', f(r.As2Calc, 3), u],
+      ['As,mín (tirante) = Ac·fctm/fyk, metade por face', f(r.AsMinTir, 3), u]);
+    else mem.push(['Grande excentricidade (e > ys1)'], ['Msd = Md − Nd·ys1 (em relação a As1)', f(toM(r.Msd), 3), uM() + pm], ['As da flexão para Msd', f(r.AsFlex, 3), u], ['Nd/fyd', f(r.AsN, 3), u],
+      ['As1 = As + Nd/fyd', f(r.As1Calc, 3), u], ['As′ (armadura dupla)', f(r.As2Calc, 3), u], ['As,mín de flexão', f(r.As1Min, 3), u], ['x / d1', f(r.kx, 3), '']);
+    mem.push(['Resultado'], ['As1', f(r.As1, 3), u], ['As2', f(r.As2, 3), u]);
+    html += memoria(mem);
+    box.innerHTML = html;
+  }
+
   /* ---------- Resumo ---------- */
   function renderResumo(c) {
     var html = '<div class="sumgrid">';
@@ -1812,6 +2076,20 @@ if (typeof module !== 'undefined') module.exports = Motor;
         '<dt>Estribos</dt><dd>' + (t.est ? t.est.groups.map(function (x) { return 'Φ' + phiTxt(x.phi) + ' c/ ' + f(x.sUse, 0); }).join(' + ') + ' · ' + t.est.legsTot + ' pernas' : (ot ? 'Φ' + phiTxt(ot.phi) + ' c/ ' + ot.s + ' · ' + rt.ramos + ' ramos' : '–')) + '</dd>' +
         '<dt>Vsd/VRd2 + Tsd/TRd2</dt><dd>' + f(rt.inter, 3) + '</dd>' +
         '<dt>Asinf · Assup</dt><dd>' + f(rt.AsInf, 1) + ' · ' + f(rt.AsSup, 1) + ' cm²</dd></dl>');
+    }
+    // flexotração
+    var ftr = c.ft;
+    if (num(state.ftNk) > 0) {
+      if (ftr.errs.length) html += card('flexotracao', 'Flexotração', pill('warn', 'Dados incompletos'), '<span class="fixed">' + esc(ftr.errs[0]) + '</span>');
+      else if (ftr.r.esmagamento) html += card('flexotracao', 'Flexotração', pill('bad', 'Esmagamento do concreto'), '<span class="fixed">Aumente a seção ou o fck.</span>');
+      else {
+        var ra = ftr.r, aa = ftr.adot, okAll = aa.ok1 && aa.ok2 && aa.maxOk && ftr.fis.ok;
+        html += card('flexotracao', 'Flexotração', pill(okAll ? 'ok' : 'bad', okAll ? 'Atende' : 'Revisar') + ' ' + pill('info', ra.caso === 'pequena' ? 'Pequena excentricidade' : 'Grande excentricidade'),
+          '<div class="big">' + f(ra.As1, 2) + '<small>cm²' + (isLaje() ? '/m' : '') + ' As1</small></div><dl>' +
+          '<dt>As1 adotada</dt><dd>' + (aa.lj ? 'Φ' + phiTxt(aa.L1.phi) + ' c/ ' + f(aa.L1.s, 0) + ' cm' : layTxt(aa.F1)) + '</dd>' +
+          '<dt>As2</dt><dd>' + f(ra.As2, 2) + ' cm² · ' + (ra.caso === 'pequena' ? 'tracionada' : ra.part2 ? 'comprimida' : 'construtiva') + '</dd>' +
+          '<dt>wk</dt><dd>' + (ftr.fis.fissurado ? f(Math.max.apply(null, ftr.fis.faces.map(function (q) { return q.wk; })), 3) + ' mm' : 'não fissura') + '</dd></dl>');
+      }
     }
     html += '</div>';
     var tf = g.bf > 0 && g.hf > 0;
@@ -1921,12 +2199,13 @@ if (typeof module !== 'undefined') module.exports = Motor;
     var porM = lj ? '/m' : '';
     var Tk = state.Tk === '' ? 0 : num(state.Tk);
     var comTorcao = !lj && Tk > 0;
+    var comFt = num(state.ftNk) > 0;
     var okTxt = function (v) { return v ? 'Atende' : 'Não atende'; };
     var erros = function (errs) { return errs.map(function (e) { return D.p('• ' + e); }).join(''); };
     var n = 0, tit = function (s) { n++; return D.h1(n + '. ' + s); };
 
     b += D.p('Memorial de cálculo', { style: 'Title' });
-    b += D.p((lj ? 'Laje de concreto armado (faixa de 1 m)' : 'Viga de concreto armado') + ' · dimensionamento conforme ABNT NBR 6118', { color: '555555' });
+    b += D.p((lj ? 'Laje de concreto armado (faixa de 1 m)' : 'Viga de concreto armado') + ' · dimensionamento conforme ABNT NBR 6118:2026', { color: '555555' });
     b += D.p('Emitido em ' + new Date().toLocaleDateString('pt-BR'), { color: '555555', sz: 20 });
 
     // 1. Geometria e materiais
@@ -1962,6 +2241,10 @@ if (typeof module !== 'undefined') module.exports = Motor;
     if (c.flexaoY && num(state.MknY) > 0) ef.push(['Md,y⁻ = 1,4·My⁻', f(1.4 * num(state.MknY), 2), uM() + porM]);
     ef.push(['Vsd = 1,4·Vk', f(1.4 * (num(state.Vk) || 0), 2), uF() + porM]);
     if (comTorcao) ef.push(['Tsd = 1,4·Tk', f(1.4 * Tk, 2), uM()]);
+    if (comFt) {
+      ef.push(['Flexotração (valores característicos)'], ['Força normal de tração Nk', f(num(state.ftNk), 2), uF() + porM], ['Momento fletor Mk (em relação a h/2)', f(num(state.ftMk) || 0, 2), uM() + porM],
+        ['Nd = 1,4·Nk', f(1.4 * num(state.ftNk), 2), uF() + porM], ['Md = 1,4·Mk', f(1.4 * (num(state.ftMk) || 0), 2), uM() + porM]);
+    }
     b += D.tabelaMem(ef);
 
     // 3. Flexão
@@ -1972,7 +2255,7 @@ if (typeof module !== 'undefined') module.exports = Motor;
       b += D.p('Hipóteses: diagrama retangular de tensões com 0,85·fcd e λ = 0,8, limite x/d ≤ 0,45, γc = 1,4 e γs = 1,15' + (tf ? ', seção T' : '') + '.');
       if (fx.pos) { fx.pos.d = g.d; b += D.h2(c.flexaoY ? 'Direção X: momento positivo (Mx⁺, tração embaixo)' : 'Momento positivo (Mk⁺, tração embaixo)') + D.p(fx.pos.nomeCaso + (fx.pos.dupla ? ' (armadura dupla)' : ''), { i: true }) + D.tabelaMem(memFlex('Parâmetros e resultados', fx.pos).slice(1)); }
       if (fx.neg) { fx.neg.d = fx.dSup; b += D.h2(c.flexaoY ? 'Direção X: momento negativo (Mx⁻, tração em cima)' : 'Momento negativo (Mk⁻, tração em cima)') + D.p(fx.neg.nomeCaso + (fx.neg.dupla ? ' (armadura dupla)' : ''), { i: true }) + D.tabelaMem(memFlex('Parâmetros e resultados', fx.neg).slice(1)); }
-      if (fx.pos || fx.neg) b += D.p('Deformações no ELU (NBR 6118): encurtamento último do concreto εcu = 3,5‰ (fck ≤ 50 MPa) e alongamento máximo do aço de 10‰. No domínio 2 o aço fica em 10‰ e o concreto não atinge 3,5‰ (εc = 10·x/(d − x)); nos domínios 3 e 4 o concreto está em 3,5‰ e εs = 3,5·(d − x)/x. Em todos os casos usa-se o diagrama retangular simplificado (0,85·fcd sobre 0,8·x).', { i: true });
+      if (fx.pos || fx.neg) b += D.p('Deformações no ELU (NBR 6118:2026): encurtamento último do concreto εcu = 3,5‰ (fck ≤ 50 MPa) e alongamento máximo do aço de 10‰. No domínio 2 o aço fica em 10‰ e o concreto não atinge 3,5‰ (εc = 10·x/(d − x)); nos domínios 3 e 4 o concreto está em 3,5‰ e εs = 3,5·(d − x)/x. Em todos os casos usa-se o diagrama retangular simplificado (0,85·fcd sobre 0,8·x).', { i: true });
       var I = fx.inf, S = fx.sup, ad = [];
       b += D.h2('Armadura adotada');
       b += fig('flex', lj ? 'Corte da laje (faixa de 1 m)' + (I.face ? ': armadura inferior Φ' + phiTxt(I.face.phi) + ' c/ ' + I.face.s + ' cm' : '') + (S.face ? '; superior Φ' + phiTxt(S.face.phi) + ' c/ ' + S.face.s + ' cm' : '') + '.'
@@ -2004,7 +2287,7 @@ if (typeof module !== 'undefined') module.exports = Motor;
       }
       var fis = calcFis(c);
       if (fis && fis.length) {
-        b += D.h2('Fissuração (ELS-W)') + D.p('Verificação da abertura de fissuras (NBR 6118, 17.3.3.2) com o Mk como momento de serviço, sem minoração. Classe de agressividade ' + ['I', 'II', 'III', 'IV'][(parseInt(state.caa, 10) || 2) - 1] + '.');
+        b += D.h2('Fissuração (ELS-W)') + D.p('Verificação da abertura de fissuras (NBR 6118:2026, 17.3.3.2) com o Mk como momento de serviço, sem minoração. Classe de agressividade ' + ['I', 'II', 'III', 'IV'][(parseInt(state.caa, 10) || 2) - 1] + '.');
         fis.forEach(function (it) {
           if (it.erro) b += D.p(it.titulo + ': ' + it.erro);
           else b += D.tabelaMem(fisRows(it)) + D.p(it.r.fissurado ? 'Tensão no aço σs = ' + f(it.r.sigma, 1) + ' MPa; abertura wk = ' + f(it.r.wk, 3) + ' mm ' + (it.r.ok ? '≤' : '>') + ' ' + f(it.r.wlim, 2) + ' mm: ' + okTxt(it.r.ok) + '.' : 'Seção não fissurada (σs = ' + f(it.r.sigma, 1) + ' MPa no estádio I): atende.', { b: true });
@@ -2012,7 +2295,7 @@ if (typeof module !== 'undefined') module.exports = Motor;
       }
       var asT = (I.face ? I.face.As : 0) + (S.face ? S.face.As : 0), Ac = lj ? 100 * g.h : g.bw * g.h + (tf ? (g.bf - g.bw) * g.hf : 0);
       var lm = limite4(asT, Ac);
-      b += D.p('Armadura máxima (NBR 6118, 17.3.5.2.4): As + As′ = ' + f(asT, 2) + ' cm²' + porM + ' = ' + f(lm.pct, 2) + ' % de Ac, limite de 4 %. ' + okTxt(!lm.excede) + '.');
+      b += D.p('Armadura máxima (NBR 6118:2026, 17.3.5.2.4): As + As′ = ' + f(asT, 2) + ' cm²' + porM + ' = ' + f(lm.pct, 2) + ' % de Ac, limite de 4 %. ' + okTxt(!lm.excede) + '.');
     }
 
     // 4. Cisalhamento
@@ -2021,7 +2304,7 @@ if (typeof module !== 'undefined') module.exports = Motor;
     else {
       var r = ci.r;
       if (lj) {
-        b += D.p('Verificação da laje (NBR 6118, 19.4.1): Vsd comparado com VRd1 e VRd2.');
+        b += D.p('Verificação da laje (NBR 6118:2026, 19.4.1): Vsd comparado com VRd1 e VRd2.');
         b += D.tabelaMem([['Resistências'], ['τRd = 0,25·fctd', f(r.tauRd * 10, 3), 'MPa'], ['k', f(r.k, 3), ''], ['As1 (armadura inferior adotada)', f(r.As1, 2), 'cm²/m'],
           ['ρ1 = As1/(bw·d) ≤ 0,02', f(r.rho1 * 100, 3), '%'], ['VRd1 = τRd·k·(1,2 + 40·ρ1)·bw·d', f(toF(r.VRd1), 2), uF() + '/m'],
           ['VRd2 = 0,27·αv2·fcd·bw·d', f(toF(r.VRd2), 2), uF() + '/m'], ['Vsd', f(toF(r.Vsd), 2), uF() + '/m'], ['Vsd / VRd1', f(r.razao1, 3), '']]);
@@ -2034,7 +2317,7 @@ if (typeof module !== 'undefined') module.exports = Motor;
           if (ci.est) b += fig('cis', 'Seção da laje com estribo Φ' + phiTxt(ci.est.phi) + ' c/ ' + f(ci.est.s, 0) + ' cm.') + D.p('Estribo adotado: Φ' + phiTxt(ci.est.phi) + ' c/ ' + f(ci.est.s, 0) + ' cm, ' + ci.est.ramos + ' ramos por metro (Asw,ef = ' + f(ci.est.AswEf, 2) + ' cm²/m, necessária ' + f(ci.est.AswNec, 2) + ' cm²/m). ' + okTxt(ci.est.ok) + '.');
         }
       } else {
-        b += D.p('Modelo de cálculo I (NBR 6118, 17.4.2.2), com θ = 45° e Vc constante.');
+        b += D.p('Modelo de cálculo I (NBR 6118:2026, 17.4.2.2), com θ = 45° e Vc constante.');
         if (r.esmagamento) b += D.p('Vsd = ' + f(toF(r.Vsd), 2) + ' ' + uF() + ' é maior que VRd2 = ' + f(toF(r.VRd2), 2) + ' ' + uF() + ': há esmagamento da diagonal comprimida. Aumente a seção ou o fck.', { b: true });
         else {
           b += D.tabelaMem([['Materiais'], ['fcd', f(r.mat.fcd * 10, 2), 'MPa'], ['fctd', f(r.mat.fctd * 10, 3), 'MPa'], ['fctm', f(r.mat.fctm * 10, 3), 'MPa'], ['fywd', f(r.mat.fywd * 10, 1), 'MPa'], ['αv2 = 1 − fck/250', f(r.mat.av2, 3), ''],
@@ -2057,7 +2340,7 @@ if (typeof module !== 'undefined') module.exports = Motor;
       if (t.errs.length) b += D.p('Cálculo não realizado:', { b: true }) + erros(t.errs);
       else {
         var q = t.r;
-        b += D.p('Seção vazada equivalente (NBR 6118, 17.5.1), treliça com θ = 45° e verificação de interação com o cisalhamento.');
+        b += D.p('Seção vazada equivalente (NBR 6118:2026, 17.5.1), treliça com θ = 45° e verificação de interação com o cisalhamento.');
         var rowsT = [['Seção vazada equivalente'], ['A = bw·h', f(q.A, 0), 'cm²'], ['u = 2(bw + h)', f(q.u, 0), 'cm'], ['A/u', f(q.Au, 2), 'cm'], ['c1 (eixo da barra à face)', f(t.inp.c1, 2), 'cm'],
           ['he = máx(A/u; 2·c1)', f(q.he, 2), 'cm'], ['Ae = bnúcleo·hnúcleo', f(q.Ae, 0), 'cm²'],
           ['Esmagamento da diagonal'], ['VRd2', f(toF(q.VRd2), 2), uF()], ['TRd2 = 0,5·αv2·fcd·Ae·he', f(toM(q.TRd2), 2), uM()],
@@ -2086,8 +2369,44 @@ if (typeof module !== 'undefined') module.exports = Motor;
       }
     }
 
+
+    // Flexotração (somente com Nk > 0)
+    if (comFt) {
+      var ft = c.ft, u2 = 'cm²' + porM;
+      b += tit('Flexotração');
+      if (ft.errs.length) b += D.p('Cálculo não realizado:', { b: true }) + erros(ft.errs);
+      else if (ft.r.esmagamento) b += D.p('Grande excentricidade com esmagamento do concreto: o momento em relação a As1 passa do limite da seção. A armadura não foi determinada.', { b: true });
+      else {
+        var w = ft.r, ad = ft.adot, fs2 = ft.fis, peq2 = w.caso === 'pequena';
+        var fNome = function (k) { return (k === 1) === (ft.face === 'inf') ? 'inferior' : 'superior'; };
+        b += D.p('Flexão composta com tração (NBR 6118:2026, 17.2): Nd de tração no centro da seção (h/2) e Md em relação a esse ponto. As1 é a armadura da face tracionada pelo momento (face ' + fNome(1) + ') e As2 a da face oposta (face ' + fNome(2) + '). A excentricidade e = Md/Nd é comparada com ys1 = d1 − h/2: com e ≤ ys1 (pequena excentricidade) a força fica entre as armaduras, a seção fica toda tracionada (domínio 1), o concreto não colabora e as duas armaduras trabalham tracionadas; com e > ys1 (grande excentricidade) há zona comprimida e a seção é dimensionada à flexão com o momento em relação a As1, somando Nd/fyd à armadura tracionada.');
+        var rowsF = [['Geometria'], ['Altura h', f(g.h, 1), 'cm'], ['Largura b', f(g.bw, 0), 'cm'], ['Altura útil de As1, d1', f(ft.d1, 2), 'cm'], ['Distância de As2 à outra face, d2 = d′', f(ft.d2, 2), 'cm'],
+          ['ys1 = d1 − h/2', f(w.ys1, 2), 'cm'], ['ys2 = h/2 − d2', f(w.ys2, 2), 'cm'],
+          ['Excentricidade'], ['Nd', f(toF(w.Nd), 2), uF() + porM], ['Md', f(toM(w.Md), 2), uM() + porM], ['e = Md/Nd', f(w.e, 2), 'cm'], [peq2 ? 'Caso: e ≤ ys1' : 'Caso: e > ys1', peq2 ? 'pequena' : 'grande', 'excentricidade']];
+        if (peq2) rowsF.push(['Armaduras (domínio 1, as duas tracionadas)'], ['As1 = Nd·(ys2 + e)/(fyd·(d1 − d2))', f(w.As1Calc, 3), u2], ['As2 = Nd·(ys1 − e)/(fyd·(d1 − d2))', f(w.As2Calc, 3), u2],
+          ['As,mín (tirante) = Ac·fctm/fyk, metade por face', f(w.AsMinTir, 3), u2], ['As1 adotada no cálculo', f(w.As1, 3), u2], ['As2 adotada no cálculo', f(w.As2, 3), u2]);
+        else rowsF.push(['Armaduras (domínio ' + w.dominio + ')'], ['Msd = Md − Nd·ys1 (momento em relação a As1)', f(toM(w.Msd), 3), uM() + porM], ['As da flexão simples para Msd', f(w.AsFlex, 3), u2], ['Parcela da tração Nd/fyd', f(w.AsN, 3), u2],
+          ['As1 = As + Nd/fyd', f(w.As1Calc, 3), u2], ['As,mín de flexão', f(w.As1Min, 3), u2], ['As2 = As′ comprimida (armadura dupla)', f(w.As2Calc, 3), u2], ['x / d1', f(w.kx, 3), ''], ['As1 adotada no cálculo', f(w.As1, 3), u2], ['As2 adotada no cálculo', f(w.As2, 3), u2]);
+        rowsF.push(['As,máx = 4 %·Ac', f(w.AsMax, 2), u2]);
+        b += D.tabelaMem(rowsF);
+        b += fig('ft', 'Esquema da flexotração: posição de Nd (excentricidade e) e das armaduras As1 e As2.');
+        b += D.p('Participação das armaduras: ' + (peq2 ? 'As1 e As2 participam, as duas tracionadas.' : 'As1 participa tracionada; As2 ' + (w.part2 ? 'participa comprimida (armadura dupla).' : 'não participa do cálculo e é só construtiva.')), { b: true });
+        var tA = function (k) { return ad.lj ? 'Φ' + phiTxt((k === 1 ? ad.L1 : ad.L2).phi) + ' c/ ' + f((k === 1 ? ad.L1 : ad.L2).s, 0) + ' cm' : layTxt(k === 1 ? ad.F1 : ad.F2); };
+        b += D.tabelaGrade(['Armadura', 'Barras', 'As,ef (' + u2 + ')', 'As nec. (' + u2 + ')', 'Verificação'], [
+          ['As1 (face ' + fNome(1) + ')', tA(1), f(ad.As1, 2), f(w.As1, 2), okTxt(ad.ok1)],
+          ['As2 (face ' + fNome(2) + ')', tA(2), f(ad.As2, 2), w.As2 > 0 ? f(w.As2, 2) : 'construtiva', w.As2 > 0 ? okTxt(ad.ok2) : '–']], [2000, 2400, 1700, 1700, 1838]);
+        b += D.p('Fissuração (ELS-W, NBR 6118:2026, 17.3.3.2), com Nk e Mk de serviço: σct = Nk/Ac + Mk/W = ' + f(fs2.sigCt, 2) + ' MPa ' + (fs2.fissurado ? '> fctk,inf = ' + f(fs2.fctInf, 2) + ' MPa: a seção fissura.' : '≤ fctk,inf = ' + f(fs2.fctInf, 2) + ' MPa: a seção não fissura (estádio I).'));
+        if (fs2.fissurado) {
+          b += D.p(fs2.caso === 'pequena' ? 'Estádio II com as duas armaduras tracionadas: σs1 = Nk·(ys2 + e)/(As1·(d1 − d2)) e σs2 = Nk·(ys1 − e)/(As2·(d1 − d2)).' : 'Estádio II com o momento em relação a As1, Ms = Mk − Nk·ys1, braço z = d1 − x/3 (x = ' + f(fs2.x, 2) + ' cm) e σs1 = (Ms/z + Nk)/As1; As2 fica comprimida.');
+          b += D.tabelaGrade(['Face', 'σs (MPa)', 'Acr (cm²)', 'ρr (%)', 'w1 (mm)', 'w2 (mm)', 'wk (mm)', 'wk,lim'], fs2.faces.map(function (q) {
+            return [q.lab + ' Φ' + phiTxt(q.phi), f(q.sigma, 1), f(q.Acri, 1), f(q.rho * 100, 2), f(q.w1, 3), f(q.w2, 3), f(q.wk, 3), f(fs2.wlim, 1) + ' · ' + okTxt(q.ok)];
+          }), [1500, 1100, 1100, 1000, 1100, 1100, 1100, 1538]);
+        }
+      }
+    }
+
     b += D.h1('Observações');
-    b += D.p('Memorial gerado por esta calculadora com base na NBR 6118. Os resultados devem ser conferidos por profissional habilitado, que responde pelo projeto. Trechos não cobertos: armadura de ancoragem, decalagem do diagrama de momentos e redução do cortante junto ao apoio.', { sz: 20 });
+    b += D.p('Memorial gerado por esta calculadora com base na NBR 6118:2026. Os resultados devem ser conferidos por profissional habilitado, que responde pelo projeto. Trechos não cobertos: armadura de ancoragem, decalagem do diagrama de momentos e redução do cortante junto ao apoio.', { sz: 20 });
     return b;
   }
 
@@ -2248,12 +2567,13 @@ if (typeof module !== 'undefined') module.exports = Motor;
     syncTipo();
     var c = compute();
     $('phiT').value = state.phiT; $('phiT2').value = state.phiT;
-    secLog = []; secTag = 'flex'; renderFlexao(c); renderFis(c); secTag = 'cis'; renderCis(c); secTag = 'tor'; renderTor(c); secTag = '';
+    secLog = []; secTag = 'flex'; renderFlexao(c); renderFis(c); secTag = 'cis'; renderCis(c); secTag = 'tor'; renderTor(c); secTag = ''; renderFt(c);
     renderResumo(c); setLayerInfo(c); adotCis(c); adotTor(c); setGroupInfo(c);
     var fY = c.flexaoY, flexWarn = c.flexao.errs.length || (fY && fY.errs.length);
     setStatus('flexao', flexWarn ? 'warn' : (fY && fY.esm ? statusOf([], fY.r, false) : statusOf([], c.flexao.r, false)));
     setStatus('cisalhamento', c.cis.errs.length ? 'warn' : statusOf([], c.cis.r, false));
     setStatus('torcao', isLaje() ? '' : c.tor.errs.length ? 'warn' : statusOf([], c.tor.r, false));
+    var ftc = c.ft; setStatus('flexotracao', !(num(state.ftNk) > 0) ? '' : ftc.errs.length ? 'warn' : ftc.r.esmagamento ? 'bad' : (ftc.adot && ftc.adot.ok1 && ftc.adot.ok2 && ftc.adot.maxOk && (!ftc.fis || ftc.fis.ok) ? 'ok' : 'warn'));
     // campos automáticos da torção
     [['asInfF', c.auto.asInf], ['asSupF', c.auto.asSup], ['c1', c.auto.c1]].forEach(function (p) {
       var el = $(p[0]);
@@ -2328,8 +2648,8 @@ if (typeof module !== 'undefined') module.exports = Motor;
     });
   }
   var bak = {};
-  var TIPO_KEYS = ['bw', 'h', 'bf', 'hf', 'cob', 'd', 'phiT', 'ramos', 'Mk', 'Vk', 'Tk', 'phiTr', 'phiCo', 'nPele', 'sTr', 'sCo', 'Mkn', 'dSup', 'layInf', 'laySup', 'sEst', 'lajeDir', 'MkY', 'MknY', 'phiTrY', 'phiCoY', 'sTrY', 'sCoY'];
-  var LAJE_DEF = { bw: '100', h: '12', bf: '', hf: '', cob: '2.5', d: '9', phiT: '5', ramos: '2', Mk: '10', Vk: '20', Tk: '0', phiTr: '8', phiCo: '5', nPele: '', sTr: '', sCo: '', Mkn: '', dSup: '', layInf: '8:', laySup: '5:', sEst: '', lajeDir: '1', MkY: '', MknY: '', phiTrY: '8', phiCoY: '5', sTrY: '', sCoY: '' };
+  var TIPO_KEYS = ['bw', 'h', 'bf', 'hf', 'cob', 'd', 'phiT', 'ramos', 'Mk', 'Vk', 'Tk', 'phiTr', 'phiCo', 'nPele', 'sTr', 'sCo', 'Mkn', 'dSup', 'layInf', 'laySup', 'sEst', 'lajeDir', 'MkY', 'MknY', 'phiTrY', 'phiCoY', 'sTrY', 'sCoY', 'ftNk', 'ftMk', 'ftFace', 'ftPhi1', 'ftN1', 'ftS1', 'ftPhi2', 'ftN2', 'ftS2'];
+  var LAJE_DEF = { bw: '100', h: '12', bf: '', hf: '', cob: '2.5', d: '9', phiT: '5', ramos: '2', Mk: '10', Vk: '20', Tk: '0', phiTr: '8', phiCo: '5', nPele: '', sTr: '', sCo: '', Mkn: '', dSup: '', layInf: '8:', laySup: '5:', sEst: '', lajeDir: '1', MkY: '', MknY: '', phiTrY: '8', phiCoY: '5', sTrY: '', sCoY: '', ftNk: '', ftMk: '', ftFace: 'inf', ftPhi1: '8', ftN1: '', ftS1: '', ftPhi2: '8', ftN2: '', ftS2: '' };
   function setTipo(t) {
     if (t === state.tipo) return;
     bak[state.tipo] = {}; TIPO_KEYS.forEach(function (k) { bak[state.tipo][k] = state[k]; });
@@ -2364,14 +2684,15 @@ if (typeof module !== 'undefined') module.exports = Motor;
     $('efhint').textContent = l ? (l2 ? 'Momentos característicos por metro em cada direção; Vk é o maior cortante por metro entre X e Y. Os esforços de cálculo são majorados por γf = 1,4.' : 'Mk e Vk são os esforços característicos por metro de largura, na direção principal; na outra direção vai a armadura de distribuição. Os esforços de cálculo são majorados por γf = 1,4.') : 'Os esforços de cálculo são majorados por γf = 1,4. Tk só é usado no módulo Torção.';
     $('tipohint').textContent = l ? 'Laje maciça em faixa de 100 cm. Verifica Vsd contra VRd1 e não desenha estribos na seção.' : 'Viga com estribos, seção retangular ou T.';
     $('cis-laje-opts').hidden = !l;
+    $('ft-un').textContent = uF() + (l ? '/m' : ''); $('ft-um').textContent = uM() + (l ? '/m' : ''); $('ft-por').textContent = l ? 'por metro' : '';
     $('tor-laje').hidden = !l; $('tor-viga').hidden = l;
     $('tor-laje').innerHTML = l ? '<div class="card"><h2>Torção</h2><p class="hint" style="margin:0">A torção é verificada só em vigas. Mude o elemento para Viga para usar este módulo.</p></div>' : '';
-    document.querySelector('.brand span').textContent = (l ? 'Lajes' : 'Vigas') + ' de concreto armado · NBR 6118';
+    document.querySelector('.brand span').textContent = (l ? 'Lajes' : 'Vigas') + ' de concreto armado · NBR 6118:2026';
   }
 
   function setTab(t) {
     tab = t;
-    ['resumo', 'flexao', 'cisalhamento', 'torcao'].forEach(function (id) {
+    ['resumo', 'flexao', 'cisalhamento', 'torcao', 'flexotracao'].forEach(function (id) {
       $('p-' + id).hidden = id !== t;
     });
     Array.prototype.forEach.call(document.querySelectorAll('.tabs button'), function (b) {
@@ -2383,9 +2704,9 @@ if (typeof module !== 'undefined') module.exports = Motor;
   function setUnits(u) {
     if (u === state.unid) return;
     var factF = u === 'tf' ? 0.1 : 10, factM = u === 'tf' ? 0.1 : 10; // tf = 10 kN, tf·m = 10 kN·m
-    ['Mk', 'Mkn', 'MkY', 'MknY', 'Vk', 'Tk'].forEach(function (k) {
+    ['Mk', 'Mkn', 'MkY', 'MknY', 'Vk', 'Tk', 'ftNk', 'ftMk'].forEach(function (k) {
       var v = num(state[k]);
-      if (isFinite(v)) { state[k] = String(Math.round(v * (k === 'Vk' ? factF : factM) * 1000) / 1000).replace('.', ','); $(k).value = state[k]; }
+      if (isFinite(v)) { state[k] = String(Math.round(v * (k === 'Vk' || k === 'ftNk' ? factF : factM) * 1000) / 1000).replace('.', ','); $(k).value = state[k]; }
     });
     state.unid = u;
     syncUnits();
@@ -2397,6 +2718,7 @@ if (typeof module !== 'undefined') module.exports = Motor;
     $('lm').textContent = uM() + ' · tração embaixo'; $('lmn').textContent = uM() + ' · tração em cima';
     Array.prototype.forEach.call(document.querySelectorAll('.lmY'), function (e) { e.textContent = uM() + ' · tração embaixo'; });
     Array.prototype.forEach.call(document.querySelectorAll('.lmY2'), function (e) { e.textContent = uM() + ' · tração em cima'; }); $('lv').textContent = uF(); $('lt').textContent = uM();
+    $('ft-un').textContent = uF() + (isLaje() ? '/m' : ''); $('ft-um').textContent = uM() + (isLaje() ? '/m' : '');
   }
 
   function fillInputs() {
@@ -2436,7 +2758,7 @@ if (typeof module !== 'undefined') module.exports = Motor;
     $('memorial').addEventListener('click', gerarMemorial);
     initCalcs();
     var hash = (location.hash || '').replace('#', '');
-    setTab(['resumo', 'flexao', 'cisalhamento', 'torcao'].indexOf(hash) >= 0 ? hash : 'resumo');
+    setTab(['resumo', 'flexao', 'cisalhamento', 'torcao', 'flexotracao'].indexOf(hash) >= 0 ? hash : 'resumo');
     refresh();
   }
   init();
