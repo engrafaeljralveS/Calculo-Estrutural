@@ -61,6 +61,7 @@ svg text{font-family:Arial,sans-serif}
 <nav class="tabs" role="tablist">
   <button type="button" role="tab" data-tab="anc" aria-selected="true">Ancoragem</button>
   <button type="button" role="tab" data-tab="tras" aria-selected="false">Traspasse (emendas)</button>
+  <button type="button" role="tab" data-tab="graf" aria-selected="false">Representação gráfica</button>
 </nav>
 <div class="grid">
   <aside>
@@ -83,6 +84,17 @@ svg text{font-family:Arial,sans-serif}
         <label>Cobrimento normal ao plano do gancho ≥ 3Φ?<select id="cob3"><option value="s">Sim</option><option value="n">Não</option></select></label>
       </div>
     </div>
+    <div class="card" id="c-graf" hidden><h2>Nó entre dois elementos</h2>
+      <div class="f2">
+        <label>Espessura A (cm)<input id="gA" inputmode="decimal"></label>
+        <label>Espessura B (cm)<input id="gB" inputmode="decimal"></label>
+        <label>Cobrimento c (cm)<input id="gC" inputmode="decimal"></label>
+        <label>lb,nec (cm)<input id="gLb" inputmode="decimal" placeholder="automático"></label>
+        <label>As,calc (cm²)<input id="gAs" inputmode="decimal" placeholder="opcional"></label>
+        <label>As,ef adotada (cm²)<input id="gAsef" inputmode="decimal" placeholder="opcional"></label>
+      </div>
+      <p class="hint">A é a espessura do elemento horizontal e B a do vertical. A barra (em verde) corre a c da face superior do elemento A e dobra a c da face externa do elemento B; lb,disp = B − c. Φ, fck, aço, aderência e o tipo de extremidade vêm dos dados acima e da aba Ancoragem; lb,nec vazio = valor automático dessa aba (com As,calc/As,ef = 1).</p>
+    </div>
     <div class="card" id="c-tras" hidden><h2>Emenda por traspasse</h2>
       <div class="f2">
         <label class="full">Barras emendadas na mesma seção<select id="prop"><option value="100">Todas no mesmo lugar (100 %)</option><option value="50">Alternadas: 50 % por seção</option><option value="33">33 % por seção</option><option value="25">25 % por seção</option><option value="20">20 % ou menos por seção</option></select></label>
@@ -95,11 +107,12 @@ svg text{font-family:Arial,sans-serif}
   <main>
     <div id="out-anc"></div>
     <div id="out-tras" hidden></div>
+    <div id="out-graf" hidden></div>
     <div id="out-tab"></div>
     <details id="bib"><summary>Bibliografia</summary><div class="body"><ol id="bibl" style="margin:0;padding-left:20px"></ol></div></details>
   </main>
 </div>
-<p class="msg" style="margin-top:20px"><b>Versão 1.1.</b> Ferramenta de apoio ao cálculo. A interpretação e a validação dos resultados são de responsabilidade do engenheiro.</p>
+<p class="msg" style="margin-top:20px"><b>Versão 1.2.</b> Ferramenta de apoio ao cálculo. A interpretação e a validação dos resultados são de responsabilidade do engenheiro.</p>
 </div>
 <script>
   var Docx = (function () {
@@ -197,8 +210,8 @@ svg text{font-family:Arial,sans-serif}
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
   var KEY = 'ancoragem-traspasse-v1';
-  var DEF = { fck: '30', phi: '10', aco: '50', ader: 'boa', sol: 't', sold: 'n', ascalc: '', asef: '', gancho: '0', cob3: 's', prop: '100', cam: '1', carr: 'e', tab: 'anc' };
-  var FIELDS = ['fck', 'phi', 'aco', 'ader', 'sol', 'sold', 'ascalc', 'asef', 'gancho', 'cob3', 'prop', 'cam', 'carr'];
+  var DEF = { fck: '30', phi: '10', aco: '50', ader: 'boa', sol: 't', sold: 'n', ascalc: '', asef: '', gancho: '0', cob3: 's', prop: '100', cam: '1', carr: 'e', tab: 'anc', gA: '20', gB: '25', gC: '3', gLb: '', gAs: '', gAsef: '' };
+  var FIELDS = ['fck', 'phi', 'aco', 'ader', 'sol', 'sold', 'ascalc', 'asef', 'gancho', 'cob3', 'prop', 'cam', 'carr', 'gA', 'gB', 'gC', 'gLb', 'gAs', 'gAsef'];
   var st = {};
   function load() { var s = null; try { s = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { s = null; } Object.keys(DEF).forEach(function (k) { st[k] = s && typeof s[k] === 'string' ? s[k] : DEF[k]; }); }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { /* sem armazenamento */ } }
@@ -368,6 +381,85 @@ svg text{font-family:Arial,sans-serif}
     h += '<details><summary>Memória de cálculo · traspasse</summary><div class="body">' + memTab(mt) + '</div></details>';
     $('out-tras').innerHTML = h;
   }
+
+  /* ---------- Representação gráfica: nó em L entre os elementos A (horizontal) e B (vertical) ---------- */
+  function calcGraf() {
+    var keep = { ascalc: st.ascalc, asef: st.asef };
+    st.ascalc = ''; st.asef = ''; var r = calc(); st.ascalc = keep.ascalc; st.asef = keep.asef;   // lb,nec com As,calc/As,ef = 1
+    var A = num(st.gA), B = num(st.gB), c = num(st.gC), g = { r: r, A: A, B: B, c: c, erros: [] };
+    if (!(A > 0) || !(B > 0)) g.erros.push('Informe as espessuras A e B maiores que zero.');
+    if (!(c >= 0)) g.erros.push('Informe o cobrimento c.');
+    if (c > 0 && (2 * c + r.phi / 10 >= A || c >= B)) g.erros.push('O cobrimento não cabe nas espessuras informadas.');
+    var lbMan = num(st.gLb);
+    g.lbAuto = r.lbNec / 10;                        // cm, com α da aba Ancoragem e As,calc/As,ef = 1
+    g.manual = lbMan > 0;
+    g.lbNec1 = g.manual ? lbMan : g.lbAuto;         // necessário com a barra totalmente solicitada
+    g.lbMin = r.lbMin / 10; g.alfa = r.alfa; g.lb = r.lb / 10;
+    g.lbDisp = B - c;
+    var asC = num(st.gAs), asE = num(st.gAsef);
+    g.asC = asC > 0 ? asC : NaN; g.asE = asE > 0 ? asE : NaN;
+    // lb,nec(As,ef) = máx(α·lb·As,calc/As,ef; lb,mín): com lb,nec manual, a proporção vale sobre o valor informado
+    var base = g.manual ? lbMan : r.alfa * r.lb / 10;
+    g.lbNecEf = isFinite(g.asC) && isFinite(g.asE) ? Math.max(base * g.asC / g.asE, g.manual ? 0 : g.lbMin) : g.lbNec1;
+    g.okDisp = g.lbDisp >= g.lbNecEf - 1e-9;
+    g.minOk = g.manual || g.lbDisp >= g.lbMin - 1e-9;
+    if (isFinite(g.asC) && g.minOk && g.lbDisp > 0) g.asEfNec = g.asC * base / g.lbDisp;   // As,ef para lb,nec = lb,disp
+    if (isFinite(g.asC) && g.asEfNec < g.asC) g.asEfNec = g.asC;
+    return g;
+  }
+  function svgNo(g) {
+    var A = g.A, B = g.B, c = g.c, phiCm = g.r.phi / 10;
+    var Lh = Math.max(3 * B, 60), Hv = Math.max(2.5 * A, 50);        // trechos desenhados (cm)
+    var W = Lh + B, H = A + Hv, sc = Math.min(520 / W, 360 / H), ox = 115, oy = 60;
+    var X = function (x) { return ox + x * sc; }, Y = function (y) { return oy + (H - y) * sc; };   // y para cima a partir da face inferior de A
+    var o = '<svg viewBox="0 0 ' + (W * sc + ox + 90) + ' ' + (H * sc + oy + 70) + '" style="width:100%;max-width:760px" role="img" aria-label="Nó entre os elementos A e B">';
+    o += '<defs><marker id="ar" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#c0392b"/></marker></defs>';
+    var path = 'M' + X(0) + ' ' + Y(0) + 'H' + X(W) + 'V' + Y(H) + 'H' + X(Lh) + 'V' + Y(A) + 'H' + X(0) + 'Z';
+    o += '<path d="' + path + '" fill="#eef1f4" stroke="#000" stroke-width="3"/>';
+    // armadura: a c da face superior de A, dobra a c da face externa de B e desce até c da face inferior
+    var yb = A - c - phiCm / 2, xb = W - c - phiCm / 2, yEnd = c + phiCm / 2;
+    o += '<path d="M' + X(c) + ' ' + Y(yb) + 'H' + X(xb) + 'V' + Y(yEnd) + '" fill="none" stroke="' + (g.okDisp && g.minOk ? '#1f9d55' : '#d35400') + '" stroke-width="' + Math.max(3, phiCm * sc) + '" stroke-linejoin="round" stroke-linecap="round"/>';
+    var dim = function (x1, y1, x2, y2, txt, tx, ty, anchor) {
+      return '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="#c0392b" stroke-width="1.4" marker-start="url(#ar)" marker-end="url(#ar)"/>' +
+        '<text x="' + tx + '" y="' + ty + '" fill="#c0392b" font-size="15" font-weight="700" text-anchor="' + (anchor || 'middle') + '">' + txt + '</text>';
+    };
+    // A (à esquerda)
+    o += '<line x1="' + (X(0) - 30) + '" y1="' + Y(A) + '" x2="' + X(0) + '" y2="' + Y(A) + '" stroke="#c0392b" stroke-dasharray="3 3"/>';
+    o += dim(X(0) - 22, Y(A), X(0) - 22, Y(0), 'A = ' + f(A, 1), X(0) - 30, (Y(A) + Y(0)) / 2 + 5, 'end');
+    // B (em cima)
+    o += dim(X(Lh), Y(H) - 22, X(W), Y(H) - 22, 'B = ' + f(B, 1), (X(Lh) + X(W)) / 2, Y(H) - 30);
+    // lb,disp ao longo da face superior de A, da face interna de B até a dobra
+    o += dim(X(Lh), Y(A) - 16, X(xb), Y(A) - 16, 'lb,disp = ' + f(g.lbDisp, 1), (X(Lh) + X(xb)) / 2, Y(A) - 24);
+    // c (à direita, na altura da barra)
+    o += '<line x1="' + X(xb) + '" y1="' + (Y(yb) + 26) + '" x2="' + X(W) + '" y2="' + (Y(yb) + 26) + '" stroke="#c0392b" stroke-width="1.4"/>' +
+      '<text x="' + (X(W) + 8) + '" y="' + (Y(yb) + 31) + '" fill="#c0392b" font-size="15" font-weight="700">c = ' + f(c, 1) + '</text>';
+    o += '<text x="' + (X(W) + 8) + '" y="' + (Y(H) + 18) + '" fill="#000" font-size="13">elemento B</text>';
+    o += '<text x="' + (X(0) + 8) + '" y="' + (Y(0) + 22) + '" fill="#000" font-size="13">elemento A</text>';
+    o += '<text x="' + ((X(c) + X(Lh)) / 2) + '" y="' + (Y(yb) + 20) + '" fill="#1f6f3d" font-size="13" text-anchor="middle">armadura Φ' + ph(g.r.phi) + '</text>';
+    return o + '</svg>';
+  }
+  function renderGraf() {
+    var g = calcGraf(), h = '';
+    g.erros.forEach(function (e) { h += '<div class="ban bad">' + esc(e) + '</div>'; });
+    if (g.erros.length) { $('out-graf').innerHTML = h; return; }
+    h += '<div class="card"><h2>Nó entre os elementos A e B</h2>' + svgNo(g) + '<p class="hint">Armadura em verde: ancoragem suficiente; em laranja: insuficiente. O desenho acompanha A, B, c e Φ.</p></div>';
+    var ban;
+    if (!g.minOk) ban = '<div class="ban bad">lb,disp = ' + f(g.lbDisp, 1) + ' cm é menor que lb,mín = ' + f(g.lbMin, 1) + ' cm: aumentar a armadura não resolve. Aumente a espessura B, use barras de diâmetro menor ou outro detalhe de ancoragem (gancho com cobrimento ≥ 3Φ, barras transversais soldadas).</div>';
+    else if (g.okDisp) ban = '<div class="ban">Ancoragem suficiente: lb,disp = ' + f(g.lbDisp, 1) + ' cm ≥ lb,nec = ' + f(g.lbNecEf, 1) + ' cm.</div>';
+    else ban = '<div class="ban bad">Ancoragem insuficiente: lb,disp = ' + f(g.lbDisp, 1) + ' cm &lt; lb,nec = ' + f(g.lbNecEf, 1) + ' cm. ' + (isFinite(g.asEfNec) ? 'Aumente a armadura efetiva para As,ef ≥ ' + f(g.asEfNec, 2) + ' cm², o que reduz lb,nec a lb,disp.' : 'Informe As,calc para obter a armadura efetiva que reduz lb,nec a lb,disp.') + '</div>';
+    h += ban;
+    h += '<div class="card"><h2>Verificação</h2><div class="res">' +
+      row('lb,nec com a barra totalmente solicitada' + (g.manual ? ' (informado)' : ' (aba Ancoragem: α = ' + f(g.alfa, 1) + ')'), f(g.lbNec1, 1) + ' cm') +
+      (g.manual ? '' : row('lb,mín = máx(0,3·lb; 10Φ; 100 mm)', f(g.lbMin, 1) + ' cm')) +
+      row('lb disponível = B − c', f(g.lbDisp, 1) + ' cm', 'main' + (g.okDisp && g.minOk ? '' : ' bad')) +
+      (isFinite(g.asC) ? row('As,calc', f(g.asC, 2) + ' cm²') : '') +
+      (isFinite(g.asC) && isFinite(g.asE) ? row('lb,nec com As,calc/As,ef = ' + f(g.asC / g.asE, 3), f(g.lbNecEf, 1) + ' cm') : '') +
+      (isFinite(g.asEfNec) ? row('As,ef necessária para lb,nec = lb,disp: As,calc·' + (g.manual ? 'lb,nec' : 'α·lb') + '/lb,disp', f(g.asEfNec, 2) + ' cm²', g.okDisp ? '' : 'main') : '') +
+      '</div><p class="hint">lb,nec = α·lb·As,calc/As,ef ≥ lb,mín (NBR 6118:2026, 9.4.2.5): com mais armadura efetiva, cada barra trabalha com tensão menor e precisa de menos comprimento. A redução vale até lb,mín; abaixo disso, só muda o detalhe ou a espessura B.</p></div>';
+    h += '<div class="card"><h2>Referências · nós de pórtico</h2><p class="hint" style="margin:0">Espaço reservado para as tabelas e os detalhes de nós de pórtico de Leonhardt e Mönnig (Construções de concreto, v. 3). As imagens entram aqui assim que forem enviadas.</p></div>';
+    $('out-graf').innerHTML = h;
+  }
+
   function renderTabela() {
     var saved = st.phi, rows = [];
     [5, 6.3, 8, 10, 12.5, 16, 20, 22, 25, 32, 40].forEach(function (p) {
@@ -381,7 +473,7 @@ svg text{font-family:Arial,sans-serif}
     FIELDS.forEach(function (k) { st[k] = $(k).value; });
     var r = calc();
     $('cob3').disabled = st.gancho === '0' || st.sol === 'c';
-    renderAnc(r); renderTras(r); renderTabela();
+    renderAnc(r); renderTras(r); renderTabela(); renderGraf();
     save();
   }
   function setTab(t) {
@@ -389,6 +481,8 @@ svg text{font-family:Arial,sans-serif}
     Array.prototype.forEach.call(document.querySelectorAll('.tabs button'), function (b) { b.setAttribute('aria-selected', b.dataset.tab === t ? 'true' : 'false'); });
     $('out-anc').hidden = t !== 'anc'; $('c-anc').hidden = t !== 'anc';
     $('out-tras').hidden = t !== 'tras'; $('c-tras').hidden = t !== 'tras';
+    $('out-graf').hidden = t !== 'graf'; $('c-graf').hidden = t !== 'graf';
+    $('c-anc').hidden = t !== 'anc' && t !== 'graf'; $('out-tab').hidden = t === 'graf';
     save();
   }
   function fill() { FIELDS.forEach(function (k) { $(k).value = st[k]; }); }
@@ -443,7 +537,7 @@ svg text{font-family:Arial,sans-serif}
     Array.prototype.forEach.call(document.querySelectorAll('.tabs button'), function (b) { b.addEventListener('click', function () { setTab(b.dataset.tab); }); });
     $('reset').addEventListener('click', function () { Object.keys(DEF).forEach(function (k) { if (k !== 'tab') st[k] = DEF[k]; }); fill(); refresh(); });
     $('memo').addEventListener('click', gerar);
-    setTab(st.tab === 'tras' ? 'tras' : 'anc');
+    setTab(['tras', 'graf'].indexOf(st.tab) >= 0 ? st.tab : 'anc');
     refresh();
   }
   init();
