@@ -1,0 +1,419 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ancoragem e Traspasse</title>
+<style>
+:root{--bg:#f3f6f8;--panel:#fff;--ink:#14263a;--muted:#5b6b7a;--line:#dbe3ea;--soft:#eef3f7;--accent:#1f3a5f;--ok:#1f7a4d;--okbg:#e5f4ec;--bad:#b3261e;--badbg:#fbe9e7;--warn:#8a5a00;--warnbg:#fff4dc;color-scheme:light}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;padding:20px 16px 40px}
+.app{max-width:1240px;margin:0 auto}
+.eyebrow{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:700}
+h1{font-size:30px;margin:4px 0 6px}
+.lead{color:var(--muted);max-width:780px;margin:0 0 14px}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.btn{border:1px solid var(--line);background:#fff;border-radius:6px;padding:8px 14px;font:inherit;font-weight:600;cursor:pointer;color:var(--ink)}
+.btn.pri{background:var(--accent);color:#fff;border-color:var(--accent)}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:16px}
+.tabs button{border:0;background:none;padding:10px 16px;font:inherit;font-weight:700;color:var(--muted);cursor:pointer;border-bottom:3px solid transparent}
+.tabs button[aria-selected="true"]{color:var(--accent);border-bottom-color:var(--accent)}
+.grid{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin-bottom:16px}
+.card h2{font-size:16px;margin:0 0 12px}
+.f2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600}
+label.full{grid-column:1/-1}
+select,input{width:100%;min-width:0;font:inherit;font-weight:400;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink)}
+.hint{font-size:13px;color:var(--muted);margin:10px 0 0}
+.res{display:flex;flex-direction:column;gap:6px}
+.row{display:flex;justify-content:space-between;gap:12px;background:var(--soft);border-radius:6px;padding:8px 12px;font-size:14px}
+.row b{white-space:nowrap}
+.row.main{background:var(--okbg);font-size:16px}
+.row.main.bad{background:var(--badbg)}
+.row.sub{background:none;border-bottom:1px solid var(--line);border-radius:0}
+.ban{border-left:4px solid var(--ok);background:var(--okbg);padding:10px 14px;border-radius:6px;margin-bottom:10px;font-size:14px}
+.ban.warn{border-color:var(--warn);background:var(--warnbg)}.ban.bad{border-color:var(--bad);background:var(--badbg)}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right}
+th{background:var(--soft);font-weight:700}
+th:first-child,td:first-child{text-align:left}
+tr.sel td{background:#e8eef6;font-weight:700}
+details{background:var(--panel);border:1px solid var(--line);border-radius:10px;margin-bottom:12px}
+summary{cursor:pointer;padding:12px 18px;font-weight:700}
+details .body{padding:0 18px 14px}
+.mem td{text-align:left}.mem td:nth-child(2){text-align:right;white-space:nowrap}
+.mem tr.h td{background:var(--soft);font-weight:700}
+.msg{font-size:13px;color:var(--muted)}
+.scale{overflow-x:auto}
+svg text{font-family:Arial,sans-serif}
+</style></head><body><div class="app">
+<div class="eyebrow">Concreto armado · NBR 6118:2026</div>
+<h1>Ancoragem e Traspasse</h1>
+<p class="lead">Comprimento de ancoragem das barras (reta ou com gancho, tração ou compressão) e comprimento de traspasse das emendas, conforme a NBR 6118:2026, itens 9.3 a 9.5.</p>
+<div class="tools">
+  <button type="button" class="btn pri" id="memo">Gerar memorial de cálculo (Word)</button>
+  <button type="button" class="btn" id="reset">Restaurar exemplo</button>
+  <span class="msg" id="msg" role="status" aria-live="polite"></span>
+</div>
+<nav class="tabs" role="tablist">
+  <button type="button" role="tab" data-tab="anc" aria-selected="true">Ancoragem</button>
+  <button type="button" role="tab" data-tab="tras" aria-selected="false">Traspasse (emendas)</button>
+</nav>
+<div class="grid">
+  <aside>
+    <div class="card"><h2>Barra e concreto</h2>
+      <div class="f2">
+        <label>fck do concreto (MPa)<select id="fck"><option value="20">20 MPa</option><option value="25">25 MPa</option><option value="30">30 MPa</option><option value="35">35 MPa</option><option value="40">40 MPa</option><option value="45">45 MPa</option><option value="50">50 MPa</option><option value="55">55 MPa</option><option value="60">60 MPa</option><option value="70">70 MPa</option><option value="80">80 MPa</option><option value="90">90 MPa</option></select></label>
+        <label>Diâmetro da barra Φ (mm)<select id="phi"><option value="5">5</option><option value="6.3">6,3</option><option value="8">8</option><option value="10">10</option><option value="12.5">12,5</option><option value="16">16</option><option value="20">20</option><option value="22">22</option><option value="25">25</option><option value="32">32</option><option value="40">40</option></select></label>
+        <label>Tipo de aço<select id="aco"><option value="25">CA-25 (liso)</option><option value="50">CA-50 (nervurado)</option><option value="60">CA-60 (entalhado)</option></select></label>
+        <label>Situação de aderência<select id="ader"><option value="boa">Boa aderência</option><option value="ma">Má aderência</option></select></label>
+        <label>Solicitação da barra<select id="sol"><option value="t">Tração</option><option value="c">Compressão</option></select></label>
+        <label>Barras transversais soldadas<select id="sold"><option value="n">Não</option><option value="s">Sim (9.4.2.2)</option></select></label>
+        <label>As,calc (cm²) <input id="ascalc" inputmode="decimal" placeholder="opcional"></label>
+        <label>As,ef (cm²) <input id="asef" inputmode="decimal" placeholder="opcional"></label>
+      </div>
+      <p class="hint">Sem As,calc e As,ef, usa-se As,calc/As,ef = 1 (barra totalmente solicitada). Boa aderência: barras com inclinação ≥ 45° ou, em peças com h &lt; 60 cm, até 30 cm da face inferior; em h ≥ 60 cm, a mais de 30 cm abaixo da face superior (9.3.1).</p>
+    </div>
+    <div class="card" id="c-anc"><h2>Ancoragem</h2>
+      <div class="f2">
+        <label>Extremidade<select id="gancho"><option value="0">Reta, sem gancho</option><option value="90">Gancho a 90°</option><option value="135">Gancho a 135°</option><option value="180">Gancho semicircular (180°)</option></select></label>
+        <label>Cobrimento normal ao plano do gancho ≥ 3Φ?<select id="cob3"><option value="s">Sim</option><option value="n">Não</option></select></label>
+      </div>
+    </div>
+    <div class="card" id="c-tras" hidden><h2>Emenda por traspasse</h2>
+      <div class="f2">
+        <label class="full">Barras emendadas na mesma seção<select id="prop"><option value="100">Todas no mesmo lugar (100 %)</option><option value="50">Alternadas: 50 % por seção</option><option value="33">33 % por seção</option><option value="25">25 % por seção</option><option value="20">20 % ou menos por seção</option></select></label>
+        <label>Camadas de armadura<select id="cam"><option value="1">Uma camada</option><option value="2">Mais de uma camada</option></select></label>
+        <label>Carregamento<select id="carr"><option value="e">Estático</option><option value="d">Cíclico / dinâmico</option></select></label>
+      </div>
+      <p class="hint">Consideram-se na mesma seção as emendas que se superpõem ou cujas extremidades mais próximas estão a menos de 20 % do comprimento do traspasse (9.5.2.1).</p>
+    </div>
+  </aside>
+  <main>
+    <div id="out-anc"></div>
+    <div id="out-tras" hidden></div>
+    <div id="out-tab"></div>
+    <details id="bib"><summary>Bibliografia</summary><div class="body"><ol id="bibl" style="margin:0;padding-left:20px"></ol></div></details>
+  </main>
+</div>
+<p class="msg" style="margin-top:20px"><b>Versão 1.0.</b> Ferramenta de apoio ao cálculo. A interpretação e a validação dos resultados são de responsabilidade do engenheiro.</p>
+</div>
+<script>
+  var Docx = (function () {
+    var enc = new TextEncoder();
+    var CRC = (function () { var t = [], n, k, c; for (n = 0; n < 256; n++) { c = n; for (k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+    function crc32(b) { var c = 0xFFFFFFFF; for (var i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+    function zip(files) { // armazenamento sem compressão
+      var parts = [], cen = [], off = 0;
+      function u16(v) { return [v & 255, (v >>> 8) & 255]; }
+      function u32(v) { return [v & 255, (v >>> 8) & 255, (v >>> 16) & 255, (v >>> 24) & 255]; }
+      files.forEach(function (fl) {
+        var nm = enc.encode(fl.name), data = typeof fl.data === 'string' ? enc.encode(fl.data) : fl.data, crc = crc32(data);
+        var hdr = [0x50, 0x4b, 3, 4].concat(u16(20), u16(0x0800), u16(0), u16(0), u16(0x21), u32(crc), u32(data.length), u32(data.length), u16(nm.length), u16(0));
+        parts.push(new Uint8Array(hdr), nm, data);
+        cen.push({ nm: nm, crc: crc, len: data.length, off: off });
+        off += hdr.length + nm.length + data.length;
+      });
+      var cs = off, cparts = [];
+      cen.forEach(function (e) {
+        var h = [0x50, 0x4b, 1, 2].concat(u16(20), u16(20), u16(0x0800), u16(0), u16(0), u16(0x21), u32(e.crc), u32(e.len), u32(e.len), u16(e.nm.length), u16(0), u16(0), u16(0), u16(0), u32(0), u32(e.off));
+        cparts.push(new Uint8Array(h), e.nm); off += h.length + e.nm.length;
+      });
+      var end = new Uint8Array([0x50, 0x4b, 5, 6].concat(u16(0), u16(0), u16(files.length), u16(files.length), u32(off - cs), u32(cs), u16(0)));
+      return new Blob(parts.concat(cparts, [end]), { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+    }
+    function x(s) { return String(s).replace(/[&<>]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]; }); }
+    function run(t, o) {
+      o = o || {};
+      return '<w:r><w:rPr>' + (o.b ? '<w:b/>' : '') + (o.i ? '<w:i/>' : '') + (o.sz ? '<w:sz w:val="' + o.sz + '"/>' : '') + (o.color ? '<w:color w:val="' + o.color + '"/>' : '') +
+        '</w:rPr><w:t xml:space="preserve">' + x(t) + '</w:t></w:r>';
+    }
+    function p(t, o) {
+      o = o || {};
+      return '<w:p><w:pPr>' + (o.style ? '<w:pStyle w:val="' + o.style + '"/>' : '') + (o.keep ? '<w:keepNext/>' : '') +
+        (o.jc ? '<w:jc w:val="' + o.jc + '"/>' : '') + '</w:pPr>' + (t === '' ? '' : run(t, o)) + '</w:p>';
+    }
+    function cell(t, w, o) {
+      o = o || {};
+      return '<w:tc><w:tcPr><w:tcW w:w="' + w + '" w:type="dxa"/>' + (o.span ? '<w:gridSpan w:val="' + o.span + '"/>' : '') +
+        (o.fill ? '<w:shd w:val="clear" w:color="auto" w:fill="' + o.fill + '"/>' : '') + '</w:tcPr>' +
+        '<w:p><w:pPr><w:spacing w:before="20" w:after="20"/>' + (o.jc ? '<w:jc w:val="' + o.jc + '"/>' : '') + '</w:pPr>' + run(t, { b: o.b, sz: 20 }) + '</w:p></w:tc>';
+    }
+    // rows: [titulo] = subtítulo; [rótulo, valor, unidade]
+    function tabelaMem(rows) {
+      var W = [5300, 2300, 2038], out = '<w:tbl><w:tblPr><w:tblStyle w:val="TableGrid"/><w:tblW w:w="9638" w:type="dxa"/><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid>' +
+        W.map(function (w) { return '<w:gridCol w:w="' + w + '"/>'; }).join('') + '</w:tblGrid>';
+      rows.forEach(function (r) {
+        if (r.length === 1) out += '<w:tr><w:trPr><w:cantSplit/></w:trPr>' + cell(r[0], 9638, { span: 3, fill: 'E7ECF3', b: true }) + '</w:tr>';
+        else out += '<w:tr><w:trPr><w:cantSplit/></w:trPr>' + cell(r[0], W[0]) + cell(r[1], W[1], { jc: 'right' }) + cell(r[2] || '', W[2]) + '</w:tr>';
+      });
+      return out + '</w:tbl>' + p('');
+    }
+    function tabelaGrade(head, rows, W) {
+      var tot = W.reduce(function (a, b) { return a + b; }, 0);
+      var out = '<w:tbl><w:tblPr><w:tblStyle w:val="TableGrid"/><w:tblW w:w="' + tot + '" w:type="dxa"/><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid>' +
+        W.map(function (w) { return '<w:gridCol w:w="' + w + '"/>'; }).join('') + '</w:tblGrid>';
+      if (head) out += '<w:tr><w:trPr><w:tblHeader/></w:trPr>' + head.map(function (h, i) { return cell(h, W[i], { fill: 'E7ECF3', b: true }); }).join('') + '</w:tr>';
+      rows.forEach(function (r) { out += '<w:tr><w:trPr><w:cantSplit/></w:trPr>' + r.map(function (v, i) { return cell(v, W[i], { jc: i ? 'right' : '' }); }).join('') + '</w:tr>'; });
+      return out + '</w:tbl>' + p('');
+    }
+    var NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"';
+    function build(body, rodape, imgs) {
+      imgs = imgs || [];
+      var doc = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ' + NS + '><w:body>' + body +
+        '<w:sectPr><w:footerReference w:type="default" r:id="rId2"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr></w:body></w:document>';
+      var styles = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles ' + NS + '>' +
+        '<w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Calibri"/><w:sz w:val="22"/><w:lang w:val="pt-BR"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="100" w:line="264" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>' +
+        '<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style>' +
+        '<w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:after="60"/></w:pPr><w:rPr><w:b/><w:sz w:val="40"/><w:color w:val="000000"/></w:rPr></w:style>' +
+        '<w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:pPr><w:keepNext/><w:pBdr><w:bottom w:val="single" w:sz="6" w:space="2" w:color="000000"/></w:pBdr><w:spacing w:before="320" w:after="120"/><w:outlineLvl w:val="0"/></w:pPr><w:rPr><w:b/><w:sz w:val="28"/><w:color w:val="000000"/></w:rPr></w:style>' +
+        '<w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:pPr><w:keepNext/><w:spacing w:before="200" w:after="80"/><w:outlineLvl w:val="1"/></w:pPr><w:rPr><w:b/><w:sz w:val="24"/><w:color w:val="000000"/></w:rPr></w:style>' +
+        '<w:style w:type="table" w:default="1" w:styleId="TableNormal"><w:name w:val="Normal Table"/><w:tblPr><w:tblCellMar><w:left w:w="100" w:type="dxa"/><w:right w:w="100" w:type="dxa"/></w:tblCellMar></w:tblPr></w:style>' +
+        '<w:style w:type="table" w:styleId="TableGrid"><w:name w:val="Table Grid"/><w:basedOn w:val="TableNormal"/><w:tblPr><w:tblBorders>' +
+        ['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map(function (b) { return '<w:' + b + ' w:val="single" w:sz="4" w:space="0" w:color="B8C0CC"/>'; }).join('') + '</w:tblBorders></w:tblPr></w:style></w:styles>';
+      var foot = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:ftr ' + NS + '><w:p><w:pPr><w:pBdr><w:top w:val="single" w:sz="4" w:space="4" w:color="B8C0CC"/></w:pBdr><w:tabs><w:tab w:val="right" w:pos="9638"/></w:tabs></w:pPr>' +
+        run(rodape, { sz: 16, color: '000000' }) + '<w:r><w:rPr><w:sz w:val="16"/><w:color w:val="000000"/></w:rPr><w:tab/><w:t xml:space="preserve">Página </w:t></w:r>' +
+        '<w:r><w:rPr><w:sz w:val="16"/><w:color w:val="000000"/></w:rPr><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:rPr><w:sz w:val="16"/><w:color w:val="000000"/></w:rPr><w:instrText xml:space="preserve"> PAGE </w:instrText></w:r><w:r><w:rPr><w:sz w:val="16"/><w:color w:val="000000"/></w:rPr><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:rPr><w:sz w:val="16"/><w:color w:val="000000"/></w:rPr><w:t>1</w:t></w:r><w:r><w:rPr><w:sz w:val="16"/><w:color w:val="000000"/></w:rPr><w:fldChar w:fldCharType="end"/></w:r></w:p></w:ftr>';
+      var H = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+      var R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+      return zip([
+        { name: '[Content_Types].xml', data: H + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/>' +
+          '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/></Types>' },
+        { name: '_rels/.rels', data: H + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="' + R + '/officeDocument" Target="word/document.xml"/></Relationships>' },
+        { name: 'word/_rels/document.xml.rels', data: H + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="' + R + '/styles" Target="styles.xml"/><Relationship Id="rId2" Type="' + R + '/footer" Target="footer1.xml"/>' + imgs.map(function (m, i) { return '<Relationship Id="rIdImg' + (i + 1) + '" Type="' + R + '/image" Target="media/' + m.name + '"/>'; }).join('') + '</Relationships>' },
+        { name: 'word/document.xml', data: doc }, { name: 'word/styles.xml', data: styles }, { name: 'word/footer1.xml', data: foot }
+      ].concat(imgs.map(function (m) { return { name: 'word/media/' + m.name, data: m.bytes }; })));
+    }
+    function img(m, leg) {
+      return '<w:p><w:pPr><w:keepNext/><w:jc w:val="center"/><w:spacing w:before="60" w:after="20"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="' + m.cx + '" cy="' + m.cy + '"/><wp:docPr id="' + m.n + '" name="Figura ' + m.n + '"/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="' + m.n + '" name="' + m.name + '"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rIdImg' + m.n + '"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="' + m.cx + '" cy="' + m.cy + '"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>' + p(leg, { jc: 'center', sz: 20 });
+    }
+    return { img: img, p: p, h1: function (t) { return p(t, { style: 'Heading1' }); }, h2: function (t) { return p(t, { style: 'Heading2' }); }, tabelaMem: tabelaMem, tabelaGrade: tabelaGrade, build: build };
+  })();
+
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var KEY = 'ancoragem-traspasse-v1';
+  var DEF = { fck: '30', phi: '10', aco: '50', ader: 'boa', sol: 't', sold: 'n', ascalc: '', asef: '', gancho: '0', cob3: 's', prop: '100', cam: '1', carr: 'e', tab: 'anc' };
+  var FIELDS = ['fck', 'phi', 'aco', 'ader', 'sol', 'sold', 'ascalc', 'asef', 'gancho', 'cob3', 'prop', 'cam', 'carr'];
+  var st = {};
+  function load() { var s = null; try { s = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { s = null; } Object.keys(DEF).forEach(function (k) { st[k] = s && typeof s[k] === 'string' ? s[k] : DEF[k]; }); }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { /* sem armazenamento */ } }
+  function num(v) { var n = parseFloat(String(v).replace(',', '.')); return isFinite(n) ? n : NaN; }
+  function f(v, n) { return isFinite(v) ? v.toLocaleString('pt-BR', { minimumFractionDigits: n, maximumFractionDigits: n }) : '–'; }
+  function ph(p) { return String(p).replace('.', ','); }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  var BIBLIO = [
+    'ABNT – Associação Brasileira de Normas Técnicas. NBR 6118:2026 – Projeto de estruturas de concreto (edição 2023 consolidada com a Emenda 1). Rio de Janeiro: ABNT. Itens 8.2.5 (resistência à tração do concreto), 8.3 (aço), 9.3 (aderência: 9.3.1 zonas de boa e má aderência, 9.3.2.1 resistência de aderência fbd), 9.4.2 (ancoragem de barras: 9.4.2.3 ganchos e Tabela 9.1, 9.4.2.4 comprimento básico, 9.4.2.5 comprimento necessário) e 9.5.2 (emendas por traspasse: Tabelas 9.3 e 9.4, comprimentos l0t e l0c, armadura transversal).',
+    'FUSCO, P. B. Técnica de armar as estruturas de concreto. São Paulo: Pini, 1995. Aderência, ancoragem retilínea e com ganchos, emendas por traspasse.',
+    'CARVALHO, R. C.; FIGUEIREDO FILHO, J. R. Cálculo e detalhamento de estruturas usuais de concreto armado: segundo a NBR 6118:2014. 4. ed. São Carlos: EdUFSCar, 2014. Ancoragem e emendas das armaduras.',
+    'LEONHARDT, F.; MÖNNIG, E. Construções de concreto, v. 3: princípios básicos sobre a armação de estruturas de concreto armado. Rio de Janeiro: Interciência, 1978. Aderência, ancoragens e emendas.'
+  ];
+
+  /* ---------- cálculo (unidades: MPa, mm) ---------- */
+  function calc() {
+    var fck = num(st.fck), phi = num(st.phi), aco = st.aco, fyk = aco === '25' ? 250 : aco === '60' ? 600 : 500;
+    var r = { fck: fck, phi: phi, fyk: fyk, aco: aco, avisos: [], erros: [] };
+    r.fctm = fck <= 50 ? 0.3 * Math.pow(fck, 2 / 3) : 2.12 * Math.log(1 + 0.11 * fck);
+    r.fctkInf = 0.7 * r.fctm; r.fctd = r.fctkInf / 1.4;
+    r.eta1 = aco === '25' ? 1.0 : aco === '60' ? 1.4 : 2.25;
+    r.eta2 = st.ader === 'ma' ? 0.7 : 1.0;
+    r.eta3 = phi < 32 ? 1.0 : (132 - phi) / 100;
+    r.fbd = r.eta1 * r.eta2 * r.eta3 * r.fctd;
+    r.fyd = fyk / 1.15;
+    r.lbCalc = phi / 4 * r.fyd / r.fbd;                     // mm
+    r.lb = Math.max(r.lbCalc, 25 * phi);
+    var asc = num(st.ascalc), ase = num(st.asef);
+    r.razao = asc > 0 && ase > 0 ? asc / ase : 1;
+    if (asc > 0 && ase > 0 && asc > ase) r.erros.push('As,calc maior que As,ef: a armadura existente não basta.');
+    r.sold = st.sold === 's';
+    r.comp = st.sol === 'c';
+    // ancoragem (9.4.2.5)
+    var g = r.comp ? 0 : num(st.gancho), cob3 = st.cob3 === 's';
+    r.gancho = g; r.cob3 = cob3;
+    if (r.comp && num(st.gancho) > 0) r.avisos.push('Barras comprimidas são ancoradas em trecho reto, sem gancho (9.4.2.1): o gancho foi desconsiderado.');
+    if (!r.comp && aco === '25' && g === 0) r.avisos.push('Barras lisas (CA-25) tracionadas devem ter gancho semicircular na extremidade (9.4.2.1 e 9.4.2.3).');
+    if (!r.comp && aco === '25' && g > 0 && g !== 180) r.avisos.push('Para barras lisas (CA-25), o gancho deve ser semicircular (180°) (9.4.2.3).');
+    var comG = !r.comp && g > 0 && cob3;
+    r.alfa = comG ? (r.sold ? 0.5 : 0.7) : (r.sold ? 0.7 : 1.0);
+    r.alfaTxt = comG ? (r.sold ? 'gancho com cobrimento normal ≥ 3Φ e barras transversais soldadas' : 'gancho com cobrimento normal ao plano do gancho ≥ 3Φ') : (r.sold ? 'barras transversais soldadas' : (!r.comp && g > 0 ? 'gancho sem cobrimento normal ≥ 3Φ: não reduz' : 'ancoragem reta'));
+    r.lbMin = Math.max(0.3 * r.lb, 10 * phi, 100);
+    r.lbNecCalc = r.alfa * r.lb * r.razao;
+    r.lbNec = Math.max(r.lbNecCalc, r.lbMin);
+    // ganchos: ponta reta e pino (9.4.2.3, Tabela 9.1)
+    r.ponta = g === 180 ? Math.max(2 * phi, 0) : g === 135 ? 4 * phi : g === 90 ? 8 * phi : 0;
+    var kPino = aco === '25' ? (phi < 20 ? 4 : 5) : aco === '50' ? (phi < 20 ? 5 : 8) : (phi < 20 ? 6 : NaN);
+    r.kPino = kPino; r.pino = kPino * phi;
+    if (g > 0 && !r.comp && aco === '60' && phi >= 20) r.avisos.push('A Tabela 9.1 não traz diâmetro de pino para CA-60 com Φ ≥ 20 mm.');
+    if (phi >= 32) r.avisos.push('Barras com Φ ≥ 32 mm: η3 = (132 − Φ)/100 e há exigências adicionais de ancoragem (9.4.2.6); emendas por traspasse não são permitidas (9.5.2).');
+    // traspasse (9.5.2.2 e 9.5.2.3)
+    var p = num(st.prop);
+    r.prop = p;
+    r.a0t = p <= 20 ? 1.2 : p <= 25 ? 1.4 : p <= 33 ? 1.6 : p <= 50 ? 1.8 : 2.0;
+    r.lbNecT = Math.max(r.lb * r.razao, r.lbMin);           // traspasse com barras retas (α = 1)
+    r.lbNecT0 = r.lb * r.razao;
+    if (!r.comp) {
+      r.l0Min = Math.max(0.3 * r.a0t * r.lb, 15 * phi, 200);
+      r.l0Calc = r.a0t * r.lb * r.razao;
+      r.l0 = Math.max(r.l0Calc, r.l0Min);
+    } else {
+      r.l0Min = Math.max(0.6 * r.lb, 15 * phi, 200);
+      r.l0Calc = r.lb * r.razao;
+      r.l0 = Math.max(r.l0Calc, r.l0Min);
+    }
+    r.defasagem = 1.2 * r.l0;                               // centro a centro para ficarem em seções diferentes
+    // proporção máxima de barras emendadas na mesma seção (Tabela 9.3)
+    var alta = aco !== '25';
+    r.propMax = r.comp ? 100 : alta ? (st.carr === 'd' ? 50 : (st.cam === '2' ? 50 : 100)) : (phi < 16 ? 50 : 25);
+    r.propOk = p <= r.propMax + 1e-9;
+    r.trasPermitido = phi <= 32;
+    // armadura transversal nas emendas (9.5.2.4)
+    r.transv = !r.comp ? (phi < 16 && p < 25 ? 'A armadura transversal da peça basta (Φ < 16 mm e menos de 25 % das barras emendadas na mesma seção).' :
+      'Armadura transversal ao longo do traspasse capaz de resistir a 25 % da força longitudinal de uma das barras emendadas; deve ser constituída por barras fechadas se a distância entre as duas barras mais próximas de duas emendas na mesma seção for menor que 10Φ (9.5.2.4.1).') :
+      'Barras comprimidas: armadura transversal como na tração, com pelo menos uma barra transversal posicionada 4Φ além das extremidades da emenda (9.5.2.4.2).';
+    return r;
+  }
+
+  /* ---------- telas ---------- */
+  function row(k, v, cls) { return '<div class="row' + (cls ? ' ' + cls : '') + '"><span>' + k + '</span><b>' + v + '</b></div>'; }
+  var cm = function (mm, d) { return f(mm / 10, d == null ? 1 : d) + ' cm'; };
+  function memTab(rows) {
+    return '<div class="scale"><table class="mem"><tbody>' + rows.map(function (q) {
+      return q.length === 1 ? '<tr class="h"><td colspan="3">' + q[0] + '</td></tr>' : '<tr><td>' + q[0] + '</td><td>' + q[1] + '</td><td>' + (q[2] || '') + '</td></tr>';
+    }).join('') + '</tbody></table></div>';
+  }
+  function memBase(r) {
+    return [['Resistência de aderência (9.3.2.1)'],
+      ['fctm = ' + (r.fck <= 50 ? '0,3·fck^(2/3)' : '2,12·ln(1 + 0,11·fck)'), f(r.fctm, 3), 'MPa'], ['fctk,inf = 0,7·fctm', f(r.fctkInf, 3), 'MPa'], ['fctd = fctk,inf/γc (γc = 1,4)', f(r.fctd, 3), 'MPa'],
+      ['η1 (conformação: ' + (r.aco === '25' ? 'lisa' : r.aco === '60' ? 'entalhada' : 'nervurada') + ')', f(r.eta1, 2), ''], ['η2 (' + (r.eta2 === 1 ? 'boa' : 'má') + ' aderência)', f(r.eta2, 2), ''],
+      ['η3 (' + (r.phi < 32 ? 'Φ < 32 mm' : '(132 − Φ)/100') + ')', f(r.eta3, 2), ''], ['fbd = η1·η2·η3·fctd', f(r.fbd, 3), 'MPa'],
+      ['Comprimento básico (9.4.2.4)'], ['fyd = fyk/1,15', f(r.fyd, 1), 'MPa'], ['lb = (Φ/4)·(fyd/fbd)', cm(r.lbCalc, 2), ''], ['25Φ', cm(25 * r.phi, 2), ''], ['lb adotado (≥ 25Φ)', cm(r.lb, 2), ''],
+      ['As,calc/As,ef', f(r.razao, 3), '']];
+  }
+  function renderAnc(r) {
+    var h = '';
+    r.erros.forEach(function (e) { h += '<div class="ban bad">' + esc(e) + '</div>'; });
+    r.avisos.forEach(function (e) { h += '<div class="ban warn">' + esc(e) + '</div>'; });
+    h += '<div class="card"><h2>Resultados · ancoragem</h2><div class="res">' +
+      row('Configuração', (r.comp ? 'Barra comprimida · reta' : (r.gancho ? 'Barra tracionada · gancho ' + r.gancho + '°' : 'Barra tracionada · reta'))) +
+      row('Barra', 'Φ' + ph(r.phi) + ' mm · CA-' + r.aco + ' · ' + (r.eta2 === 1 ? 'boa' : 'má') + ' aderência · C' + r.fck) +
+      row('Resistência de aderência fbd', f(r.fbd, 2) + ' MPa') +
+      row('Comprimento básico lb', cm(r.lb, 2)) +
+      row('Coeficiente α (' + esc(r.alfaTxt) + ')', f(r.alfa, 1)) +
+      row('Comprimento mínimo lb,mín = máx(0,3·lb; 10Φ; 100 mm)', cm(r.lbMin, 2)) +
+      row('Comprimento de ancoragem necessário lb,nec', cm(r.lbNec, 1), 'main') +
+      (r.gancho && !r.comp ? row('Ponta reta do gancho (' + (r.gancho === 180 ? '≥ 2Φ' : r.gancho === 135 ? '≥ 4Φ' : '≥ 8Φ') + ')', cm(r.ponta, 1)) +
+        row('Diâmetro interno mínimo do pino (Tabela 9.1: ' + (isFinite(r.kPino) ? r.kPino + 'Φ' : '–') + ')', isFinite(r.pino) ? cm(r.pino, 1) : '–') : '') +
+      row('Valor prático (arredondado a 5 cm)', cm(Math.ceil(r.lbNec / 50) * 50, 0)) + '</div>' +
+      '<p class="hint">lb,nec = α·lb·As,calc/As,ef ≥ lb,mín (9.4.2.5). Com gancho, lb,nec é medido até o início do gancho; a ponta reta e o pino seguem 9.4.2.3 e a Tabela 9.1.</p></div>';
+    h += '<details><summary>Memória de cálculo · ancoragem</summary><div class="body">' + memTab(memBase(r).concat([['Comprimento necessário (9.4.2.5)'], ['α', f(r.alfa, 2), r.alfaTxt],
+      ['α·lb·As,calc/As,ef', cm(r.lbNecCalc, 2), ''], ['lb,mín = máx(0,3·lb; 10Φ; 100 mm)', cm(r.lbMin, 2), ''], ['lb,nec', cm(r.lbNec, 2), '']])) + '</div></details>';
+    $('out-anc').innerHTML = h;
+  }
+  function renderTras(r) {
+    var h = '';
+    r.erros.forEach(function (e) { h += '<div class="ban bad">' + esc(e) + '</div>'; });
+    if (!r.trasPermitido) h += '<div class="ban bad">Emendas por traspasse não são permitidas para barras com Φ &gt; 32 mm (9.5.2): use luvas ou solda.</div>';
+    if (!r.propOk) h += '<div class="ban bad">Proporção de barras emendadas na mesma seção (' + r.prop + ' %) acima do máximo da Tabela 9.3 (' + r.propMax + ' %) para ' + (r.aco === '25' ? 'barras lisas com Φ ' + (r.phi < 16 ? '&lt; 16 mm' : '≥ 16 mm') : 'barras de alta aderência, ' + (st.carr === 'd' ? 'carregamento cíclico' : (st.cam === '2' ? 'mais de uma camada' : 'uma camada'))) + '. Alterne as emendas.</div>';
+    else h += '<div class="ban">Proporção de barras emendadas na mesma seção: ' + r.prop + ' % ≤ ' + r.propMax + ' % (Tabela 9.3).</div>';
+    h += '<div class="card"><h2>Resultados · traspasse ' + (r.comp ? 'de barras comprimidas' : 'de barras tracionadas') + '</h2><div class="res">' +
+      row('Barra', 'Φ' + ph(r.phi) + ' mm · CA-' + r.aco + ' · ' + (r.eta2 === 1 ? 'boa' : 'má') + ' aderência · C' + r.fck) +
+      row('Resistência de aderência fbd', f(r.fbd, 2) + ' MPa') +
+      row('Comprimento básico lb', cm(r.lb, 2)) +
+      (r.comp ? '' : row('Coeficiente α0t (Tabela 9.4, ' + (r.prop >= 100 ? '&gt; 50' : r.prop <= 20 ? '≤ 20' : r.prop) + ' % emendadas)', f(r.a0t, 1))) +
+      row(r.comp ? 'l0c,mín = máx(0,6·lb; 15Φ; 200 mm)' : 'l0t,mín = máx(0,3·α0t·lb; 15Φ; 200 mm)', cm(r.l0Min, 2)) +
+      row(r.comp ? 'Comprimento de traspasse l0c' : 'Comprimento de traspasse l0t', cm(r.l0, 1), 'main' + (r.propOk && r.trasPermitido ? '' : ' bad')) +
+      row('Valor prático (arredondado a 5 cm)', cm(Math.ceil(r.l0 / 50) * 50, 0)) +
+      row('Para ficarem em seções diferentes: defasagem entre centros das emendas ≥ 1,2·l0', cm(r.defasagem, 1)) + '</div>' +
+      '<p class="hint">' + esc(r.transv) + ' Distância livre entre as barras emendadas ≤ 4Φ; acima disso, soma-se ao traspasse a distância entre elas (9.5.2.2).</p></div>';
+    h += '<div class="card"><h2>Comparação dos arranjos (mesma barra)</h2><div class="scale"><table><thead><tr><th>Barras emendadas na mesma seção</th><th>α0t</th><th>l0t (cm)</th><th>Permitido (Tabela 9.3)</th></tr></thead><tbody>' +
+      [[20, 1.2], [25, 1.4], [33, 1.6], [50, 1.8], [100, 2.0]].map(function (q) {
+        var l = Math.max(q[1] * r.lb * r.razao, Math.max(0.3 * q[1] * r.lb, 15 * r.phi, 200));
+        return '<tr' + (q[0] === r.prop || (q[0] === 20 && r.prop <= 20) ? ' class="sel"' : '') + '><td>' + (q[0] === 100 ? 'Todas (100 %)' : q[0] === 20 ? '≤ 20 %' : q[0] + ' %') + '</td><td>' + f(q[1], 1) + '</td><td>' + f(l / 10, 1) + '</td><td>' + (r.comp ? '–' : (q[0] <= r.propMax ? 'sim' : 'não')) + '</td></tr>';
+      }).join('') + '</tbody></table></div>' + (r.comp ? '<p class="hint">Na compressão, o traspasse não depende da proporção de barras emendadas: l0c = lb,nec.</p>' : '') + '</div>';
+    var mt = memBase(r).concat(r.comp ? [['Traspasse de barras comprimidas (9.5.2.3)'], ['lb,nec = lb·As,calc/As,ef', cm(r.l0Calc, 2), ''], ['l0c,mín = máx(0,6·lb; 15Φ; 200 mm)', cm(r.l0Min, 2), ''], ['l0c', cm(r.l0, 2), '']]
+      : [['Traspasse de barras tracionadas (9.5.2.2)'], ['Proporção na mesma seção', r.prop + ' %', 'máx. ' + r.propMax + ' % (Tabela 9.3)'], ['α0t (Tabela 9.4)', f(r.a0t, 1), ''],
+        ['α0t·lb,nec (lb,nec = lb·As,calc/As,ef, barras retas)', cm(r.l0Calc, 2), ''], ['l0t,mín = máx(0,3·α0t·lb; 15Φ; 200 mm)', cm(r.l0Min, 2), ''], ['l0t', cm(r.l0, 2), '']]);
+    h += '<details><summary>Memória de cálculo · traspasse</summary><div class="body">' + memTab(mt) + '</div></details>';
+    $('out-tras').innerHTML = h;
+  }
+  function renderTabela() {
+    var saved = st.phi, rows = [];
+    [5, 6.3, 8, 10, 12.5, 16, 20, 22, 25, 32, 40].forEach(function (p) {
+      st.phi = String(p); var r = calc();
+      rows.push('<tr' + (String(p) === saved ? ' class="sel"' : '') + '><td>Φ' + ph(p) + '</td><td>' + f(r.fbd, 2) + '</td><td>' + f(r.lb / 10, 1) + '</td><td>' + f(r.lbNec / 10, 1) + '</td><td>' + (r.comp ? '–' : f(r.l0 / 10, 1)) + '</td><td>' + (r.comp ? f(r.l0 / 10, 1) : '–') + '</td></tr>');
+    });
+    st.phi = saved;
+    $('out-tab').innerHTML = '<details><summary>Tabela por diâmetro (C' + st.fck + ', CA-' + st.aco + ', ' + (st.ader === 'ma' ? 'má' : 'boa') + ' aderência, ' + (st.sol === 'c' ? 'compressão' : 'tração') + ')</summary><div class="body"><div class="scale"><table><thead><tr><th>Barra</th><th>fbd (MPa)</th><th>lb (cm)</th><th>lb,nec (cm)</th><th>l0t (cm)</th><th>l0c (cm)</th></tr></thead><tbody>' + rows.join('') + '</tbody></table></div><p class="hint">lb,nec com a extremidade e o α escolhidos; l0t com a proporção de emendas escolhida.</p></div></details>';
+  }
+  function refresh() {
+    FIELDS.forEach(function (k) { st[k] = $(k).value; });
+    var r = calc();
+    $('cob3').disabled = st.gancho === '0' || st.sol === 'c';
+    renderAnc(r); renderTras(r); renderTabela();
+    save();
+  }
+  function setTab(t) {
+    st.tab = t;
+    Array.prototype.forEach.call(document.querySelectorAll('.tabs button'), function (b) { b.setAttribute('aria-selected', b.dataset.tab === t ? 'true' : 'false'); });
+    $('out-anc').hidden = t !== 'anc'; $('c-anc').hidden = t !== 'anc';
+    $('out-tras').hidden = t !== 'tras'; $('c-tras').hidden = t !== 'tras';
+    save();
+  }
+  function fill() { FIELDS.forEach(function (k) { $(k).value = st[k]; }); }
+
+  /* ---------- memorial (Word) ---------- */
+  function memorial() {
+    var r = calc(), D = Docx, b = '';
+    var cmT = function (mm) { return f(mm / 10, 2); };
+    var tabRows = function (rows) { return D.tabelaMem(rows.map(function (q) { return q.length === 1 ? q : [q[0], q[1].replace(/ cm$/, ''), q[1].match(/ cm$/) ? 'cm' : (q[2] || '')]; })); };
+    b += D.p('Memorial de cálculo', { style: 'Title' });
+    b += D.p('Ancoragem e emendas por traspasse · ABNT NBR 6118:2026', { sz: 24 });
+    b += D.p('Emitido em ' + new Date().toLocaleDateString('pt-BR'), { sz: 20 });
+    b += D.h1('1. Dados');
+    b += D.tabelaMem([['Barra e concreto'], ['Concreto fck', f(r.fck, 0), 'MPa'], ['Aço', 'CA-' + r.aco, ''], ['fyk', f(r.fyk, 0), 'MPa'], ['Diâmetro Φ', ph(r.phi), 'mm'],
+      ['Situação de aderência', r.eta2 === 1 ? 'boa' : 'má', ''], ['Solicitação', r.comp ? 'compressão' : 'tração', ''], ['Barras transversais soldadas', r.sold ? 'sim' : 'não', ''], ['As,calc/As,ef', f(r.razao, 3), '']]);
+    b += D.h1('2. Resistência de aderência e comprimento básico');
+    b += D.p('fbd = η1·η2·η3·fctd (NBR 6118:2026, 9.3.2.1), com fctd = fctk,inf/γc e fctk,inf = 0,7·fctm (8.2.5). lb = (Φ/4)·(fyd/fbd) ≥ 25Φ (9.4.2.4).', { sz: 24 });
+    b += tabRows(memBase(r));
+    b += D.h1('3. Ancoragem');
+    b += D.p('lb,nec = α·lb·As,calc/As,ef ≥ lb,mín = máx(0,3·lb; 10Φ; 100 mm) (9.4.2.5). α = 1,0 para barras sem gancho; 0,7 para barras tracionadas com gancho e cobrimento no plano normal ao do gancho ≥ 3Φ; 0,7 com barras transversais soldadas; 0,5 com gancho (cobrimento ≥ 3Φ) e barras transversais soldadas. Barras comprimidas são ancoradas sem gancho.', { sz: 24 });
+    b += tabRows([['Configuração: ' + (r.comp ? 'barra comprimida, reta' : r.gancho ? 'barra tracionada com gancho de ' + r.gancho + '°' + (r.cob3 ? ', cobrimento normal ≥ 3Φ' : ', cobrimento normal < 3Φ') : 'barra tracionada, reta')],
+      ['α (' + r.alfaTxt + ')', f(r.alfa, 2), ''], ['α·lb·As,calc/As,ef', cm(r.lbNecCalc, 2)], ['lb,mín', cm(r.lbMin, 2)], ['Comprimento de ancoragem necessário lb,nec', cm(r.lbNec, 2)]]
+      .concat(r.gancho && !r.comp ? [['Ponta reta do gancho', cm(r.ponta, 2)], ['Diâmetro interno mínimo do pino (Tabela 9.1)', isFinite(r.pino) ? cm(r.pino, 2) : '–']] : []));
+    b += D.h1('4. Emenda por traspasse');
+    if (!r.comp) {
+      b += D.p('l0t = α0t·lb,nec ≥ l0t,mín = máx(0,3·α0t·lb; 15Φ; 200 mm) (9.5.2.2.1), com α0t da Tabela 9.4 conforme a proporção de barras emendadas na mesma seção; a proporção máxima segue a Tabela 9.3. Emendas cujas extremidades mais próximas distam menos de 20 % do traspasse estão na mesma seção.', { sz: 24 });
+      b += tabRows([['Barras emendadas na mesma seção', r.prop + ' %', 'máx. ' + r.propMax + ' %'], ['α0t', f(r.a0t, 1), ''], ['α0t·lb,nec', cm(r.l0Calc, 2)], ['l0t,mín', cm(r.l0Min, 2)], ['Comprimento de traspasse l0t', cm(r.l0, 2)], ['Defasagem mínima entre centros para seções diferentes (1,2·l0t)', cm(r.defasagem, 2)]]);
+    } else {
+      b += D.p('Barras comprimidas: l0c = lb,nec ≥ l0c,mín = máx(0,6·lb; 15Φ; 200 mm) (9.5.2.3).', { sz: 24 });
+      b += tabRows([['lb,nec', cm(r.l0Calc, 2)], ['l0c,mín', cm(r.l0Min, 2)], ['Comprimento de traspasse l0c', cm(r.l0, 2)]]);
+    }
+    b += D.p((r.propOk ? 'Proporção de emendas atende à Tabela 9.3.' : 'Proporção de emendas acima do máximo da Tabela 9.3: alternar as emendas.') + ' ' + r.transv, { sz: 20 });
+    if (r.avisos.length) { b += D.h1('Observações'); r.avisos.forEach(function (a) { b += D.p('• ' + a, { sz: 20 }); }); }
+    b += D.h1('Bibliografia');
+    BIBLIO.forEach(function (t, k) { b += D.p((k + 1) + '. ' + t, { sz: 20 }); });
+    return D.build(b, 'Ancoragem e Traspasse · memorial de cálculo', []);
+  }
+  function gerar() {
+    var msg = $('msg'); msg.textContent = 'Gerando…';
+    var blob, nome = 'Memorial_ancoragem_traspasse_' + new Date().toISOString().slice(0, 10) + '.docx';
+    try { blob = memorial(); } catch (e) { msg.textContent = 'Erro ao gerar o memorial.'; return; }
+    function fallback() { var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nome; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500); return 'Memorial gerado.'; }
+    var cl = window.claude && window.claude.use ? window.claude.use('downloads') : Promise.resolve(null);
+    cl.then(function (dl) { if (!dl) return fallback(); return dl.save({ filename: nome, data: blob }).then(function () { return 'Memorial salvo.'; }, function (e) { return e && e.code === 'declined' ? 'Download cancelado.' : fallback(); }); })
+      .then(function (t) { msg.textContent = t; setTimeout(function () { msg.textContent = ''; }, 4000); }, function () { msg.textContent = fallback(); });
+  }
+
+  function init() {
+    load(); fill();
+    $('bibl').innerHTML = BIBLIO.map(function (t) { return '<li style="margin:0 0 6px">' + esc(t) + '</li>'; }).join('');
+    FIELDS.forEach(function (k) { $(k).addEventListener('input', refresh); $(k).addEventListener('change', refresh); });
+    Array.prototype.forEach.call(document.querySelectorAll('.tabs button'), function (b) { b.addEventListener('click', function () { setTab(b.dataset.tab); }); });
+    $('reset').addEventListener('click', function () { Object.keys(DEF).forEach(function (k) { if (k !== 'tab') st[k] = DEF[k]; }); fill(); refresh(); });
+    $('memo').addEventListener('click', gerar);
+    setTab(st.tab === 'tras' ? 'tras' : 'anc');
+    refresh();
+  }
+  init();
+  window.__anc = { calc: calc, st: st };
+})();
+</script></body></html>
