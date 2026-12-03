@@ -112,7 +112,7 @@ svg text{font-family:Arial,sans-serif}
     <details id="bib"><summary>Bibliografia</summary><div class="body"><ol id="bibl" style="margin:0;padding-left:20px"></ol></div></details>
   </main>
 </div>
-<p class="msg" style="margin-top:20px"><b>Versão 1.2.</b> Ferramenta de apoio ao cálculo. A interpretação e a validação dos resultados são de responsabilidade do engenheiro.</p>
+<p class="msg" style="margin-top:20px"><b>Versão 1.3.</b> Ferramenta de apoio ao cálculo. A interpretação e a validação dos resultados são de responsabilidade do engenheiro.</p>
 </div>
 <script>
   var Docx = (function () {
@@ -456,7 +456,16 @@ svg text{font-family:Arial,sans-serif}
       (isFinite(g.asC) && isFinite(g.asE) ? row('lb,nec com As,calc/As,ef = ' + f(g.asC / g.asE, 3), f(g.lbNecEf, 1) + ' cm') : '') +
       (isFinite(g.asEfNec) ? row('As,ef necessária para lb,nec = lb,disp: As,calc·' + (g.manual ? 'lb,nec' : 'α·lb') + '/lb,disp', f(g.asEfNec, 2) + ' cm²', g.okDisp ? '' : 'main') : '') +
       '</div><p class="hint">lb,nec = α·lb·As,calc/As,ef ≥ lb,mín (NBR 6118:2026, 9.4.2.5): com mais armadura efetiva, cada barra trabalha com tensão menor e precisa de menos comprimento. A redução vale até lb,mín; abaixo disso, só muda o detalhe ou a espessura B.</p></div>';
-    h += '<div class="card"><h2>Referências · nós de pórtico</h2><p class="hint" style="margin:0">Espaço reservado para as tabelas e os detalhes de nós de pórtico de Leonhardt e Mönnig (Construções de concreto, v. 3). As imagens entram aqui assim que forem enviadas.</p></div>';
+    h += '<div class="card"><h2>Referências · nós de pórtico (Leonhardt e Mönnig, v. 3, Figura 11.12)</h2>' +
+      '<p class="hint" style="margin-top:0">Leitura, em resumo, dos ensaios de nós de pórtico sob momento que abre o nó (momento positivo, tração na face interna): relação entre a capacidade resistente medida M<sub>RU</sub> e o momento de ruptura teórico M<sub>U</sub> da seção junto ao nó, conforme o detalhe da armadura e a taxa de armadura μ. Valores aproximados, lidos do gráfico.</p>' +
+      '<div class="scale"><table><thead><tr><th>Detalhe da armadura no nó</th><th>M<sub>RU</sub>/M<sub>U</sub></th><th>Tendência com μ</th></tr></thead><tbody>' +
+      '<tr><td>Laços fechados com barra diagonal na quina interna</td><td>≈ 105 a 120 %</td><td>supera o teórico</td></tr>' +
+      '<tr><td>Laço contínuo (armadura em U envolvendo o nó)</td><td>≈ 95 → 88 %</td><td>cai pouco</td></tr>' +
+      '<tr><td>Laço com gancho fechado</td><td>≈ 87 → 80 %</td><td>cai pouco</td></tr>' +
+      '<tr><td>Barras cruzadas com ganchos, sem laço</td><td>≈ 78 → 60 %</td><td>cai com μ</td></tr>' +
+      '<tr><td>Barras simplesmente dobradas na quina, abertas para fora</td><td>≈ 45 → 30 %</td><td>a pior solução</td></tr></tbody></table></div>' +
+      '<p class="hint">Conclusão para o detalhamento: em nós que abrem, a eficiência cai à medida que a taxa de armadura cresce e depende muito do detalhe. Laços fechados envolvendo o nó, de preferência com uma barra diagonal na quina interna, chegam à capacidade teórica; barras apenas dobradas na quina ficam muito abaixo dela. A verificação de lb,disp acima trata só do comprimento de ancoragem; a escolha do detalhe do nó segue essas recomendações.</p>' +
+      '<p class="hint">Fonte: LEONHARDT, F.; MÖNNIG, E. Construções de concreto, v. 3. Rio de Janeiro: Interciência, 1978. Figura 11.12, p. 185 (ensaios com aço BSt 42/50 e concreto Bn 250).</p></div>';
     $('out-graf').innerHTML = h;
   }
 
