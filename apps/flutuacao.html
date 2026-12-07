@@ -263,7 +263,7 @@ td .pill { font-size: 11.5px; padding: 2px 8px; }
 
 <div class="wrap">
   <header>
-    <p class="eyebrow">Aplicativo v4.10 · base: roteiro v1.1 · verificação preliminar</p>
+    <p class="eyebrow">Aplicativo v4.11 · base: roteiro v1.1 · verificação preliminar</p>
     <h1>Flutuação em Caixas</h1>
     <p class="sub">Caixas enterradas de concreto armado: fator de segurança contra flutuação nas etapas construtiva e de operação, e esforços por elementos finitos e dimensionamento das armaduras das lajes e paredes.</p>
   </header>
@@ -1559,7 +1559,7 @@ const Arm = (function () {
   // maior razão w_k ÷ limite
   function crackSvc(svc, As, phi, s, h, dl, P) {
     let gov = null;
-    svc.forEach(o => { if (!o) return; const c = crack(o.M, As, phi, s, h, dl, P, o.N); c.lim = o.lim; c.est = !!o.est; c.ratio = c.wk / o.lim; if (!gov || c.ratio > gov.ratio) gov = c; });
+    svc.forEach(o => { if (!o) return; const c = crack(o.M, As, phi, s, h, dl, P, o.N); c.lim = o.lim; c.est = !!o.est; c.M = o.M; c.N = o.N; c.phi = phi; c.s = s; c.As = As; c.h = h; c.ratio = c.wk / o.lim; if (!gov || c.ratio > gov.ratio) gov = c; });
     return gov || Object.assign(crack(0, As, phi, s, h, dl, P), { lim: 1, ratio: 0 });
   }
   // Cortante sem armadura transversal (NBR 6118:2026, 19.4.1). Nd (kN/m, + = tração) reduz V_Rd1 com
@@ -3350,7 +3350,37 @@ async function buildMemorialFull(D) {
     return [v.el, v.dir, num(v.Vd, 1), { t: (v.Nd > 0.05 ? '+' : '') + fmt(v.Nd || 0, 1), al: 'right' }, num(Rr.rho1 * 100, 3), num(Rr.V, 1), num(ratio, 2), ratio <= 1 + 1e-9 ? { t: 'dispensa estribos', color: C.ok, b: true } : { t: 'não atende', color: C.bad, b: true }];
   });
   body.push(table([2406, 1500, 1000, 1000, 900, 1100, 1000, 1300], ['Elemento', 'Direção', 'V_Sd (kN/m)', 'N_d (kN/m)', 'ρ_1 (%)', 'V_Rd1 (kN/m)', 'V_Sd ÷ V_Rd1', 'Situação'], shRows));
-  body.push(H2('3.3 Conclusão'));
+  body.push(H2('3.3 Fissuração: caso crítico de cada elemento'));
+  body.push(txt('Abertura de fissuras no estádio II (NBR 6118:2026, 17.3.3.2), com os esforços de serviço da combinação frequente (g + ψ_1·q) e, havendo água interna, também com a caixa cheia e o limite de estanqueidade. Para cada elemento, mostra-se a face e a situação de maior razão w_k ÷ w_k,lim. σ_s = M_s/(A_s·z) com z = d − x/3 (com tração, σ_s = [(M − N·(d − h/2))/z + N]/A_s); w_1 = ø/(12,5·η_1)·σ_s/E_s·3σ_s/f_ctm; w_2 = ø/(12,5·η_1)·σ_s/E_s·(4/ρ_r + 45); w_k = mín(w_1; w_2).'));
+  A.groups.filter(g => g.key !== 'abs').forEach(g => {
+    let gov = null;
+    A.rows.filter(r => r.group === g.key).forEach(r => {
+      const X = RF[r.key], cands = [{ c: chk[r.key].c, lab: 'armadura da tabela' }];
+      if (X && X.c.cf && X.c.cf.sig != null) cands.push({ c: X.c.cf, lab: 'campo' });
+      if (X && !r.ref.hidden && X.c.ce && X.c.ce.sig != null) cands.push({ c: X.c.ce, lab: 'borda, com reforço' });
+      cands.forEach(k => { if (k.c && (!gov || k.c.ratio > gov.c.ratio)) gov = { c: k.c, r, lab: X ? k.lab : '' }; });
+    });
+    if (!gov) return;
+    const c = gov.c, r = gov.r, d = r.h - p.dl, ok = c.ratio <= 1 + 1e-9;
+    const rows = [
+      ['Face e direção', `${r.face} · ${r.dir}${gov.lab ? ' (' + gov.lab + ')' : ''}`, ''],
+      ['Situação de serviço', c.est ? 'caixa cheia (estanqueidade)' : 'combinação frequente', ''],
+      ['Espessura h · altura útil d', `${fmt(r.h, 0)} · ${fmt(d, 1)}`, 'cm'],
+      ['Armadura', c.phi ? `ø ${fb(c.phi)} c/ ${fsp(c.s)}` : '–', ''],
+      ['A_s,ef', fmt(c.As, 2), 'cm²/m'],
+      ['Momento de serviço M_s', fmt(c.M || 0, 2), 'kN·m/m'],
+      ['Força normal de serviço N_s (+ tração)', fmt(c.N || 0, 2), 'kN/m'],
+      ['α_e = E_s/E_cs · x (linha neutra)', `${fmt(c.ae || P.Es / P.Ecs, 2)} · ${c.tens ? 'seção toda tracionada' : fmt(c.x, 2) + ' cm'}`, ''],
+      ['Tensão na armadura σ_s', fmt(c.sig, 1), 'MPa'],
+      ['Taxa ρ_r na área de envolvimento', fmt((c.rho || 0) * 100, 3), '%'],
+      ['w_1 · w_2', `${fmt(c.w1, 3)} · ${fmt(c.w2, 3)}`, 'mm'],
+      ['w_k = mín(w_1; w_2)', fmt(c.wk, 3), 'mm'],
+      ['w_k,lim', fmt(c.lim, 2), 'mm'],
+      ['Verificação', ok ? `atende (w_k/w_k,lim = ${fmt(c.ratio, 2)})` : `não atende (w_k/w_k,lim = ${fmt(c.ratio, 2)})`, '']
+    ];
+    body.push(table([4906, 3600, 1700], [g.name + ` (h = ${fmt(g.h * 100, 0)} cm)`, 'Valor', 'Unidade'], rows));
+  });
+  body.push(H2('3.4 Conclusão'));
   const wl = D.verd.wlim || p.wlim, wTxt = D.verd.wEst ? ', com água' : '';
   const nBad = D.verd.n - D.verd.nFlex + (D.verd.wMax > wl + 1e-9 ? 1 : 0) + (D.verd.vMax > 1 + 1e-9 ? 1 : 0) + (D.verd.n - D.verd.nDet);
   body.push(txt(nBad === 0

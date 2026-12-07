@@ -112,7 +112,7 @@ svg text{font-family:Arial,sans-serif}
     <details id="bib"><summary>Bibliografia</summary><div class="body"><ol id="bibl" style="margin:0;padding-left:20px"></ol></div></details>
   </main>
 </div>
-<p class="msg" style="margin-top:20px"><b>Versão 1.3.</b> Ferramenta de apoio ao cálculo. A interpretação e a validação dos resultados são de responsabilidade do engenheiro.</p>
+<p class="msg" style="margin-top:20px"><b>Versão 1.4.</b> Ferramenta de apoio ao cálculo. A interpretação e a validação dos resultados são de responsabilidade do engenheiro.</p>
 </div>
 <script>
   var Docx = (function () {
@@ -438,6 +438,61 @@ svg text{font-family:Arial,sans-serif}
     o += '<text x="' + ((X(c) + X(Lh)) / 2) + '" y="' + (Y(yb) + 20) + '" fill="#1f6f3d" font-size="13" text-anchor="middle">armadura Φ' + ph(g.r.phi) + '</text>';
     return o + '</svg>';
   }
+
+  /* figura original: faixas de eficiência dos detalhes de nó (dados de ensaio de Leonhardt e Mönnig, v. 3, Fig. 11.12) */
+  function svgNos() {
+    var D = [
+      { t: 'Laços fechados + barra diagonal na quina', a: 105, b: 120, c: '#1f9d55', k: 'diag' },
+      { t: 'Laço contínuo em U envolvendo o nó', a: 88, b: 95, c: '#2e86c1', k: 'u' },
+      { t: 'Laço com gancho fechado', a: 80, b: 87, c: '#5dade2', k: 'gan' },
+      { t: 'Barras cruzadas com ganchos, sem laço', a: 60, b: 78, c: '#e67e22', k: 'cruz' },
+      { t: 'Barras só dobradas na quina, abertas', a: 30, b: 45, c: '#c0392b', k: 'dob' }
+    ];
+    var W = 900, rowH = 122, top = 40, left = 420, right = 110, pw = W - left - right, max = 130;
+    var X = function (v) { return left + v / max * pw; }, H = top + D.length * rowH + 44;
+    var o = '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;max-width:900px" role="img" aria-label="Eficiência dos detalhes de nó de pórtico">';
+    D.forEach(function (d, i) { if (i % 2 === 0) o += '<rect x="0" y="' + (top + i * rowH) + '" width="' + W + '" height="' + rowH + '" fill="#f6f8fa"/>'; });
+    for (var v = 0; v <= 120; v += 20) {
+      o += '<line x1="' + X(v) + '" y1="' + (top - 6) + '" x2="' + X(v) + '" y2="' + (top + D.length * rowH) + '" stroke="#dbe3ea"/>' +
+        '<text x="' + X(v) + '" y="' + (top + D.length * rowH + 18) + '" font-size="12" text-anchor="middle" fill="#000">' + v + ' %</text>';
+    }
+    o += '<line x1="' + X(100) + '" y1="' + (top - 14) + '" x2="' + X(100) + '" y2="' + (top + D.length * rowH) + '" stroke="#14263a" stroke-width="2" stroke-dasharray="6 4"/>' +
+      '<text x="' + (X(100) - 6) + '" y="' + (top - 18) + '" font-size="12" fill="#000" text-anchor="end">capacidade teórica (100 %)</text>';
+    o += '<text x="' + (left + pw / 2) + '" y="' + (H - 6) + '" font-size="12.5" text-anchor="middle" fill="#000">M_RU / M_U: capacidade medida ÷ ruptura teórica (nó que abre)</text>';
+    // nó em L: pilar à esquerda (desce), viga em cima (vai para a direita); quina externa em cima à esquerda.
+    // Momento que abre o nó: tração nas faces internas (face direita do pilar e face inferior da viga).
+    var icon = function (k, x, y, col) {
+      var S = 100, t = 46, r = 8;
+      var xe = x + S, ye = y + S, X1 = x + 7, Y1 = y + 7, X2 = x + 15, Y2 = y + 15, Xi = x + t - 7, Yi = y + t - 7, c2 = col + 'aa';
+      var s = '<path d="M' + x + ' ' + ye + 'V' + y + 'H' + xe + 'V' + (y + t) + 'H' + (x + t) + 'V' + ye + 'Z" fill="#eef1f4" stroke="#14263a" stroke-width="1.6"/>';
+      var bar = function (d, cc, w) { return '<path d="' + d + '" fill="none" stroke="' + (cc || col) + '" stroke-width="' + (w || 3) + '" stroke-linecap="round" stroke-linejoin="round"/>'; };
+      var Q = function (cx, cy, ex, ey) { return 'Q' + cx + ' ' + cy + ' ' + ex + ' ' + ey; };
+      var ext = bar('M' + X1 + ' ' + ye + 'V' + (Y1 + r) + Q(X1, Y1, X1 + r, Y1) + 'H' + xe, '#a7b1bc', 2.2);   // armadura externa (comprimida)
+      if (k === 'dob') {          // barra interna simplesmente dobrada em volta da quina reentrante
+        s += ext + bar('M' + Xi + ' ' + ye + 'V' + (Yi + r) + Q(Xi, Yi, Xi + r, Yi) + 'H' + xe);
+      } else if (k === 'cruz') {  // barras internas retas que se cruzam no nó e terminam em gancho junto à face externa
+        s += ext + bar('M' + Xi + ' ' + ye + 'V' + Y2 + 'H' + (Xi - 8)) + bar('M' + xe + ' ' + Yi + 'H' + X2 + 'V' + (Yi - 8));
+      } else if (k === 'gan') {   // laço: a barra interna da viga contorna o núcleo do nó e fecha com gancho na barra do pilar
+        s += ext + bar('M' + xe + ' ' + Yi + 'H' + (X2 + r) + Q(X2, Yi, X2, Yi - r) + 'V' + (Y2 + r) + Q(X2, Y2, X2 + r, Y2) + 'H' + (Xi - r) + Q(Xi, Y2, Xi, Y2 + r) + 'V' + ye) +
+          bar('M' + (X2 + r) + ' ' + Yi + 'l6 6');
+      } else {                    // laços em U: a barra interna de cada peça volta como barra externa
+        s += bar('M' + xe + ' ' + Yi + 'H' + (X1 + r) + Q(X1, Yi, X1, Yi - r) + 'V' + (Y1 + r) + Q(X1, Y1, X1 + r, Y1) + 'H' + xe);
+        s += bar('M' + Xi + ' ' + ye + 'V' + (Y2 + r) + Q(Xi, Y2, Xi - r, Y2) + 'H' + (X2 + r) + Q(X2, Y2, X2, Y2 + r) + 'V' + ye, c2);
+        // barra diagonal junto à quina interna, ligando o pilar à viga (perpendicular à bissetriz do nó)
+        if (k === 'diag') s += bar('M' + (x + 8) + ' ' + (y + t + 26) + 'L' + (x + t + 26) + ' ' + (y + 8), '#0b5d2e', 3.4);
+      }
+      return s;
+    };
+    D.forEach(function (d, i) {
+      var y = top + i * rowH, cy = y + rowH / 2;
+      o += icon(d.k, 12, cy - 50, d.c);
+      o += '<text x="136" y="' + (cy + 4) + '" font-size="13.5" fill="#000">' + d.t + '</text>';
+      o += '<rect x="' + X(d.a) + '" y="' + (cy - 11) + '" width="' + Math.max(4, X(d.b) - X(d.a)) + '" height="22" rx="4" fill="' + d.c + '"/>';
+      o += '<text x="' + (left + pw + 14) + '" y="' + (cy + 5) + '" font-size="13" font-weight="700" fill="#000">' + d.a + ' a ' + d.b + ' %</text>';
+    });
+    return o + '</svg>';
+  }
+
   function renderGraf() {
     var g = calcGraf(), h = '';
     g.erros.forEach(function (e) { h += '<div class="ban bad">' + esc(e) + '</div>'; });
@@ -457,7 +512,7 @@ svg text{font-family:Arial,sans-serif}
       (isFinite(g.asEfNec) ? row('As,ef necessária para lb,nec = lb,disp: As,calc·' + (g.manual ? 'lb,nec' : 'α·lb') + '/lb,disp', f(g.asEfNec, 2) + ' cm²', g.okDisp ? '' : 'main') : '') +
       '</div><p class="hint">lb,nec = α·lb·As,calc/As,ef ≥ lb,mín (NBR 6118:2026, 9.4.2.5): com mais armadura efetiva, cada barra trabalha com tensão menor e precisa de menos comprimento. A redução vale até lb,mín; abaixo disso, só muda o detalhe ou a espessura B.</p></div>';
     h += '<div class="card"><h2>Referências · nós de pórtico (Leonhardt e Mönnig, v. 3, Figura 11.12)</h2>' +
-      '<p class="hint" style="margin-top:0">Leitura, em resumo, dos ensaios de nós de pórtico sob momento que abre o nó (momento positivo, tração na face interna): relação entre a capacidade resistente medida M<sub>RU</sub> e o momento de ruptura teórico M<sub>U</sub> da seção junto ao nó, conforme o detalhe da armadura e a taxa de armadura μ. Valores aproximados, lidos do gráfico.</p>' +
+      svgNos() + '<p class="hint" style="margin-top:6px">Figura elaborada para este programa; dados de ensaio de Leonhardt e Mönnig (Construções de concreto, v. 3, Fig. 11.12). Faixas aproximadas: o valor maior vale para taxas de armadura baixas e cai à medida que μ cresce.</p>' + '<p class="hint">Leitura, em resumo, dos ensaios de nós de pórtico sob momento que abre o nó (momento positivo, tração na face interna): relação entre a capacidade resistente medida M<sub>RU</sub> e o momento de ruptura teórico M<sub>U</sub> da seção junto ao nó, conforme o detalhe da armadura e a taxa de armadura μ. Valores aproximados, lidos do gráfico.</p>' +
       '<div class="scale"><table><thead><tr><th>Detalhe da armadura no nó</th><th>M<sub>RU</sub>/M<sub>U</sub></th><th>Tendência com μ</th></tr></thead><tbody>' +
       '<tr><td>Laços fechados com barra diagonal na quina interna</td><td>≈ 105 a 120 %</td><td>supera o teórico</td></tr>' +
       '<tr><td>Laço contínuo (armadura em U envolvendo o nó)</td><td>≈ 95 → 88 %</td><td>cai pouco</td></tr>' +
