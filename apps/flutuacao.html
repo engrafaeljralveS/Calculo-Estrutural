@@ -113,6 +113,7 @@ button { font: inherit; cursor: pointer; }
 .gcols.c3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .gnote { margin: 0; font-size: 10.5px; line-height: 1.35; color: var(--muted); }
 .gnote sub { font-size: 8px; }
+.coeft { font-size: 11.5px; } .coeft th { font-size: 10.5px; text-transform: none; letter-spacing: 0; white-space: normal; text-align: center; padding: 5px 4px; } .coeft td { text-align: center; padding: 5px 4px; font-family: inherit; } .coeft td.l, .coeft th.l { text-align: left; }
 .verdicts, .calcgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 24px; }
 .calcstage { min-width: 0; }
 .calcstage h3 { font-family: var(--f-display); font-weight: 600; font-size: 19px; letter-spacing: .02em; margin: 0 0 6px; }
@@ -263,7 +264,7 @@ td .pill { font-size: 11.5px; padding: 2px 8px; }
 
 <div class="wrap">
   <header>
-    <p class="eyebrow">Aplicativo v4.11 · base: roteiro v1.1 · verificação preliminar</p>
+    <p class="eyebrow">Aplicativo v4.12 · base: roteiro v1.1 · verificação preliminar</p>
     <h1>Flutuação em Caixas</h1>
     <p class="sub">Caixas enterradas de concreto armado: fator de segurança contra flutuação nas etapas construtiva e de operação, e esforços por elementos finitos e dimensionamento das armaduras das lajes e paredes.</p>
   </header>
@@ -494,7 +495,7 @@ td .pill { font-size: 11.5px; padding: 2px 8px; }
       <section class="panel" aria-label="Esforços de dimensionamento">
         <h2><span class="n">G</span>Esforços de dimensionamento</h2>
         <div class="tablewrap" id="env-table"></div>
-        <p class="msg" style="margin-top:10px">Envoltória das combinações ELU da operação com a caixa vazia (16) e, havendo água interna, cheia (32), do teste de estanqueidade (4: cheia, sem reaterro) e da etapa construtiva (4: sem laje de topo, escavação alagada até o N.A., peso próprio e água), com momentos de Wood-Armer (M ± |m<sub>xy</sub>|) por face e direção, nas regiões entre as faces dos apoios (fora dos nós parede-laje). Na laje de fundo, a região inclui a aba: vão e aba levam a mesma armadura, comandada pelo maior esforço. M<sub>d</sub> e N<sub>d</sub> são os da seção que exige mais armadura (N<sub>d</sub> + = tração); M<sub>d,máx</sub> é o maior momento da região; M<sub>ser</sub> vem da combinação frequente com a caixa vazia; com água interna, a fissuração também é verificada na caixa cheia (frequente) e no teste de estanqueidade, com w<sub>k,lim</sub> de estanqueidade. V<sub>Sd</sub> é o maior cortante na face dos apoios. Esses valores alimentam a aba Armaduras.</p>
+        <p class="msg" style="margin-top:10px">Envoltória das combinações ELU da operação com a caixa vazia (16, ou 28 com veículo) e, havendo água interna, cheia (32, ou 56 com veículo), do teste de estanqueidade (4: cheia, sem reaterro) e da etapa construtiva (4: sem laje de topo, escavação alagada até o N.A., peso próprio e água), com momentos de Wood-Armer (M ± |m<sub>xy</sub>|) por face e direção, nas regiões entre as faces dos apoios (fora dos nós parede-laje). Na laje de fundo, a região inclui a aba: vão e aba levam a mesma armadura, comandada pelo maior esforço. M<sub>d</sub> e N<sub>d</sub> são os da seção que exige mais armadura (N<sub>d</sub> + = tração); M<sub>d,máx</sub> é o maior momento da região; M<sub>ser</sub> vem da combinação frequente com a caixa vazia; com água interna, a fissuração também é verificada na caixa cheia (frequente) e no teste de estanqueidade, com w<sub>k,lim</sub> de estanqueidade. V<sub>Sd</sub> é o maior cortante na face dos apoios. Esses valores alimentam a aba Armaduras.</p>
       </section>
 
       <section class="panel" aria-label="Tensão no solo">
@@ -1633,12 +1634,17 @@ const Arm = (function () {
     // Componentes: 0 G, 1 E (empuxo + água externa), 2 Qv (q vertical), 3 Qh (K·q), 4 U, 5 A (água interna),
     // 6 CM (veículo na laje de topo), 7 Qh,CM (K·q_CM nas paredes). Três hipóteses de ação variável, que não
     // atuam juntas: sem variável; sobrecarga q (vertical e empuxo); veículo CM com o empuxo de q_CM.
-    const hasCM = loads.Pv > 0, gq = p.gq, ps = p.psi1;
-    const VQ = [[0, 0, 0, 0], [gq, 0, 0, 0], [0, gq, 0, 0], [gq, gq, 0, 0]].concat(hasCM ? [[0, 0, gq, 0], [0, 0, 0, gq], [0, 0, gq, gq]] : []);
-    const VS = [[0, 0, 0, 0], [ps, 0, 0, 0], [0, ps, 0, 0], [ps, ps, 0, 0]].concat(hasCM ? [[0, 0, ps, 0], [0, 0, 0, ps], [0, 0, ps, ps]] : []);
-    const PERM = [[1, 1], [p.gg, 1], [1, p.gg], [p.gg, p.gg]];
+    // Hipótese 3 (veículo): permanentes a 1,0 ou γ_g,CM (1,35); CM a 0 ou γ_q,CM · φ (φ = CIV · CNF · CIA, com o CIV
+    // reduzido pela altura de solo sobre a laje); K·q_CM a 0 ou γ_q,CM, sem impacto. ELS frequente: ψ1 · φ · CM.
+    const hasCM = loads.Pv > 0, gq = p.gq, ps = p.psi1, cmc = cmCoef(p, cover), fC = cmc.fCM, fK = +p.gqcm || 0, psC = ps * cmc.phi;
+    const VQ = [[0, 0, 0, 0], [gq, 0, 0, 0], [0, gq, 0, 0], [gq, gq, 0, 0]].concat(hasCM ? [[0, 0, fC, 0], [0, 0, 0, fK], [0, 0, fC, fK]] : []);
+    const VS = [[0, 0, 0, 0], [ps, 0, 0, 0], [0, ps, 0, 0], [ps, ps, 0, 0]].concat(hasCM ? [[0, 0, psC, 0], [0, 0, 0, ps], [0, 0, psC, ps]] : []);
+    const permOf = (g, ip) => [[1, 1], [g, 1], [1, g], [g, g]][ip];
     const fv = (g, e, v, w) => [g, e, v[0], v[1], 0, w, v[2], v[3]];
-    const eluSet = (st, w, labQ, labC) => PERM.forEach((pe, ip) => VQ.forEach((v, iv) => combos.push({ f: fv(pe[0], pe[1], v, w), tag: tag('elu', st, ip === 3 && iv === 3 ? labQ : ip === 3 && iv === 6 ? labC : '') })));
+    const eluSet = (st, wMaj, labQ, labC) => [0, 1, 2, 3].forEach(ip => VQ.forEach((v, iv) => {
+      const gP = iv >= 4 ? (+p.ggcm || 1) : p.gg, pe = permOf(gP, ip);
+      combos.push({ f: fv(pe[0], pe[1], v, wMaj === 2 ? gP : wMaj), tag: tag('elu', st, ip === 3 && iv === 3 ? labQ : ip === 3 && iv === 6 ? labC : '') });
+    }));
     const combos = [];
     eluSet('vazia', 0, 'Caixa vazia: ELU com todas as ações majoradas (sobrecarga q)', 'Caixa vazia: ELU com todas as ações majoradas (veículo CM + empuxo de q_CM)');
     VS.forEach((v, i) => combos.push({ f: fv(1, 1, v, 0), tag: tag('els', 'vazia', i === 3 ? 'Caixa vazia: ELS frequente (g + ψ₁ q)' : i === 6 ? 'Caixa vazia: ELS frequente (g + ψ₁ CM)' : '') }));
@@ -1652,8 +1658,8 @@ const Arm = (function () {
       });
     if (hag > 0) {
       combos.push({ f: [0, 0, 0, 0, 0, 1, 0, 0], lin: true, tag: tag('lin', 'cheia', 'Só água interna (linear)') });
-      // caixa cheia em operação: as mesmas combinações com a água interna a 1,0 ou γ_g
-      [1, p.gg].forEach(w => eluSet('cheia', w, w !== 1 ? 'Caixa cheia: ELU com todas as ações majoradas (sobrecarga q)' : '', w !== 1 ? 'Caixa cheia: ELU com todas as ações majoradas (veículo CM)' : ''));
+      // caixa cheia em operação: as mesmas combinações com a água interna a 1,0 ou γ_g (γ_g,CM com o veículo)
+      [1, 2].forEach(w => eluSet('cheia', w, w === 2 ? 'Caixa cheia: ELU com todas as ações majoradas (sobrecarga q)' : '', w === 2 ? 'Caixa cheia: ELU com todas as ações majoradas (veículo CM)' : ''));
       VS.forEach((v, i) => combos.push({ f: fv(1, 1, v, 1), tag: tag('els', 'cheia', i === 3 ? 'Caixa cheia: ELS frequente' : '') }));
       combos.push({ f: fv(1, 1, [0, 0, 0, 0], 1), tag: tag('car', 'cheia', 'Caixa cheia: característica (g + água interna)') });
       combos.push({ f: fv(1, 1, [1, 1, 0, 0], 1), tag: tag('car', 'cheia', 'Caixa cheia: característica (g + q)') });
@@ -2150,10 +2156,48 @@ const DEFAULTS = {
   forma: 'ret', B: 2.10, L: 2.50, D: 2.50, H: 2.10, ep: 0.20, ei: 0.20, es: 0.20, zs: -0.50, ba: 0.20, bas: 0, gc: 25,
   gd: 17, gsat: 19, phi: 30, c: 0, zw: -2.00, gw: 10,
   fc: 1.10, fs: 1.10, fst: 1.10, fa: 1.10, fpr: 1.30, prisma: true, fsmin: 1.00, abaConstr: true, bo: 0, lo: 0, wa: 0, chamine: true, zr: null,
-  fck: 30, fyk: 500, gmc: 1.40, gms: 1.15, dl: 4.0, wlim: 0.30, q: 4, gg: 1.40, gq: 1.40, psi1: 0.40, k0: true, kv: 30000, sadm: 200, hm: 10, agua: true, hag: 2.10, hagop: 0, wlimE: 0.20, Pv: 75, av: 0.20, qcm: 20
+  fck: 30, fyk: 500, gmc: 1.40, gms: 1.15, dl: 4.0, wlim: 0.30, q: 4, gg: 1.40, gq: 1.40, psi1: 0.40, k0: true, kv: 30000, sadm: 200, hm: 10, agua: true, hag: 2.10, hagop: 0, wlimE: 0.20, Pv: 75, av: 0.20, qcm: 20, ggcm: 1.35, gqcm: 1.50, civ0: 1.35, cnf: 1.00, cia: 1.00
 };
 const ARM_KEYS = ['fck', 'fyk', 'gmc', 'gms', 'dl', 'wlim', 'wlimE'];
-const ESF_KEYS = ['q', 'Pv', 'av', 'qcm', 'gg', 'gq', 'psi1', 'k0', 'kv', 'sadm', 'hm'];
+const ESF_KEYS = ['q', 'Pv', 'av', 'qcm', 'gg', 'gq', 'psi1', 'ggcm', 'gqcm', 'civ0', 'cnf', 'cia', 'k0', 'kv', 'sadm', 'hm'];
+// Coeficientes da carga móvel (NBR 7188:2024): φ = CIV · CNF · CIA. O CIV vale civ0 com a laje na superfície e cai
+// linearmente com a altura de solo sobre a laje de topo até 1,0 a 2,44 m (8 ft), como a AASHTO LRFD 3.6.2.2 faz com o
+// impacto de componentes enterrados.
+const H_IMP = 2.44;
+function cmCoef(p, cover) {
+  const H = Math.max(0, +cover || 0), red = Math.max(0, 1 - H / H_IMP);
+  const civ = 1 + Math.max(0, (+p.civ0 || 1) - 1) * red, phi = civ * (+p.cnf || 1) * (+p.cia || 1);
+  return { H, red, civ, phi, fCM: (+p.gqcm || 0) * phi };
+}
+// Tabela dos coeficientes de ponderação (ELU) por ação: favorável | desfavorável sem veículo | desfavorável com veículo.
+// Usada na aba Esforços e no memorial (texto simples, com _ para subscrito no memorial).
+function coefData(p, cover) {
+  const c = cmCoef(p, cover), f2 = v => fmt(v, 2).replace(/(,\d)0$/, '$1'), cm = +p.Pv > 0;
+  const gg = f2(p.gg), gc = cm ? f2(p.ggcm) : '—';
+  const rows = [
+    ['Peso próprio', '1,0', gg, gc],
+    ['Cargas permanentes (solo sobre a laje de topo e a aba)', '1,0', gg, gc],
+    ['Empuxo do solo e água externa', '1,0', gg, gc],
+    ['Água interna', '1,0', gg, gc],
+    ['Sobrecarga q (vertical e K·q)', '0', f2(p.gq), '—'],
+    ['Veículo, carga móvel CM', '0', '—', cm ? `${f2(p.gqcm)} × ${fmt(c.phi, 3)} = ${fmt(c.fCM, 2)}` : '—'],
+    ['Empuxo da sobrecarga do veículo, K·q_CM', '0', '—', cm ? f2(p.gqcm) : '—']
+  ];
+  const civTxt = `CIV = 1 + (${f2(p.civ0)} − 1) · (1 − H/2,44) = ${fmt(c.civ, 3)}, com H = ${fmt(c.H, 2)} m de solo sobre a laje de topo` + (c.red <= 0 ? ' (acima de 2,44 m o impacto é nulo)' : '');
+  const phiTxt = `φ = CIV · CNF · CIA = ${fmt(c.civ, 3)} × ${f2(p.cnf)} × ${f2(p.cia)} = ${fmt(c.phi, 3)}`;
+  const note = 'Hipóteses 1 e 2 (sem veículo): γ_g e γ_q da NBR 6118:2026, os mesmos para todas as ações. Hipótese 3 (veículo): permanentes a γ_g = ' + f2(p.ggcm) + ' e carga móvel a γ_q = ' + f2(p.gqcm) + ' (NBR 8681:2003), com a carga móvel multiplicada por φ = CIV · CNF · CIA (NBR 7188:2024). ' +
+    'Adotados CNF = ' + f2(p.cnf) + ' e CIA = ' + f2(p.cia) + ': a estrutura é enterrada, sem junta de pavimento sobre a laje, e a carga chega a ela espraiada pelo solo. ' +
+    'O CIV vale ' + f2(p.civ0) + ' com a laje na superfície (NBR 7188:2024, vão menor que 10 m) e diminui linearmente com a altura de solo H sobre a laje de topo até 1,0 a 2,44 m, como a AASHTO LRFD (art. 3.6.2.2) faz com o impacto em componentes enterrados. ' +
+    'O empuxo de q_CM entra sem impacto. ELS frequente: permanentes a 1,0, q a ψ_1 e CM a ψ_1 · φ. Tensão no solo e recalque: valores característicos, sem impacto.';
+  return { c, rows, civTxt, phiTxt, note, cm };
+}
+function coefTableHtml(m) {
+  const d = coefData(m.p, Math.max(0, -m.z.topTop)), sb = t => t.replace(/_\{?([A-Za-z0-9,.]+)\}?/g, '<sub>$1</sub>');
+  return `<p class="gt" style="margin:12px 0 4px">Combinações: coeficientes de ponderação (ELU)</p><table class="coeft" style="width:100%;table-layout:fixed"><colgroup><col style="width:43%"><col style="width:15%"><col style="width:19%"><col style="width:23%"></colgroup><thead><tr><th class="l">Ação</th><th>Fav.</th><th>Desf. sem veículo</th><th>Desf. com veículo</th></tr></thead><tbody>` +
+    d.rows.map((r, i) => `<tr><td class="l">${sb(r[0])}</td><td>${r[1]}</td><td>${r[2]}</td><td>${i === 5 && d.cm ? `${r[3].split(' × ')[0]}·φ = ${fmt(d.c.fCM, 2)}` : r[3]}</td></tr>`).join('') + '</tbody></table>' +
+    (d.cm ? `<p class="gnote" style="margin-top:6px">${sb(d.civTxt)}; ${sb(d.phiTxt)}.</p>` : '<p class="gnote" style="margin-top:6px">Sem veículo (CM = 0): a hipótese 3 não entra.</p>') +
+    `<p class="gnote" style="margin-top:4px">${sb(d.note)}</p>`;
+}
 const FIELDS = [
   { key: 'B', lab: 'Largura, B', tip: 'Largura interna livre', unit: 'm', gt: 0 },
   { key: 'L', lab: 'Comprimento, L', tip: 'Comprimento interno livre', unit: 'm', gt: 0 },
@@ -2195,8 +2239,13 @@ const FIELDS = [
   { key: 'Pv', lab: 'Sobrecarga de veículo (carga móvel), CM', tip: 'Carga móvel concentrada no centro da laje de topo (0 = sem veículo)', unit: 'kN', ge: 0, dec: 1 },
   { key: 'qcm', lab: 'Sobrecarga do veículo no terreno, q<sub>CM</sub>', tip: 'Sobrecarga uniforme no terreno junto às paredes quando há veículo (NBR 11682:2009 — mínimo 20 kN/m²); gera empuxo K · q<sub>CM</sub> nas paredes', unit: 'kN/m²', ge: 0, dec: 1 },
   { key: 'av', lab: 'Lado da área de contato, a', tip: 'Lado do quadrado de contato da roda na superfície', unit: 'm', gt: 0, dec: 2 },
-  { key: 'gg', lab: 'γ<sub>g</sub> permanentes', tip: 'Coeficiente de ponderação das ações permanentes (solo, água, peso próprio)', unit: '', ge: 1, dec: 2 },
-  { key: 'gq', lab: 'γ<sub>q</sub> sobrecarga', tip: 'Coeficiente de ponderação da sobrecarga', unit: '', ge: 0, dec: 2 },
+  { key: 'gg', lab: 'γ<sub>g</sub> permanentes', tip: 'Coeficiente de ponderação das ações permanentes (solo, água, peso próprio) nas hipóteses sem veículo', unit: '', ge: 1, dec: 2 },
+  { key: 'gq', lab: 'γ<sub>q</sub> sobrecarga q', tip: 'Coeficiente de ponderação da sobrecarga q (hipótese 2)', unit: '', ge: 0, dec: 2 },
+  { key: 'ggcm', lab: 'γ<sub>g</sub> permanentes, com veículo', tip: 'Coeficiente das ações permanentes nas combinações com o veículo (NBR 8681: 1,35)', unit: '', ge: 1, dec: 2 },
+  { key: 'gqcm', lab: 'γ<sub>q</sub> carga móvel', tip: 'Coeficiente da carga móvel CM e do empuxo de q<sub>CM</sub> (NBR 8681: 1,5)', unit: '', ge: 0, dec: 2 },
+  { key: 'civ0', lab: 'CIV na superfície', tip: 'Coeficiente de impacto vertical sem solo sobre a laje (NBR 7188:2024: 1,35 para vão menor que 10 m); diminui com a altura de solo', unit: '', ge: 1, dec: 2 },
+  { key: 'cnf', lab: 'CNF (número de faixas)', tip: 'Coeficiente do número de faixas (NBR 7188:2024); adotado 1,0', unit: '', gt: 0, dec: 2 },
+  { key: 'cia', lab: 'CIA (impacto adicional)', tip: 'Coeficiente de impacto adicional (NBR 7188:2024: 1,25 até 5 m de juntas e extremidades); adotado 1,0 em estrutura enterrada', unit: '', gt: 0, dec: 2 },
   { key: 'psi1', lab: 'ψ<sub>1</sub> (frequente)', tip: 'Fator de redução da sobrecarga na combinação frequente (fissuração)', unit: '', ge: 0, le: 1, dec: 2 },
   { key: 'kv', lab: 'Coeficiente de mola, k<sub>v</sub>', tip: 'Coeficiente de reação vertical do solo (Winkler)', unit: 'kN/m³', gt: 0, dec: 0 },
   { key: 'sadm', lab: 'Tensão admissível do solo, σ<sub>adm</sub>', tip: 'Tensão admissível do solo (laudo geotécnico)', unit: 'kN/m²', gt: 0, dec: 0 },
@@ -2220,8 +2269,9 @@ const LAYOUT = [
   { sec: 'am', title: 'Seção e fissuração', cols: 2, keys: ['dl', 'wlim', 'wlimE'], note: 'Seção de cálculo b = 100 cm e h = espessura do elemento. w<sub>k,lim</sub>: CAA I 0,4 mm; CAA II e III 0,3 mm; CAA IV 0,2 mm (NBR 6118:2026, Tabela 13.4), na caixa vazia. w<sub>k,lim</sub> de estanqueidade: vale com a caixa cheia (operação e teste de estanqueidade); usualmente 0,1 a 0,2 mm, conforme a norma específica de reservatórios.' },
   { sec: 'aa', title: 'Apoio elástico (Winkler)', cols: 2, keys: ['kv', 'sadm'], note: 'k<sub>v</sub> em kN/m³ (kN/m² por metro de recalque): molas sob a laje de fundo e a aba, só de compressão. Ordem de grandeza: argila mole 5.000–15.000; areia média 20.000–50.000; areia compacta 50.000–120.000 kN/m³. σ<sub>adm</sub> em kN/m² = kN/m² (1 kgf/cm² = 98,07 kN/m²; 200 kN/m² ≈ 2,0 kgf/cm²): a maior tensão de contato característica é comparada com ela. Use os valores do laudo geotécnico.' },
   { sec: 'aa', title: 'Sobrecarga e empuxo', cols: 2, keys: ['q'], check: { key: 'k0', text: 'Empuxo em repouso K<sub>0</sub> = 1 − sen φ (desmarcado: empuxo ativo K<sub>a</sub>, com a coesão)' }, note: 'q atua sobre a laje de topo, sobre a aba e nas paredes como K · q. É a hipótese 2 de ação variável; não atua junto com o veículo (hipótese 3).' },
-  { sec: 'aa', title: 'Sobrecarga de veículo (carga móvel CM)', cols: 2, keys: ['Pv', 'av', 'qcm'], note: 'Carga concentrada variável no centro da laje de topo (0 = sem veículo), espraiada a 45° pelo solo de cobertura e pela meia espessura da laje: quadrado de lado a + 2·cobertura + e<sub>s</sub> no plano médio. Com abertura na laje de topo, a tampa leva a carga às bordas da abertura (carga de linha no contorno). Com veículo, o terreno junto às paredes recebe q<sub>CM</sub> (NBR 11682:2009 — sobrecarga mínima de 20 kN/m²), que gera o empuxo K · q<sub>CM</sub> nas paredes. CM e K · q<sub>CM</sub> formam a hipótese 3, sem a sobrecarga q (0 ou γ<sub>q</sub>; ψ<sub>1</sub> no ELS frequente). Com CM = 0, q<sub>CM</sub> não atua.' },
-  { sec: 'aa', title: 'Coeficientes', cols: 3, keys: ['gg', 'gq', 'psi1'], note: 'ELU: cada ação com 1,0 ou γ<sub>g</sub> (permanentes) e 0 ou γ<sub>q</sub> (sobrecarga), nas 16 combinações. ELS frequente: g + ψ<sub>1</sub> q. ψ<sub>1</sub> pela NBR 6118:2026, Tabela 11.2: 0,4 sem predominância de equipamentos ou de concentração de pessoas; 0,6 com predominância; 0,7 em bibliotecas, arquivos, oficinas e garagens. Para tráfego de veículos, use o valor da norma de cargas móveis aplicável.' },
+  { sec: 'aa', title: 'Sobrecarga de veículo (carga móvel CM)', cols: 2, keys: ['Pv', 'av', 'qcm'], note: 'Carga concentrada variável no centro da laje de topo (0 = sem veículo), espraiada a 45° pelo solo de cobertura e pela meia espessura da laje: quadrado de lado a + 2·cobertura + e<sub>s</sub> no plano médio. Com abertura na laje de topo, a tampa leva a carga às bordas da abertura (carga de linha no contorno). Com veículo, o terreno junto às paredes recebe q<sub>CM</sub> (NBR 11682:2009 — sobrecarga mínima de 20 kN/m²), que gera o empuxo K · q<sub>CM</sub> nas paredes. CM e K · q<sub>CM</sub> formam a hipótese 3, sem a sobrecarga q, com os coeficientes da carga móvel (seção Coeficientes com veículo). Com CM = 0, q<sub>CM</sub> não atua.' },
+  { sec: 'aa', title: 'Coeficientes', cols: 3, keys: ['gg', 'gq', 'psi1'], note: 'Hipóteses 1 e 2 (sem veículo), NBR 6118:2026: permanentes a 1,0 ou γ<sub>g</sub> e sobrecarga q a 0 ou γ<sub>q</sub>. ELS frequente: g + ψ<sub>1</sub> q. ψ<sub>1</sub> pela NBR 6118:2026, Tabela 11.2: 0,4 sem predominância de equipamentos ou de concentração de pessoas; 0,6 com predominância; 0,7 em bibliotecas, arquivos, oficinas e garagens.' },
+  { sec: 'aa', title: 'Coeficientes com veículo (hipótese 3)', cols: 2, keys: ['ggcm', 'gqcm', 'civ0', 'cnf', 'cia'], html: '<div id="coefTab"></div>' },
   { sec: 'emod', title: 'Malha', cols: 2, keys: ['hm'], note: 'Elementos de casca de até h; junto às ligações parede-laje a malha é refinada (até e/4). 10 cm é um bom padrão; malhas abaixo de 7,5 cm ficam lentas.' }
 ];
 const decOf = f => f.dec != null ? f.dec : (['phi', 'gc', 'gd', 'gsat', 'gw'].includes(f.key) ? 1 : 2);
@@ -2616,11 +2666,11 @@ function soilCard(A) {
 function puncCalc(m) {
   const p = m.p; if (!(p.Pv > 0)) return null;
   const P = Arm.mat(p), cover = Math.max(0, -m.z.topTop), a1 = Math.max(0.05, +p.av || 0.2) + 2 * cover, d = p.es - p.dl / 100;
-  const open = (m.vol.openArea || 0) > 0, Fsd = p.gq * p.Pv, fcd = p.fck / p.gmc, av2 = 1 - p.fck / 250, rho = 0.0015;
+  const open = (m.vol.openArea || 0) > 0, cmc = cmCoef(p, cover), Fsd = cmc.fCM * p.Pv, fcd = p.fck / p.gmc, av2 = 1 - p.fck / 250, rho = 0.0015;
   const u0 = 4 * a1, u1 = 4 * a1 + 2 * Math.PI * 2 * d;
   const t0 = Fsd / (u0 * d) / 1000, t1 = Fsd / (u1 * d) / 1000, tR2 = 0.27 * av2 * fcd, tR1 = 0.13 * (1 + Math.sqrt(20 / (d * 100))) * Math.cbrt(100 * rho * p.fck);
   const vao = m.circ ? p.D : Math.min(p.B, p.L), alcanca = a1 / 2 + 2 * d >= vao / 2;
-  return { open, a1, d, Fsd, u0, u1, t0, t1, tR1, tR2, rho, alcanca, cover, ok0: t0 <= tR2, ok1: t1 <= tR1 };
+  return { open, cmc, gqcm: p.gqcm, Pv: p.Pv, a1, d, Fsd, u0, u1, t0, t1, tR1, tR2, rho, alcanca, cover, ok0: t0 <= tR2, ok1: t1 <= tR1 };
 }
 function puncHtml(m) {
   const c = puncCalc(m);
@@ -2631,7 +2681,7 @@ function puncHtml(m) {
     r(`C (face da área carregada), u<sub>0</sub> = ${fmt(c.u0, 2)} m: τ<sub>Rd2</sub> = 0,27·α<sub>v2</sub>·f<sub>cd</sub>`, c.t0, c.tR2, c.ok0) +
     (c.alcanca ? `<tr><td class="l" colspan="4">C′ (a 2d da área carregada) chega aos apoios: a carga é transmitida direto às paredes e a punção em C′ não governa; o cortante está no modelo de elementos finitos.</td></tr>` :
       r(`C′ (a 2d), u<sub>1</sub> = ${fmt(c.u1, 2)} m: τ<sub>Rd1</sub> = 0,13·(1 + √(20/d))·(100·ρ·f<sub>ck</sub>)<sup>1/3</sup>, ρ = ${fmt(c.rho * 100, 2)} %`, c.t1, c.tR1, c.ok1)) +
-    `</tbody></table><p class="msg" style="margin-top:8px">F<sub>Sd</sub> = γ<sub>q</sub>·CM = ${fmt(c.Fsd, 1)} kN em quadrado de ${fmt(c.a1, 2)} m no topo da laje (lado a + 2·cobertura de solo de ${fmt(c.cover, 2)} m, espraiamento a 45°); d = ${fmt(c.d * 100, 1)} cm. τ<sub>Rd1</sub> com a taxa mínima de 0,15 % (a favor da segurança). A flexão e o cortante do veículo entram no modelo de elementos finitos e na verificação das armaduras da laje de topo.</p>`;
+    `</tbody></table><p class="msg" style="margin-top:8px">F<sub>Sd</sub> = γ<sub>q,CM</sub> · φ · CM = ${fmt(c.gqcm, 2)} × ${fmt(c.cmc.phi, 3)} × ${fmt(c.Pv, 1)} = ${fmt(c.Fsd, 1)} kN em quadrado de ${fmt(c.a1, 2)} m no topo da laje (lado a + 2·cobertura de solo de ${fmt(c.cover, 2)} m, espraiamento a 45°); d = ${fmt(c.d * 100, 1)} cm. τ<sub>Rd1</sub> com a taxa mínima de 0,15 % (a favor da segurança). A flexão e o cortante do veículo entram no modelo de elementos finitos e na verificação das armaduras da laje de topo.</p>`;
 }
 function lc1(t) { return t ? t.charAt(0).toLowerCase() + t.slice(1) : ''; }
 function soilTableHtml(A) {
@@ -3236,14 +3286,22 @@ async function buildMemorialFull(D) {
     ...(p.ba > 0 ? [['Água sobre a aba, para baixo', 'aba inferior', nr(aux.qAbaWC || 0), 'variável']] : [])
   ];
   body.push(table([3606, 2300, 2200, 2100], ['Ação', 'Posição', 'Valor', 'Natureza'], rowsAct));
-  body.push(txt('Hipóteses de ação variável, que não atuam juntas: (1) sem sobrecarga, só permanentes; (2) sobrecarga q no terreno, sobre a laje de topo e a aba e como empuxo K · q nas paredes; ' + (p.Pv > 0 ? `(3) veículo, carga móvel CM = ${fmt(p.Pv, 1)} kN na laje de topo, com a sobrecarga q_CM = ${fmt(aux.qcm, 1)} kN/m² no terreno junto às paredes (NBR 11682:2009), que gera o empuxo K · q_CM = ${fmt(aux.KqCM, 2)} kN/m².` : '(3) veículo: não considerado (CM = 0).') + ' Permanentes a 1,0 ou γ_g; variáveis a 0 ou γ_q; ψ_1 no ELS frequente.', { sz: 16 }));
-  body.push(txt(`Combinações: ELU com cada ação permanente multiplicada por 1,0 ou γ_g = ${fmt(p.gg, 2)} e cada parcela da sobrecarga (vertical e lateral) por 0 ou γ_q = ${fmt(p.gq, 2)}, nas 16 combinações; ELS frequente g + ψ_1 q, com ψ_1 = ${fmt(p.psi1, 2)}.` + (aux.hag > 0 ? ` Com água interna: caixa cheia em operação (as 16 combinações com a água a 1,0 ou γ_g, 32 no total) e teste de estanqueidade (estrutura completa, cheia, sem reaterro, sem água externa e sem sobrecarga: peso próprio e água a 1,0 ou γ_g, 4 combinações). A fissuração com água usa w_{k,lim} de estanqueidade = ${fmt(p.wlimE, 2)} mm.` : '') + ' Etapa construtiva: 4 combinações (peso e água a 1,0 ou γ_g).'));
+  body.push(txt('Hipóteses de ação variável, que não atuam juntas: (1) sem sobrecarga, só permanentes; (2) sobrecarga q no terreno, sobre a laje de topo e a aba e como empuxo K · q nas paredes; ' + (p.Pv > 0 ? `(3) veículo, carga móvel CM = ${fmt(p.Pv, 1)} kN na laje de topo, com a sobrecarga q_CM = ${fmt(aux.qcm, 1)} kN/m² no terreno junto às paredes (NBR 11682:2009), que gera o empuxo K · q_CM = ${fmt(aux.KqCM, 2)} kN/m².` : '(3) veículo: não considerado (CM = 0).'), { sz: 16 }));
+  {
+    const cd = coefData(p, Math.max(0, -z.topTop)), nV = p.Pv > 0 ? 7 : 4;
+    body.push(txt('Coeficientes de ponderação das ações no ELU', { sz: 16, b: true }));
+    body.push(table([4006, 1700, 2200, 2300], ['Ação', 'Favorável', 'Desfavorável, sem veículo', 'Desfavorável, com veículo'], cd.rows.map(r => [r[0], { t: r[1], al: 'center' }, { t: r[2], al: 'center' }, { t: r[3], al: 'center' }])));
+    if (cd.cm) body.push(txt(`${cd.civTxt}; ${cd.phiTxt}.`, { sz: 16 }));
+    body.push(txt(cd.note, { sz: 16 }));
+    body.push(txt(`Combinações: ELU com cada ação permanente a 1,0 ou ao valor desfavorável e cada parcela variável a 0 ou ao seu coeficiente, nas ${4 * nV} combinações da caixa vazia; ELS frequente com ψ_1 = ${fmt(p.psi1, 2)}.` + (aux.hag > 0 ? ` Com água interna: caixa cheia em operação (as mesmas ${4 * nV} combinações com a água a 1,0 ou ao valor desfavorável, ${8 * nV} no total) e teste de estanqueidade (estrutura completa, cheia, sem reaterro, sem água externa e sem sobrecarga: peso próprio e água a 1,0 ou γ_g = ${fmt(p.gg, 2)}, 4 combinações). A fissuração com água usa w_{k,lim} de estanqueidade = ${fmt(p.wlimE, 2)} mm.` : '') + ` Etapa construtiva: 4 combinações (peso e água a 1,0 ou γ_g = ${fmt(p.gg, 2)}).`));
+  }
   body.push(H2('2.2 Diagramas de momento fletor e esforço cortante'));
   const cFull = (fe.cases || []).find(c => /^Teste de estanqueidade: ELU/.test(c[1])), iFull = cFull ? cFull[0] : 15;
+  const cAll = (fe.cases || []).find(c => /^Caixa vazia: ELU com todas as ações majoradas \(sobrecarga q\)/.test(c[1])), iAll = cAll ? cAll[0] : 15;
   body.push(txt((circ ? 'Corte pelo diâmetro (modelo axissimétrico), pelos eixos dos elementos. ' : 'Pelas faixas centrais (eixos dos elementos). ') + 'Momentos em kN·m/m desenhados do lado tracionado; cortantes e normais em kN/m (tração +). Caso: caixa vazia, ELU com todas as ações majoradas' + (cFull ? '; nos diagramas de esforço anelar e normal, teste de estanqueidade (ELU: caixa cheia, sem reaterro), que é o caso de maior tração' : '') + '. Os trechos tracejados ficam dentro dos nós parede-laje e não entram no dimensionamento.', { color: C.muted }));
   const KN = { M: 'Momento fletor', V: 'Esforço cortante', N: 'Esforço normal', Nt: 'Esforço normal anelar N_θ', Mt: 'Momento anelar M_θ' };
-  const strips = circ ? [['B', 'M', 15], ['B', 'V', 15], ['B', 'Nt', iFull], ['B', 'Mt', iFull]]
-    : [['B', 'M', 15], ['B', 'V', 15], ['L', 'M', 15], ['L', 'V', 15], ['P', 'M', 15], ['P', 'V', 15]].concat(cFull ? [['P', 'N', iFull], ['P', 'M', iFull]] : []);
+  const strips = circ ? [['B', 'M', iAll], ['B', 'V', iAll], ['B', 'Nt', iFull], ['B', 'Mt', iFull]]
+    : [['B', 'M', iAll], ['B', 'V', iAll], ['L', 'M', iAll], ['L', 'V', iAll], ['P', 'M', iAll], ['P', 'V', iAll]].concat(cFull ? [['P', 'N', iFull], ['P', 'M', iFull]] : []);
   const sIdx = [];
   for (const [v, k, c] of strips) sIdx.push(await addImg(printSvg(stripFigure(fe, A, v, k, c)), 1.8));
   const sName = { B: circ ? 'corte pelo diâmetro' : 'corte B (y = 0)', L: 'corte L (x = 0)', P: 'planta das paredes, meia altura' };
@@ -3303,7 +3361,7 @@ async function buildMemorialFull(D) {
       body.push(H2('2.6 Punção na laje de topo (veículo)'));
       if (c.open) body.push(txt('Laje de topo com abertura: a tampa leva a carga do veículo às bordas da abertura, sem carga concentrada na laje; a flexão e o cortante dessa carga estão no modelo e nas armaduras.'));
       else {
-        body.push(txt(`F_Sd = γ_q · CM = ${fmt(p.gq, 2)} × ${fmt(p.Pv, 1)} = ${fmt(c.Fsd, 1)} kN, em quadrado de ${fmt(c.a1, 2)} m no topo da laje (lado ${fmt(+p.av, 2)} m + 2 × ${fmt(c.cover, 2)} m de cobertura, espraiamento a 45°); d = ${fmt(c.d * 100, 1)} cm (NBR 6118:2026, 19.5).`));
+        body.push(txt(`F_Sd = γ_q,CM · φ · CM = ${fmt(p.gqcm, 2)} × ${fmt(c.cmc.phi, 3)} × ${fmt(p.Pv, 1)} = ${fmt(c.Fsd, 1)} kN, em quadrado de ${fmt(c.a1, 2)} m no topo da laje (lado ${fmt(+p.av, 2)} m + 2 × ${fmt(c.cover, 2)} m de cobertura, espraiamento a 45°); d = ${fmt(c.d * 100, 1)} cm (NBR 6118:2026, 19.5).`));
         body.push(txt(`Contorno C: u_0 = ${fmt(c.u0, 2)} m, τ_Sd = ${fmt(c.t0, 3)} MPa ${c.ok0 ? '≤' : '>'} τ_Rd2 = 0,27·α_v2·f_cd = ${fmt(c.tR2, 3)} MPa: ${c.ok0 ? 'atende' : 'não atende'}.`));
         body.push(txt(c.alcanca ? 'Contorno C′ (a 2d) chega aos apoios: a carga vai direto às paredes e a punção em C′ não governa.' : `Contorno C′ (a 2d): u_1 = ${fmt(c.u1, 2)} m, τ_Sd = ${fmt(c.t1, 3)} MPa ${c.ok1 ? '≤' : '>'} τ_Rd1 = ${fmt(c.tR1, 3)} MPa (com ρ = 0,15 %, a favor da segurança): ${c.ok1 ? 'atende' : 'não atende'}.`));
       }
@@ -3686,6 +3744,7 @@ if (typeof document !== 'undefined') {
       wrap.appendChild(lab);
     }
     if (g.note) wrap.insertAdjacentHTML('beforeend', `<p class="gnote">${g.note}</p>`);
+    if (g.html) wrap.insertAdjacentHTML('beforeend', g.html);
     el('f-' + g.sec).appendChild(wrap);
   });
   el('reset').addEventListener('click', () => {
@@ -4026,6 +4085,7 @@ if (typeof document !== 'undefined') {
     else el('fig').innerHTML = drawSection(m, stage === 'oper');
     if (stage !== '3d') el('figcap').textContent = stage === 'oper' ? `Seção transversal ${m.circ ? 'pelo diâmetro' : 'pela largura B'}, em escala, na etapa de operação. O diagrama de empuxo é esquemático.${m.p.agua ? ' A água interna entra só nos esforços.' : ''}` : (m.circ ? 'Seção transversal pelo diâmetro' : 'Seção transversal pela largura B') + ', em escala, na etapa construtiva: escavação aberta, sem solo encostado nas paredes (folga ilustrativa), com água até o nível do lençol.';
     el('weights').innerHTML = weightsTable(m);
+    { const ct = el('coefTab'); if (ct) ct.innerHTML = coefTableHtml(m); }
     el('summary').innerHTML = summaryHtml(m);
     renderFE(m);
     if (invalid.size === 0) { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
