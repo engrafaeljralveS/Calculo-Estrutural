@@ -42,7 +42,7 @@ label{font-size:13px;color:var(--mut);display:block}.row{display:flex;flex-wrap:
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
 <div class="band">
-<h1>Chapas de Ligação · v1.0</h1>
+<h1>Chapas de Ligação · v1.1</h1>
 <div class="tabs" role="tablist"><button role="tab" data-t="tab-calc" aria-selected="true">Cálculo</button><button role="tab" data-t="tab-teo" aria-selected="false">Teoria e roteiro</button></div>
 <section class="pane" id="tab-calc">
 
@@ -62,19 +62,46 @@ label{font-size:14px;color:var(--mut);display:block}
  <div class="row"><button data-p="L1">Ligação L1</button><button data-p="L2">Ligação L2</button><button data-p="L5">Ligação L5</button></div>
  <p class="note">Os modelos trazem a geometria dos desenhos. As forças são de exemplo: troque pelas do seu cálculo.</p>
 <style>.fig{position:relative;min-height:380px;background:var(--pl);border:1px solid var(--mut)}.fig>svg{position:absolute;inset:0;width:100%;height:100%}.leg{font-size:13px;color:var(--mut);margin-top:6px}</style>
- <div class="fig"><svg id="sv" role="img" aria-label="Desenho da ligação com as forças nas barras"></svg></div>
- <p class="leg"><span style="color:var(--ng)">■</span> compressão (seta apontando para o nó) · <span style="color:#1565c0">■</span> tração (seta saindo do nó) · amarelo: chapa · cinza escuro: banzo. O desenho se atualiza conforme você edita as barras.</p>
+ <div class="figs">
+  <div><h3 class="fh">Esforços nas barras</h3>
+   <div class="fig"><svg id="sv" role="img" aria-label="Desenho da ligação com as forças nas barras"></svg></div>
+   <p class="leg"><span style="color:var(--ng)">■</span> compressão (seta apontando para o nó) · <span style="color:#1565c0">■</span> tração (seta saindo do nó) · amarelo: chapa · cinza escuro: banzo.</p></div>
+  <div><h3 class="fh">Dimensões da chapa <span class="fsel"><label for="selb">Barra cotada</label><select id="selb"></select></span></h3>
+   <div class="fig det"><svg id="sd" role="img" aria-label="Desenho da chapa em escala com as dimensões da barra escolhida"></svg></div>
+   <p class="leg">Desenho em escala, com as barras numeradas na ordem da tabela e as dimensões da barra escolhida (clique numa linha da tabela de barras para escolher). <span style="color:#d9480f">■</span> cordões de solda · <span style="color:#2b6cb0">- -</span> espraiamento de Whitmore a 30° · <span style="color:var(--ng)">■</span> seção de Whitmore L<sub>w</sub>. A solda começa a L<sub>c</sub> do ponto de trabalho, ao longo do eixo da barra: a posição é esquemática; meça L<sub>c</sub> no seu desenho.</p></div>
+ </div>
+ <details class="dic" open><summary>O que é cada dimensão</summary>
+ <table class="stack"><thead><tr><th>Campo</th><th>Significado</th></tr></thead><tbody>
+ <tr><td>t</td><td>Espessura da chapa de ligação (gusset).</td></tr>
+ <tr><td>θ</td><td>Ângulo do eixo da barra, medido a partir do eixo do banzo, no sentido anti-horário.</td></tr>
+ <tr><td>Aba b</td><td>Largura da aba da cantoneira que encosta na chapa (aba ligada). Os dois cordões de solda correm ao longo das bordas dessa aba, então b é também a distância entre eles. Ex.: L 1¼" → b = 31,75 mm.</td></tr>
+ <tr><td>L solda/linha</td><td>Comprimento de cada um dos dois cordões de solda, ao longo da barra.</td></tr>
+ <tr><td>a solda</td><td>Perna (lado) do filete de solda da barra.</td></tr>
+ <tr><td>L<sub>w</sub> = b + 2·L·tg 30°</td><td>Largura de Whitmore: a força entra pelo início dos cordões e se espalha a 30° para cada lado até o fim da solda, onde trabalha a largura L<sub>w</sub>. É a largura usada na tração e na flambagem.</td></tr>
+ <tr><td>L<sub>w</sub> máx</td><td>Largura de chapa realmente disponível na seção de Whitmore, se a chapa ou outra barra cortar o espraiamento (0 = sem limite).</td></tr>
+ <tr><td>L<sub>c</sub> Thornton</td><td>Comprimento livre de chapa entre a seção de Whitmore (fim da solda) e a borda apoiada (banzo ou outra barra): média (L<sub>1</sub> + L<sub>2</sub> + L<sub>3</sub>)/3, medidos no centro e nas pontas da seção de Whitmore. Usado na flambagem da barra comprimida.</td></tr>
+ <tr><td>K</td><td>Coeficiente de flambagem da chapa: 0,65 com a chapa travada nas duas pontas; 1,2 com borda livre em balanço.</td></tr>
+ <tr><td>L<sub>int</sub></td><td>Comprimento da chapa soldado ao banzo (interface chapa–banzo). 0 = sem banzo.</td></tr>
+ <tr><td>a solda interface</td><td>Perna do filete que liga a chapa ao banzo (dois cordões ao longo de L<sub>int</sub>).</td></tr>
+ <tr><td>e</td><td>Distância entre o ponto de trabalho (onde os eixos das barras se cruzam) e a face do banzo; gera o momento M = H·e na interface.</td></tr>
+ </tbody></table></details>
 
  <h2>Material, chapa e interface com o banzo</h2>
  <div class="grid" id="gen"></div>
  <p class="note">Se não houver interface com o banzo (caso da L5, chapa de cruzamento), use L<sub>int</sub> = 0.</p>
 
  <h2>Barras ligadas à chapa</h2>
- <div class="scroll"><table class="mt"><thead><tr><th>Barra</th><th>N<sub>Sd</sub> (kN)</th><th>θ (°)</th><th>Aba b (mm)</th><th>L solda/linha (mm)</th><th>a solda (mm)</th><th>L<sub>c</sub> Thornton (mm)</th><th>K</th><th>L<sub>w</sub> máx (mm)</th><th></th></tr></thead><tbody id="mb"></tbody></table></div>
+ <div class="scroll"><table class="mt"><thead><tr><th>Barra</th><th>N<sub>Sd</sub> (kN)</th><th>θ (°)</th><th title="Largura da aba ligada da cantoneira">Aba b (mm)</th><th>L solda/linha (mm)</th><th>a solda (mm)</th><th>L<sub>c</sub> Thornton (mm)</th><th>K</th><th>L<sub>w</sub> máx (mm)</th><th></th></tr></thead><tbody id="mb"></tbody></table></div>
  <div class="row"><button id="add">Adicionar barra</button></div>
  <p class="note">θ é o ângulo da barra medido a partir do eixo do banzo. L<sub>c</sub> é o comprimento livre médio da chapa (L1+L2+L3)/3, pelo método de Thornton. Em L<sub>w</sub> máx, informe a largura real disponível na chapa, se for menor que a de Whitmore (0 = sem limite).</p>
 
-<style>.bar{height:8px;background:var(--pl);margin-top:3px}.bar i{display:block;height:100%}</style>
+<style>.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px;align-items:start}
+.fh{margin:6px 0 6px;font-size:18px;display:flex;flex-wrap:wrap;align-items:center;gap:10px;justify-content:space-between}
+.fsel{display:flex;align-items:center;gap:6px;font:400 13px "IBM Plex Sans",sans-serif}.fsel label{white-space:nowrap}.fsel select{min-height:32px;padding:3px 6px;font-size:14px;width:auto;max-width:220px}
+.fig.det{background:var(--sheet);min-height:520px}.fig{min-height:420px}
+.dic{margin-top:12px;background:var(--sheet);border:1px solid var(--pl);padding:8px 12px}.dic summary{cursor:pointer;font-weight:600}.dic td:first-child{white-space:nowrap;font-weight:600;width:1%}
+tr.selrow td{background:var(--acs)}
+.bar{height:8px;background:var(--pl);margin-top:3px}.bar i{display:block;height:100%}</style>
  <h2>Resultados por barra</h2>
  <table class="stack"><thead><tr><th>Barra</th><th>Verificação</th><th>Solicitante</th><th>Resistente</th><th>Aproveitamento</th></tr></thead><tbody id="res"></tbody></table>
 
@@ -215,7 +242,73 @@ function draw(){const sv=document.getElementById('sv');const W=sv.clientWidth,Hh
    o+=`<line x1="${cx+x1*c*sc}" y1="${cy-y1*s*sc}" x2="${cx+x2*c*sc}" y2="${cy-y2*s*sc}" stroke="${col}" stroke-width="3" marker-end="url(#ah)"/>`;
    const tx=cx+365*c*sc,ty=cy-365*s*sc;o+=`<text x="${tx}" y="${ty}" font-size="13" font-weight="700" text-anchor="${c>0.3?'start':c<-0.3?'end':'middle'}" fill="${col}">${esc(Math.abs(N).toLocaleString('pt-BR'))} kN · ${esc(v[2])}°</text>`}});
  o+=`<circle cx="${cx}" cy="${cy}" r="4" fill="${ink}"/>`;sv.innerHTML=o}
-const ro=new ResizeObserver(draw);ro.observe(document.getElementById('sv'));
+let sel=0;
+function hull(P){P=P.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);const lo=[],up=[];
+ for(const p of P){while(lo.length>1&&cr(lo[lo.length-2],lo[lo.length-1],p)<=0)lo.pop();lo.push(p)}
+ for(const p of P.reverse()){while(up.length>1&&cr(up[up.length-2],up[up.length-1],p)<=0)up.pop();up.push(p)}
+ return lo.slice(0,-1).concat(up.slice(0,-1))}
+function drawDet(){const sv=document.getElementById('sd');const W=sv.clientWidth,Hh=sv.clientHeight;if(!W)return;
+ const gv=k=>parseFloat(document.getElementById('g_'+k).value)||0,t=gv('t'),Li=gv('Li'),e=gv('e'),ai=gv('ai');
+ const B=[...mb.rows].map(tr=>{const v=[...tr.querySelectorAll('input')].map(i=>i.value);const [N,th,b,L,a,Lc,K,Lmax]=v.slice(1).map(x=>parseFloat(x)||0);
+  const r=th*Math.PI/180,u=[Math.cos(r),Math.sin(r)],n=[-u[1],u[0]];let Lw=b+2*L*Math.tan(Math.PI/6);if(Lmax>0)Lw=Math.min(Lw,Lmax);
+  const d0=Math.max(Lc,5),d1=d0+Math.max(L,1);return {nm:v[0],N,th,b:Math.max(b,1),L,a,Lc,Lw,u,n,d0,d1}});
+ if(!B.length){sv.innerHTML='';return}
+ if(sel>=B.length)sel=0;
+ const pt=(d,w,o)=>[d*o.u[0]+w*o.n[0],d*o.u[1]+w*o.n[1]];
+ const side=B.reduce((s,o)=>s+o.u[1],0)>=0?1:-1,yI=-side*e,hasB=Li>0;
+ const HP=[];B.forEach(o=>{HP.push(pt(o.d0,o.Lw/2+12,o),pt(o.d0,-o.Lw/2-12,o),pt(o.d1+12,o.b/2+12,o),pt(o.d1+12,-o.b/2-12,o))});
+ if(hasB){HP.push([-Li/2,yI],[Li/2,yI])}else{HP.push([0,15],[0,-15],[15,0],[-15,0])}
+ const pl=hull(HP);
+ const ext=[];pl.forEach(p=>ext.push(p));B.forEach(o=>{ext.push(pt(o.d1+70,o.b/2,o),pt(o.d1+70,-o.b/2,o),pt(o.d1+96,0,o))});
+ const xs0=Math.min(...ext.map(p=>p[0])),xs1=Math.max(...ext.map(p=>p[0]));
+ const bh=30;if(hasB){ext.push([xs0-20,yI-side*bh],[xs1+20,yI-side*bh])}
+ let X0=Math.min(...ext.map(p=>p[0])),X1=Math.max(...ext.map(p=>p[0])),Y0=Math.min(...ext.map(p=>p[1])),Y1=Math.max(...ext.map(p=>p[1]));
+ const ch=104,DH=Hh-ch-16,px=40,py=34,sc=Math.min((W-2*px)/Math.max(X1-X0,1),(DH-2*py)/Math.max(Y1-Y0,1));
+ const ox=W/2-(X0+X1)/2*sc,oy=DH/2+(Y0+Y1)/2*sc,Q=p=>[ox+p[0]*sc,oy-p[1]*sc],PS=p=>Q(p).map(v=>v.toFixed(1)).join(',');
+ const ink='#1f2b37',fx=v=>Number(v).toLocaleString('pt-BR',{maximumFractionDigits:1});
+ let o='<defs><marker id="da" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1.5L10,5L0,8.5z" fill="'+ink+'"/></marker></defs>';
+ o+=`<polygon points="${pl.map(PS).join(' ')}" fill="#ffe680" stroke="#111" stroke-width="1.4"/>`;
+ if(hasB){const a=Q([xs0-20,yI]),b=Q([xs1+20,yI-side*bh]);o+=`<rect x="${Math.min(a[0],b[0])}" y="${Math.min(a[1],b[1])}" width="${Math.abs(b[0]-a[0])}" height="${Math.abs(b[1]-a[1])}" fill="#555"/>`;
+  const lb=Q([xs0-14,yI-side*bh/2]);o+=`<text x="${lb[0]}" y="${lb[1]+4}" font-size="12" fill="#fff">Banzo</text>`}
+ const dim=(p1,p2,off,lab,col)=>{col=col||ink;const dx=p2[0]-p1[0],dy=p2[1]-p1[1],l=Math.hypot(dx,dy)||1,nx=-dy/l,ny=dx/l,a=[p1[0]+nx*off,p1[1]+ny*off],b=[p2[0]+nx*off,p2[1]+ny*off],ex=off>0?3:-3,a2=[a[0]+nx*ex/sc,a[1]+ny*ex/sc],b2=[b[0]+nx*ex/sc,b[1]+ny*ex/sc];
+  let s=`<line x1="${Q(p1)[0]}" y1="${Q(p1)[1]}" x2="${Q(a2)[0]}" y2="${Q(a2)[1]}" stroke="${col}" stroke-width=".7"/><line x1="${Q(p2)[0]}" y1="${Q(p2)[1]}" x2="${Q(b2)[0]}" y2="${Q(b2)[1]}" stroke="${col}" stroke-width=".7"/>`;
+  s+=`<line x1="${Q(a)[0]}" y1="${Q(a)[1]}" x2="${Q(b)[0]}" y2="${Q(b)[1]}" stroke="${col}" stroke-width="1" marker-start="url(#da)" marker-end="url(#da)"/>`;
+  const m=Q([(a[0]+b[0])/2+nx*7/sc*Math.sign(off||1),(a[1]+b[1])/2+ny*7/sc*Math.sign(off||1)]);let ang=-Math.atan2(dy,dx)*180/Math.PI;if(ang>90)ang-=180;if(ang<-90)ang+=180;
+  return s+`<text x="${m[0]}" y="${m[1]}" font-size="12" font-weight="600" fill="${col}" text-anchor="middle" dominant-baseline="middle" transform="rotate(${ang.toFixed(1)} ${m[0]} ${m[1]})" paint-order="stroke" stroke="#fff" stroke-width="3">${lab}</text>`};
+ B.forEach((b,i)=>{const s=i===sel;const c=[pt(b.d0,b.b/2,b),pt(b.d1+70,b.b/2,b),pt(b.d1+70,-b.b/2,b),pt(b.d0,-b.b/2,b)];
+  o+=`<polygon points="${c.map(PS).join(' ')}" fill="${s?'#7d8a97':'#b7c0c9'}" stroke="#111" stroke-width="${s?1.4:.8}"/>`;
+  [1,-1].forEach(k=>{const p1=Q(pt(b.d0,k*b.b/2,b)),p2=Q(pt(b.d1,k*b.b/2,b));o+=`<line x1="${p1[0]}" y1="${p1[1]}" x2="${p2[0]}" y2="${p2[1]}" stroke="#d9480f" stroke-width="${s?4:2.5}" stroke-linecap="round"/>`});
+  const tp=Q(pt(b.d1+84,0,b));o+=`<circle cx="${tp[0]}" cy="${tp[1]}" r="10" fill="${s?'#2b6cb0':'#fff'}" stroke="#2b6cb0"/><text x="${tp[0]}" y="${tp[1]+.5}" font-size="12" font-weight="700" fill="${s?'#fff':'#2b6cb0'}" text-anchor="middle" dominant-baseline="middle">${i+1}</text>`;
+  const ax1=Q([0,0]),ax2=Q(pt(b.d1+70,0,b));o+=`<line x1="${ax1[0]}" y1="${ax1[1]}" x2="${ax2[0]}" y2="${ax2[1]}" stroke="${ink}" stroke-width=".6" stroke-dasharray="10 3 2 3"/>`});
+ const b=B[sel];
+ [1,-1].forEach(k=>{const p1=Q(pt(b.d1,k*b.b/2,b)),p2=Q(pt(b.d0,k*b.Lw/2,b));o+=`<line x1="${p1[0]}" y1="${p1[1]}" x2="${p2[0]}" y2="${p2[1]}" stroke="#2b6cb0" stroke-width="1.3" stroke-dasharray="5 4"/>`});
+ {const p1=Q(pt(b.d0,b.Lw/2,b)),p2=Q(pt(b.d0,-b.Lw/2,b));o+=`<line x1="${p1[0]}" y1="${p1[1]}" x2="${p2[0]}" y2="${p2[1]}" stroke="#c0141c" stroke-width="3"/>`}
+ const sg=b.u[1]*side>=0?1:-1;
+ o+=dim(pt(b.d1,b.b/2,b),pt(b.d1,-b.b/2,b),-(14/sc),'b = '+fx(b.b));
+ o+=dim(pt(b.d0,b.b/2,b),pt(b.d1,b.b/2,b),(b.Lw-b.b)/2+16/sc,'L = '+fx(b.L));
+ o+=dim(pt(b.d0,-b.Lw/2,b),pt(b.d0,b.Lw/2,b),-(12/sc),'Lw = '+fx(b.Lw),'#c0141c');
+ o+=dim([0,0],pt(b.d0,0,b),-(b.Lw/2+18/sc),'Lc = '+fx(b.Lc));
+ {const R=Math.min(b.d0*0.7,60/sc*0.9+0),r0=Math.max(R,22/sc),a0=0,a1=b.th*Math.PI/180,p0=Q([r0*Math.cos(a0),r0*Math.sin(a0)]),p1=Q([r0*Math.cos(a1),r0*Math.sin(a1)]),lg=Math.abs(b.th)>180?1:0,sw=b.th>=0?0:1;
+  const ref1=Q([0,0]),ref2=Q([r0*1.6,0]);o+=`<line x1="${ref1[0]}" y1="${ref1[1]}" x2="${ref2[0]}" y2="${ref2[1]}" stroke="${ink}" stroke-width=".8"/>`;
+  o+=`<path d="M${p0[0]},${p0[1]} A${r0*sc},${r0*sc} 0 ${lg} ${sw} ${p1[0]},${p1[1]}" fill="none" stroke="${ink}" stroke-width="1" marker-end="url(#da)"/>`;
+  const am=(a0+a1)/2,pm=Q([(r0+12/sc)*Math.cos(am),(r0+12/sc)*Math.sin(am)]);o+=`<text x="${pm[0]}" y="${pm[1]}" font-size="12" font-weight="600" fill="${ink}" text-anchor="middle" dominant-baseline="middle" paint-order="stroke" stroke="#fff" stroke-width="3">θ = ${fx(b.th)}°</text>`}
+ if(hasB){o+=dim([-Li/2,yI],[Li/2,yI],-side*(bh+14/sc),'Lint = '+fx(Li));if(e>0)o+=dim([0,0],[0,yI],(Li/2+20/sc),'e = '+fx(e))}
+ const wq=Q([0,0]);o+=`<circle cx="${wq[0]}" cy="${wq[1]}" r="3.5" fill="${ink}"/>`;
+ // corte transversal da barra cotada
+ const cw=200,bx=W-cw-8,by=Hh-ch-8,k=Math.min(100/b.b,9),tt=Math.min(Math.max(t*k*0.6,5),14),aa=Math.min(Math.max(b.a*k*0.6,5),12),lw=b.b*k,x0=bx+30,yp=by+76;
+ o+=`<g><rect x="${bx}" y="${by}" width="${cw}" height="${ch}" fill="#fff" stroke="#d9e0e7"/><text x="${bx+6}" y="${by+13}" font-size="11" fill="#5e6b78">Corte da barra cotada</text>`;
+ o+=`<rect x="${bx+6}" y="${yp}" width="${cw-12}" height="${tt}" fill="#ffe680" stroke="#111"/>`;
+ o+=`<rect x="${x0}" y="${yp-6}" width="${lw}" height="6" fill="#7d8a97" stroke="#111"/><rect x="${x0}" y="${yp-52}" width="6" height="46" fill="#7d8a97" stroke="#111"/>`;
+ o+=`<polygon points="${x0},${yp} ${x0-aa},${yp} ${x0},${yp-aa}" fill="#d9480f"/><polygon points="${x0+lw},${yp} ${x0+lw+aa},${yp} ${x0+lw},${yp-aa}" fill="#d9480f"/>`;
+ o+=`<line x1="${x0}" y1="${yp-14}" x2="${x0+lw}" y2="${yp-14}" stroke="${ink}" marker-start="url(#da)" marker-end="url(#da)"/><text x="${x0+lw/2+4}" y="${yp-18}" font-size="11" text-anchor="middle" fill="${ink}">b = ${fx(b.b)}</text>`;
+ o+=`<text x="${x0+lw+aa+3}" y="${yp-3}" font-size="11" fill="#d9480f">a = ${fx(b.a)}</text><text x="${bx+cw-8}" y="${yp+tt+12}" font-size="11" text-anchor="end" fill="${ink}">chapa t = ${fx(t)}</text></g>`;
+ o+=`<text x="10" y="${Hh-10}" font-size="11" fill="#5e6b78">Medidas em mm · interface: a = ${fx(ai)} mm</text>`;
+ sv.innerHTML=o}
+function syncSel(){const sb=document.getElementById('selb');const nm=[...mb.rows].map(tr=>tr.querySelector('input').value);if(sel>=nm.length)sel=0;
+ sb.innerHTML=nm.map((n,i)=>`<option value="${i}"${i===sel?' selected':''}>${i+1} · ${esc(n||('Barra '+(i+1)))}</option>`).join('');[...mb.rows].forEach((tr,i)=>tr.classList.toggle('selrow',i===sel))}
+document.getElementById('selb').addEventListener('change',e=>{sel=+e.target.value;syncSel();drawDet()});
+mb.addEventListener('focusin',e=>{const tr=e.target.closest('tr');if(!tr)return;const i=[...mb.rows].indexOf(tr);if(i>=0&&i!==sel){sel=i;syncSel();drawDet()}});
+const ro=new ResizeObserver(()=>{draw();drawDet()});ro.observe(document.getElementById('sv'));ro.observe(document.getElementById('sd'));
 function load(k){cur=k;const p=P[k];for(const x in p.g)document.getElementById('g_'+x).value=p.g[x];mb.innerHTML='';p.m.forEach(addRow);calc()}
 const f=n=>Number.isFinite(n)?n.toLocaleString('pt-BR',{maximumFractionDigits:1,minimumFractionDigits:1}):'–';
 const bar=u=>`<div class="n">${f(u*100)}%</div><div class="bar"><i style="width:${Math.min(u,1)*100}%;background:${u<=1?'var(--ok)':'var(--ng)'}"></i></div>`;
@@ -248,12 +341,12 @@ function calc(){
  const sl=document.getElementById('seal');sl.className='seal '+(um<=1?'ok':'ng');document.getElementById('umax').textContent=f(um*100)+'%';
  document.getElementById('ugov').textContent=(um<=1?'Atende. ':'Não atende. ')+'Governa: '+gov;
  txt+='\nAPROVEITAMENTO MÁXIMO: '+f(um*100)+'% – '+(um<=1?'ATENDE':'NÃO ATENDE')+' ('+gov+')';
- draw();
+ draw();syncSel();drawDet();
  try{localStorage.setItem('suite_chapas_v1',JSON.stringify({cur,g,m:[...mb.rows].map(tr=>[...tr.querySelectorAll('input')].map(i=>i.value))}))}catch(_){}}
 document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>load(b.dataset.p));
 document.getElementById('add').onclick=()=>{addRow(['Nova barra',0,45,31.75,50,4,50,0.65,0]);calc()};
 document.getElementById('tab-calc').addEventListener('input',calc);
-document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));document.querySelectorAll('.pane').forEach(p=>p.hidden=p.id!==b.dataset.t);if(b.dataset.t==='tab-calc')draw()});
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));document.querySelectorAll('.pane').forEach(p=>p.hidden=p.id!==b.dataset.t);if(b.dataset.t==='tab-calc'){draw();drawDet()}});
 document.getElementById('cp').onclick=()=>{navigator.clipboard.writeText(txt).then(()=>document.getElementById('cpm').textContent='Copiado.').catch(()=>document.getElementById('cpm').textContent='Não foi possível copiar.')};
 let s=null;try{s=JSON.parse(localStorage.getItem('suite_chapas_v1'))}catch(_){}
 if(s&&s.m){if(s.cur)cur=s.cur;for(const k in s.g){const el=document.getElementById('g_'+k);if(el)el.value=s.g[k]}s.m.forEach(addRow);calc()}else load('L1');
