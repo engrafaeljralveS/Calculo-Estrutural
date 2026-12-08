@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chapas de Ligação</title>
+<meta name="claude:search" content="Programa de verificação de chapas de ligação (gusset) de treliças em cantoneiras soldadas pela NBR 8800, com desenho interativo das forças e uma aba de teoria com roteiro de cálculo passo a passo.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* VOICE: técnico, didático. IDEA: prancha clara da suíte. PICTURE: desenho do nó com setas.
+   COLOUR and TYPE: paleta da suíte (#2b6cb0), Barlow Condensed + IBM Plex. LAYOUT: abas Cálculo / Teoria */
+:root{color-scheme:light;--bg:#f4f6f8;--sheet:#fff;--ink:#1f2b37;--mut:#5e6b78;--pl:#d9e0e7;--ac:#2b6cb0;--acs:#e7f0f9;--ok:#0a7d3c;--ng:#c0141c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(16px,3vw,32px) max(3vw,14px);max-width:1180px;margin:auto}
+h1{font:700 32px/1.05 "Barlow Condensed",sans-serif;margin:0 0 10px;letter-spacing:.01em}
+h2{font:700 21px/1.1 "Barlow Condensed",sans-serif;margin:26px 0 10px;letter-spacing:.02em;text-transform:uppercase}
+h3{font:700 20px/1.15 "Barlow Condensed",sans-serif;margin:30px 0 8px;scroll-margin-top:60px}
+.scroll{overflow-x:auto}
+input,select{font:inherit;font-size:16px;width:100%;padding:7px;border:1px solid var(--pl);background:var(--sheet);color:var(--ink);border-radius:5px;min-height:40px}
+input:focus,button:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+button{font:inherit;min-height:40px;padding:0 14px;border:1px solid var(--pl);background:var(--sheet);color:var(--ink);border-radius:5px;cursor:pointer;font-weight:600}
+button:hover{border-color:var(--ac)}button.p{background:var(--ac);color:#fff;border-color:var(--ac)}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;background:var(--sheet)}
+th,td{padding:6px 8px;border-bottom:1px solid var(--pl);text-align:left;vertical-align:middle}th{font-size:13px;color:var(--mut);font-weight:600}
+td.n{text-align:right;white-space:nowrap}
+.tabs{display:flex;gap:4px;border-bottom:3px solid var(--ac);position:sticky;top:0;background:var(--bg);z-index:5;padding-top:6px}
+.tabs button{border-radius:6px 6px 0 0;border-bottom:0;min-height:44px}.tabs button[aria-selected=true]{background:var(--ac);color:#fff;border-color:var(--ac)}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,320px);gap:20px;align-items:end;margin-top:16px}
+.seal{background:var(--sheet);padding:16px;border:1px solid var(--pl);border-left:8px solid var(--ac)}
+.seal b{display:block;font:700 46px/1 "Barlow Condensed",sans-serif}.seal.ok b{color:var(--ok)}.seal.ng b{color:var(--ng)}
+.lead{color:var(--mut);max-width:75ch;margin:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+label{font-size:13px;color:var(--mut);display:block}.row{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.mt input{min-width:70px}.note{font-size:13px;color:var(--mut)}
+.bar{height:8px;background:var(--pl);margin-top:3px}.bar i{display:block;height:100%}
+.fig{position:relative;min-height:380px;background:var(--sheet);border:1px solid var(--pl)}.fig>svg{position:absolute;inset:0;width:100%;height:100%}.leg{font-size:13px;color:var(--mut);margin-top:6px}
+.th{max-width:860px}.th p,.th li{max-width:75ch}
+.toc{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}.toc a{font-size:13px;padding:4px 10px;border:1px solid var(--pl);border-radius:20px;color:var(--ac);text-decoration:none;background:var(--sheet)}
+.eq{background:var(--acs);border-left:4px solid var(--ac);padding:10px 14px;margin:10px 0;font:15px/1.8 "IBM Plex Mono",monospace;overflow-x:auto}
+.t{max-width:560px}.fig2{max-width:440px;background:var(--sheet);border:1px solid var(--pl);padding:8px}.fig2 svg{width:100%;height:auto;display:block}
+.ref li{font-size:14px}
+@media(max-width:700px){.top{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
+<div class="band">
+<h1>Chapas de Ligação · v1.0</h1>
+<div class="tabs" role="tablist"><button role="tab" data-t="tab-calc" aria-selected="true">Cálculo</button><button role="tab" data-t="tab-teo" aria-selected="false">Teoria e roteiro</button></div>
+<section class="pane" id="tab-calc">
+
+ <div class="top">
+  <div><p class="lead">Forças de cálculo (já majoradas): positivo é tração e negativo é compressão. Unidades: kN, mm, MPa.</p></div>
+  <div class="seal" id="seal"><span>Aproveitamento máximo</span><b id="umax">–</b><span id="ugov"></span></div>
+ </div>
+
+<style>
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+label{font-size:14px;color:var(--mut);display:block}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.mt input{min-width:70px}
+.note{font-size:13px;color:var(--mut)}
+</style>
+ <h2>Modelo</h2>
+ <div class="row"><button data-p="L1">Ligação L1</button><button data-p="L2">Ligação L2</button><button data-p="L5">Ligação L5</button></div>
+ <p class="note">Os modelos trazem a geometria dos desenhos. As forças são de exemplo: troque pelas do seu cálculo.</p>
+<style>.fig{position:relative;min-height:380px;background:var(--pl);border:1px solid var(--mut)}.fig>svg{position:absolute;inset:0;width:100%;height:100%}.leg{font-size:13px;color:var(--mut);margin-top:6px}</style>
+ <div class="fig"><svg id="sv" role="img" aria-label="Desenho da ligação com as forças nas barras"></svg></div>
+ <p class="leg"><span style="color:var(--ng)">■</span> compressão (seta apontando para o nó) · <span style="color:#1565c0">■</span> tração (seta saindo do nó) · amarelo: chapa · cinza escuro: banzo. O desenho se atualiza conforme você edita as barras.</p>
+
+ <h2>Material, chapa e interface com o banzo</h2>
+ <div class="grid" id="gen"></div>
+ <p class="note">Se não houver interface com o banzo (caso da L5, chapa de cruzamento), use L<sub>int</sub> = 0.</p>
+
+ <h2>Barras ligadas à chapa</h2>
+ <div class="scroll"><table class="mt"><thead><tr><th>Barra</th><th>N<sub>Sd</sub> (kN)</th><th>θ (°)</th><th>Aba b (mm)</th><th>L solda/linha (mm)</th><th>a solda (mm)</th><th>L<sub>c</sub> Thornton (mm)</th><th>K</th><th>L<sub>w</sub> máx (mm)</th><th></th></tr></thead><tbody id="mb"></tbody></table></div>
+ <div class="row"><button id="add">Adicionar barra</button></div>
+ <p class="note">θ é o ângulo da barra medido a partir do eixo do banzo. L<sub>c</sub> é o comprimento livre médio da chapa (L1+L2+L3)/3, pelo método de Thornton. Em L<sub>w</sub> máx, informe a largura real disponível na chapa, se for menor que a de Whitmore (0 = sem limite).</p>
+
+<style>.bar{height:8px;background:var(--pl);margin-top:3px}.bar i{display:block;height:100%}</style>
+ <h2>Resultados por barra</h2>
+ <table class="stack"><thead><tr><th>Barra</th><th>Verificação</th><th>Solicitante</th><th>Resistente</th><th>Aproveitamento</th></tr></thead><tbody id="res"></tbody></table>
+
+ <h2>Interface chapa–banzo (von Mises)</h2>
+ <table class="stack"><thead><tr><th>Item</th><th>Valor</th><th>Limite</th><th>Aproveitamento</th></tr></thead><tbody id="int"></tbody></table>
+
+<div class="row"><button class="p" id="cp">Copiar resultados em texto</button><span id="cpm" class="note" style="align-self:center"></span></div>
+<p class="note">A teoria, os itens da NBR 8800 usados e o roteiro passo a passo estão na aba “Teoria e roteiro”.</p>
+</section>
+<section class="pane" id="tab-teo" hidden>
+<div class="th">
+<p class="lead">Este guia mostra, passo a passo, como verificar uma chapa de ligação (gusset) que recebe cantoneiras soldadas numa treliça ou contraventamento. Ele segue a NBR 8800:2008 e os métodos consagrados da literatura. A numeração dos itens é a da edição de 2008: confira se a sua edição for outra.</p>
+
+<nav class="toc"><a href="#t1">1. O que é</a><a href="#t2">2. Dados</a><a href="#t3">3. Coeficientes</a><a href="#t4">4. Esforços</a><a href="#t5">5. Whitmore</a><a href="#t6">6. Tração</a><a href="#t7">7. Compressão</a><a href="#t8">8. Bloco</a><a href="#t9">9. Soldas</a><a href="#t10">10. Interface</a><a href="#t11">11. Detalhamento</a><a href="#t12">12. Exemplo</a><a href="#t13">13. Referências</a></nav>
+
+<h3 id="t1">1. O que é a chapa de ligação e por que verificar</h3>
+<p>A chapa de ligação (ou chapa gusset) é a peça que recebe as barras de uma treliça num nó e transfere as forças entre elas e o banzo. A força de cada barra entra na chapa pela solda e se espalha dentro dela. A chapa pode falhar por escoamento, por ruptura, por flambagem (quando a barra está comprimida), por rasgamento de um bloco de material ou pela solda. Por isso a verificação é feita barra por barra e depois na ligação da chapa com o banzo.</p>
+<p><b>Sobre von Mises:</b> na maior parte da chapa, cada barra gera um estado de tensão dominado por uma direção, e a norma verifica por modos de falha (escoamento, ruptura, flambagem). O critério de von Mises entra onde há tensão normal e de cisalhamento ao mesmo tempo na mesma seção: tipicamente na <b>seção da chapa junto ao banzo</b>.</p>
+
+<h3 id="t2">2. Dados de que você precisa</h3>
+<ul>
+<li><b>Aço da chapa:</b> f<sub>y</sub> e f<sub>u</sub>. Para ASTM A36: f<sub>y</sub> = 250 MPa e f<sub>u</sub> = 400 MPa. E = 200 000 MPa.</li>
+<li><b>Eletrodo:</b> E70XX, com f<sub>w</sub> = 485 MPa.</li>
+<li><b>Espessura da chapa t:</b> 1/4" = 6,35 mm; 5/16" = 7,94 mm; 3/8" = 9,53 mm.</li>
+<li><b>Para cada barra:</b> força de cálculo N<sub>Sd</sub> (das combinações últimas, já majorada), ângulo θ em relação ao banzo, largura da aba b da cantoneira ligada, comprimento L de cada cordão de solda e a perna do filete a.</li>
+<li><b>Geometria da chapa:</b> o desenho em escala, para medir larguras e comprimentos livres.</li>
+</ul>
+
+<h3 id="t3">3. Coeficientes de ponderação (NBR 8800, 4.8 e tabela 3)</h3>
+<table class="t"><tr><th>Símbolo</th><th>Uso</th><th>Valor (combinação normal)</th></tr>
+<tr><td>γ<sub>a1</sub></td><td>Escoamento e instabilidade</td><td class="n">1,10</td></tr>
+<tr><td>γ<sub>a2</sub></td><td>Ruptura</td><td class="n">1,35</td></tr>
+<tr><td>γ<sub>w2</sub></td><td>Ruptura do metal da solda</td><td class="n">1,35</td></tr></table>
+
+<h3 id="t4">4. Esforços que chegam à chapa</h3>
+<p>Use as forças axiais das barras obtidas na análise, para as combinações últimas. Convenção deste programa: <b>positivo = tração</b>, <b>negativo = compressão</b>. Faça a verificação para a combinação que dá a maior tração e para a que dá a maior compressão em cada barra, porque o modo de falha muda com o sinal.</p>
+<p>Se a linha de ação das barras não passa pelo mesmo ponto (ponto de trabalho), surge um momento na chapa. Nos desenhos L1, L2 e L5, as barras convergem num ponto, o que minimiza esse efeito.</p>
+
+<h3 id="t5">5. A seção de Whitmore (largura efetiva)</h3>
+<p>A força de uma barra não se distribui na largura toda da chapa. Whitmore (1952) mostrou, em ensaios, que ela se espalha num ângulo de 30° para cada lado a partir do início da ligação. No fim da ligação, a largura que trabalha é:</p>
+<div class="eq">L<sub>w</sub> = b + 2 · L · tg 30° &nbsp;&nbsp; e &nbsp;&nbsp; A<sub>w</sub> = L<sub>w</sub> · t</div>
+<p>onde b é a distância entre os cordões de solda (a aba da cantoneira) e L é o comprimento dos cordões. <b>Se essa largura sair da chapa</b> (passar da borda ou invadir outra barra), use só a parte que cabe dentro da chapa. No programa, isso é o campo "L<sub>w</sub> máx".</p>
+<div class="fig2"><svg viewBox="0 0 420 170" role="img" aria-label="Esquema da seção de Whitmore"><rect x="10" y="10" width="400" height="150" fill="#fff6b3" stroke="#1f2b37"/><rect x="10" y="68" width="170" height="34" fill="#9aa7b4" stroke="#1f2b37"/><line x1="80" y1="68" x2="180" y2="10" stroke="#2b6cb0" stroke-dasharray="5 4"/><line x1="80" y1="102" x2="180" y2="160" stroke="#2b6cb0" stroke-dasharray="5 4"/><line x1="180" y1="20" x2="180" y2="150" stroke="#c0141c" stroke-width="3"/><text x="190" y="88" font-size="13" fill="#c0141c">L<tspan font-size="10" dy="3">w</tspan></text><text x="95" y="62" font-size="12" fill="#2b6cb0">30°</text><text x="20" y="90" font-size="12">cantoneira</text><line x1="80" y1="120" x2="180" y2="120" stroke="#1f2b37"/><text x="118" y="135" font-size="12">L</text></svg></div>
+
+<h3 id="t6">6. Barra tracionada: escoamento e ruptura da chapa (NBR 8800, 5.2 e 6.5)</h3>
+<p>A chapa é tratada como um elemento de ligação tracionado. Verifique os dois estados-limites e fique com o menor:</p>
+<div class="eq">Escoamento: N<sub>t,Rd</sub> = A<sub>w</sub> · f<sub>y</sub> / γ<sub>a1</sub><br>Ruptura: N<sub>t,Rd</sub> = A<sub>e</sub> · f<sub>u</sub> / γ<sub>a2</sub></div>
+<p>Como a ligação é soldada e não há furos, a área líquida é igual à bruta, e para chapas de ligação a NBR 8800 limita a área efetiva a no máximo 0,85 da área bruta quando há furos. Sem furos, A<sub>e</sub> = A<sub>w</sub>.</p>
+<p><b>Atende se:</b> N<sub>Sd</sub> ≤ menor N<sub>t,Rd</sub>.</p>
+
+<h3 id="t7">7. Barra comprimida: flambagem da chapa (NBR 8800, 5.3 e 6.5)</h3>
+<p>A chapa comprimida pode flambar como uma pequena coluna de largura L<sub>w</sub> e espessura t. O comprimento dessa "coluna" vem do <b>método de Thornton (1984)</b>: meça na chapa, a partir do fim da solda, três comprimentos até a borda apoiada (banzo ou outra barra): L<sub>1</sub> no centro da seção de Whitmore e L<sub>2</sub>, L<sub>3</sub> nas extremidades dela. Use a média:</p>
+<div class="eq">L<sub>c</sub> = (L<sub>1</sub> + L<sub>2</sub> + L<sub>3</sub>) / 3</div>
+<p><b>Passo a passo:</b></p>
+<ol>
+<li>Raio de giração da chapa: r = t / √12.</li>
+<li>Coeficiente de flambagem K: 0,65 quando a chapa é travada pelas barras e pelo banzo nas duas pontas (caso usual em nós de treliça); 1,2 quando a chapa fica com borda livre em balanço (Dowswell, 2006; AISC Design Guide 29).</li>
+<li>Índice de esbeltez reduzido: λ<sub>0</sub> = (K · L<sub>c</sub> / r) · √(f<sub>y</sub> / E) / π.</li>
+<li>Fator de redução (NBR 8800, 5.3.3): χ = 0,658<sup>λ0²</sup> se λ<sub>0</sub> ≤ 1,5; χ = 0,877 / λ<sub>0</sub>² se λ<sub>0</sub> &gt; 1,5.</li>
+<li>Resistência: N<sub>c,Rd</sub> = χ · A<sub>w</sub> · f<sub>y</sub> / γ<sub>a1</sub>.</li>
+</ol>
+<p>A NBR 8800 (6.5) permite tomar χ = 1 quando K·L/r ≤ 25 em elementos de ligação comprimidos: a chapa é curta o bastante para não flambar.</p>
+
+<h3 id="t8">8. Colapso por rasgamento em bloco (NBR 8800, 6.5.6)</h3>
+<p>Na barra tracionada, a chapa pode rasgar arrancando um "bloco" com o formato da ligação: dois planos cisalhados ao longo dos cordões de solda e um plano tracionado no fim da cantoneira.</p>
+<div class="eq">F<sub>r,Rd</sub> = (0,60 · f<sub>u</sub> · A<sub>nv</sub> + C<sub>ts</sub> · f<sub>u</sub> · A<sub>nt</sub>) / γ<sub>a2</sub> ≤ (0,60 · f<sub>y</sub> · A<sub>gv</sub> + C<sub>ts</sub> · f<sub>u</sub> · A<sub>nt</sub>) / γ<sub>a2</sub></div>
+<ul><li>A<sub>gv</sub> = A<sub>nv</sub> = 2 · L · t (dois planos ao longo dos cordões; solda não tem furo).</li><li>A<sub>nt</sub> = b · t (plano transversal no fim da ligação).</li><li>C<sub>ts</sub> = 1,0 (tensão de tração uniforme).</li></ul>
+
+<h3 id="t9">9. Soldas de filete (NBR 8800, 6.2)</h3>
+<p><b>9.1 Resistência do metal da solda</b> (tabela 8). A solda de filete trabalha por cisalhamento na garganta efetiva, que vale 0,707·a:</p>
+<div class="eq">F<sub>w,Rd</sub> = 0,60 · f<sub>w</sub> · A<sub>w</sub> / γ<sub>w2</sub>, &nbsp; com A<sub>w</sub> = 0,707 · a · ΣL</div>
+<p><b>9.2 Metal-base</b> junto à solda (tabela 8): F<sub>Rd</sub> = 0,60 · f<sub>y</sub> · A<sub>MB</sub> / γ<sub>a1</sub>, com A<sub>MB</sub> = a · ΣL. Verifique também a espessura da cantoneira, que é o metal-base do outro lado do cordão.</p>
+<p><b>9.3 Limites geométricos</b> (6.2.6):</p>
+<ul><li>Perna mínima (tabela 10, pela parte mais fina): até 6,35 mm → 3 mm; de 6,35 a 12,5 mm → 5 mm; de 12,5 a 19 mm → 6 mm.</li><li>Perna máxima ao longo de uma borda: igual à espessura, se t &lt; 6,35 mm; t − 1,5 mm, se t ≥ 6,35 mm.</li><li>Comprimento efetivo mínimo: 4·a e não menos que 40 mm.</li><li>Em cantoneiras de aba fina (por exemplo 3/16"), confira a perna máxima pela espessura da aba.</li></ul>
+
+<h3 id="t10">10. Ligação da chapa com o banzo (interface) e von Mises</h3>
+<p>Na seção da chapa colada ao banzo, as forças das barras se somam. Decomponha cada força nas direções do banzo:</p>
+<div class="eq">H = Σ N<sub>i</sub> · cos θ<sub>i</sub> (paralela ao banzo → cisalhamento)<br>V = Σ N<sub>i</sub> · sen θ<sub>i</sub> (perpendicular ao banzo → tração ou compressão)<br>M = H · e (se o ponto de trabalho estiver a uma distância e da interface)</div>
+<p>Com A = t · L<sub>int</sub> e W = t · L<sub>int</sub>² / 6:</p>
+<div class="eq">σ = V/A + M/W &nbsp;&nbsp; τ = H/A<br>σ<sub>vm</sub> = √(σ² + 3·τ²) ≤ f<sub>y</sub> / γ<sub>a1</sub> &nbsp;&nbsp; e &nbsp;&nbsp; τ ≤ 0,60 · f<sub>y</sub> / γ<sub>a1</sub></div>
+<p>A NBR 8800 não traz o critério de von Mises de forma explícita para chapas; ele é a forma usual (e conservadora) de combinar σ e τ na mesma seção, como faz o método da força uniforme do AISC.</p>
+<p><b>Solda da interface:</b> com dois cordões ao longo de L<sub>int</sub>, a força por milímetro é a soma vetorial f<sub>r</sub> = √(f<sub>H</sub>² + f<sub>V</sub>²), com f<sub>H</sub> = H / (2·L<sub>int</sub>) e f<sub>V</sub> = V / (2·L<sub>int</sub>) + M / (2·L<sub>int</sub>²/6). Compare com 0,60 · f<sub>w</sub> · 0,707 · a / γ<sub>w2</sub> por milímetro. O AISC recomenda majorar essa força em 25% (fator de ductilidade) para garantir redistribuição; vale usar se a solda estiver no limite.</p>
+
+<h3 id="t11">11. Recomendações de detalhamento</h3>
+<ul>
+<li>Faça as linhas de eixo das barras convergirem num único ponto de trabalho, para não gerar momento na chapa.</li>
+<li>Deixe uma folga de cerca de 2·t entre as pontas das barras e entre a barra e o banzo, para permitir a solda e a rotação.</li>
+<li>Evite bordas livres longas sem enrijecimento em chapas comprimidas. Pelo AISC, a borda livre não deve passar de cerca de 0,75 · t · √(E/f<sub>y</sub>).</li>
+<li>Em cantoneiras, solde de modo que o centro de gravidade da solda fique próximo ao centro de gravidade da cantoneira, ou despreze o efeito apenas em barras de treliça sob carga estática (prática aceita).</li>
+<li>Espessura mínima usual de chapa de ligação: 6,35 mm (1/4").</li>
+</ul>
+
+<h3 id="t12">12. Exemplo resolvido (diagonal tracionada da L1)</h3>
+<p>Dados: chapa t = 6,35 mm em A36; diagonal L 1¼" × 3/16" (b = 31,75 mm) com N<sub>Sd</sub> = +20 kN; dois cordões de L = 50 mm, a = 4 mm, E70XX.</p>
+<ol>
+<li>Whitmore: L<sub>w</sub> = 31,75 + 2·50·tg30° = 89,5 mm; A<sub>w</sub> = 89,5 · 6,35 = 568 mm².</li>
+<li>Escoamento: 568 · 250 / 1,10 = 129,2 kN. Ruptura: 568 · 400 / 1,35 = 168,4 kN. → 129,2 kN.</li>
+<li>Bloco: A<sub>gv</sub> = 2·50·6,35 = 635 mm²; A<sub>nt</sub> = 31,75·6,35 = 202 mm²; F<sub>r,Rd</sub> = (0,6·250·635 + 400·202)/1,35 = 130,4 kN.</li>
+<li>Solda: 0,6 · 485 · 0,707 · 4 · 100 / 1,35 = 61,0 kN.</li>
+<li>Metal-base: 0,6 · 250 · 4 · 100 / 1,10 = 54,5 kN.</li>
+<li>Menor resistência: 54,5 kN ≥ 20 kN → atende (aproveitamento 37%).</li>
+</ol>
+
+<h3 id="t13">13. Referências</h3>
+<ul class="ref">
+<li>ABNT NBR 8800:2008 – Projeto de estruturas de aço e de estruturas mistas de aço e concreto de edifícios.</li>
+<li>Whitmore, R. E. (1952). Experimental investigation of stresses in gusset plates. Univ. of Tennessee.</li>
+<li>Thornton, W. A. (1984). Bracing connections for heavy construction. Engineering Journal, AISC.</li>
+<li>Dowswell, B. (2006). Effective length factors for gusset plate buckling. Engineering Journal, AISC.</li>
+<li>AISC Design Guide 29 – Vertical Bracing Connections: Analysis and Design (Muir e Thornton).</li>
+<li>Pfeil, W.; Pfeil, M. Estruturas de Aço – Dimensionamento Prático. LTC.</li>
+</ul>
+</div>
+</section>
+</div>
+<script>{
+const G=[['fy','f<sub>y</sub> (MPa)',250],['fu','f<sub>u</sub> (MPa)',400],['E','E (MPa)',200000],['fw','f<sub>w</sub> eletrodo (MPa)',485],['t','Espessura t (mm)',6.35],['Li','L<sub>int</sub> chapa no banzo (mm)',200],['ai','a solda interface (mm)',5],['e','Excentricidade e (mm)',0]];
+const P={
+L1:{g:{t:6.35,Li:200,ai:5,e:0},m:[['Diagonal esq. L1¼x3/16',-20,145,31.75,50,4,60,0.65,0],['Montante L1½x3/16',-10,90,38.1,50,4,40,0.65,0],['Diagonal dir. L1¼x3/16',20,35,31.75,50,4,60,0.65,0]]},
+L2:{g:{t:6.35,Li:119,ai:5,e:0},m:[['Montante L1½x3/16',-10,-90,38.1,50,4,40,0.65,80],['Diagonal L1¼x3/16',15,-45,31.75,50,4,50,0.65,0]]},
+L5:{g:{t:6.35,Li:0,ai:4,e:0},m:[['Contravento L1x1/8 (1)',8,45,25.4,40,4,45,0.65,0],['Contravento L1x1/8 (2)',-8,135,25.4,40,4,45,0.65,0],['Contravento L1x1/8 (3)',8,225,25.4,40,4,45,0.65,0],['Contravento L1x1/8 (4)',-8,315,25.4,40,4,45,0.65,0]]}};
+const gen=document.getElementById('gen'),mb=document.getElementById('mb');
+gen.innerHTML=G.map(([k,l,v])=>`<div><label for="g_${k}">${l}</label><input type="number" step="any" id="g_${k}" value="${v}"></div>`).join('');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function addRow(r){const tr=document.createElement('tr');tr.innerHTML=r.map((v,i)=>`<td><input ${i?'type="number" step="any"':''} value="${esc(v)}" aria-label="campo ${i}"></td>`).join('')+'<td><button aria-label="Remover barra">×</button></td>';tr.querySelector('button').onclick=()=>{tr.remove();calc()};mb.appendChild(tr)}
+const SH={L1:[[-100,0],[100,0],[100,30],[75,86],[-75,86],[-100,30]],L2:[[-20,0],[99,0],[99,-30],[74,-80],[-20,-80]],L5:[[-46,-62],[46,-62],[78,-30],[78,30],[46,62],[-46,62],[-78,30],[-78,-30]]};
+let cur='L1';
+function draw(){const sv=document.getElementById('sv');const W=sv.clientWidth,Hh=sv.clientHeight;if(!W)return;
+ const Li=parseFloat(document.getElementById('g_Li').value)||0;const sc=Math.min(W,Hh)/760,cx=W/2,cy=Hh/2,P2=(x,y)=>(cx+x*sc).toFixed(1)+','+(cy-y*sc).toFixed(1);
+ const css=getComputedStyle(document.documentElement),ink=css.getPropertyValue('--ink');
+ let o='<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="context-stroke"/></marker></defs>';
+ if(Li>0)o+=`<rect x="0" y="${cy-(cur==='L2'?0:-0)-10*sc}" width="${W}" height="${Math.max(20*sc,8)}" fill="#555"/><text x="8" y="${cy+Math.max(20*sc,8)+14}" font-size="12" fill="${ink}">Banzo</text>`;
+ o+=`<polygon points="${(SH[cur]||SH.L1).map(p=>P2(p[0],p[1])).join(' ')}" fill="#ffe680" stroke="#111" stroke-width="1.5" opacity=".9"/>`;
+ [...mb.rows].forEach(tr=>{const v=[...tr.querySelectorAll('input')].map(i=>i.value);const N=parseFloat(v[1])||0,th=(parseFloat(v[2])||0)*Math.PI/180,b=parseFloat(v[3])||25;
+  const c=Math.cos(th),s=Math.sin(th),px=-s,py=c,hw=b/2,L0=40,L1=250;
+  o+=`<polygon points="${[[L0*c+hw*px,L0*s+hw*py],[L1*c+hw*px,L1*s+hw*py],[L1*c-hw*px,L1*s-hw*py],[L0*c-hw*px,L0*s-hw*py]].map(p=>P2(p[0],p[1])).join(' ')}" fill="#888" stroke="#111" stroke-width="1"/>`;
+  if(N){const col=N>0?'#1565c0':'var(--ng)',a=270,bb=340;const [x1,y1,x2,y2]=N>0?[a,a,bb,bb]:[bb,bb,a,a];
+   o+=`<line x1="${cx+x1*c*sc}" y1="${cy-y1*s*sc}" x2="${cx+x2*c*sc}" y2="${cy-y2*s*sc}" stroke="${col}" stroke-width="3" marker-end="url(#ah)"/>`;
+   const tx=cx+365*c*sc,ty=cy-365*s*sc;o+=`<text x="${tx}" y="${ty}" font-size="13" font-weight="700" text-anchor="${c>0.3?'start':c<-0.3?'end':'middle'}" fill="${col}">${esc(Math.abs(N).toLocaleString('pt-BR'))} kN · ${esc(v[2])}°</text>`}});
+ o+=`<circle cx="${cx}" cy="${cy}" r="4" fill="${ink}"/>`;sv.innerHTML=o}
+const ro=new ResizeObserver(draw);ro.observe(document.getElementById('sv'));
+function load(k){cur=k;const p=P[k];for(const x in p.g)document.getElementById('g_'+x).value=p.g[x];mb.innerHTML='';p.m.forEach(addRow);calc()}
+const f=n=>Number.isFinite(n)?n.toLocaleString('pt-BR',{maximumFractionDigits:1,minimumFractionDigits:1}):'–';
+const bar=u=>`<div class="n">${f(u*100)}%</div><div class="bar"><i style="width:${Math.min(u,1)*100}%;background:${u<=1?'var(--ok)':'var(--ng)'}"></i></div>`;
+let txt='';
+function calc(){
+ const g={};G.forEach(([k])=>g[k]=parseFloat(document.getElementById('g_'+k).value)||0);
+ const {fy,fu,E,fw,t}=g;let rows='',um=0,gov='',H=0,V=0;txt='VERIFICAÇÃO DE CHAPA DE LIGAÇÃO (NBR 8800)\nt = '+t+' mm; fy = '+fy+' MPa; fu = '+fu+' MPa\n';
+ [...mb.rows].forEach(tr=>{const v=[...tr.querySelectorAll('input')].map(i=>i.value);const nm=v[0];const [N,th,b,L,a,Lc,K,Lmax]=v.slice(1).map(x=>parseFloat(x)||0);
+  const Nn=N*1000,rad=th*Math.PI/180;H+=Nn*Math.cos(rad);V+=Nn*Math.sin(rad);
+  let Lw=b+2*L*Math.tan(Math.PI/6);if(Lmax>0)Lw=Math.min(Lw,Lmax);const Aw=Lw*t;const ck=[];
+  if(N>=0){ck.push(['Whitmore – escoamento (Lw = '+f(Lw)+' mm)',Aw*fy/1.1]);ck.push(['Whitmore – ruptura',Aw*fu/1.35]);
+   const Agv=2*L*t,Ant=b*t;ck.push(['Colapso em bloco',Math.min(0.6*fy*Agv+fu*Ant,0.6*fu*Agv+fu*Ant)/1.35]);}
+  else{const r=t/Math.sqrt(12),l0=(K*Lc/r)*Math.sqrt(fy/E)/Math.PI,chi=l0<=1.5?Math.pow(0.658,l0*l0):0.877/(l0*l0);
+   ck.push(['Flambagem (Lw = '+f(Lw)+' mm, λ0 = '+l0.toFixed(2)+', χ = '+chi.toFixed(3)+')',chi*Aw*fy/1.1]);}
+  ck.push(['Solda filete a = '+a+' mm',0.6*fw*0.707*a*2*L/1.35]);ck.push(['Metal-base junto à solda',0.6*fy*a*2*L/1.1]);
+  txt+='\n'+nm+' – NSd = '+f(N)+' kN\n';
+  ck.forEach(([d,R],i)=>{const u=Math.abs(Nn)/R;if(u>um){um=u;gov=nm+': '+d.split(' (')[0]}
+   rows+=`<tr><td>${i?'':esc(nm)}</td><td>${esc(d)}</td><td class="n">${f(Math.abs(N))} kN</td><td class="n">${f(R/1000)} kN</td><td>${bar(u)}</td></tr>`;
+   txt+='  '+d+': Rd = '+f(R/1000)+' kN → '+f(u*100)+'% '+(u<=1?'OK':'NÃO OK')+'\n'})});
+ document.getElementById('res').innerHTML=rows||'<tr><td colspan="5">Adicione uma barra.</td></tr>';
+ let ir='';const {Li,ai,e}=g;
+ if(Li>0){const A=t*Li,W=t*Li*Li/6,M=Math.abs(H)*e,s=Math.abs(V)/A+M/W,ta=Math.abs(H)/A,vm=Math.sqrt(s*s+3*ta*ta),lim=fy/1.1;
+  const fh=Math.abs(H)/(2*Li),fv=Math.abs(V)/(2*Li)+M/(2*Li*Li/6),fr=Math.hypot(fh,fv),cap=0.6*fw*0.707*ai/1.35;
+  const it=[['H = ΣN·cosθ (cisalhamento)',f(H/1000)+' kN','',null],['V = ΣN·sinθ (normal)',f(V/1000)+' kN','',null],['M = H·e',f(M/1e6)+' kN·m','',null],
+   ['σ normal',f(s)+' MPa','',null],['τ cisalhamento',f(ta)+' MPa',f(0.6*fy/1.1)+' MPa',ta/(0.6*fy/1.1)],['σ von Mises',f(vm)+' MPa',f(lim)+' MPa',vm/lim],['Solda interface (2 linhas)',f(fr)+' N/mm',f(cap)+' N/mm',fr/cap]];
+  txt+='\nINTERFACE CHAPA–BANZO\n';
+  it.forEach(([d,v,l,u])=>{if(u!=null&&u>um){um=u;gov='Interface: '+d}ir+=`<tr><td>${d}</td><td class="n">${v}</td><td class="n">${l}</td><td>${u==null?'':bar(u)}</td></tr>`;txt+='  '+d+' = '+v+(l?' ≤ '+l+' → '+f(u*100)+'% '+(u<=1?'OK':'NÃO OK'):'')+'\n'})}
+ else ir='<tr><td colspan="4">Sem interface com banzo (L<sub>int</sub> = 0).</td></tr>';
+ document.getElementById('int').innerHTML=ir;
+ const sl=document.getElementById('seal');sl.className='seal '+(um<=1?'ok':'ng');document.getElementById('umax').textContent=f(um*100)+'%';
+ document.getElementById('ugov').textContent=(um<=1?'Atende. ':'Não atende. ')+'Governa: '+gov;
+ txt+='\nAPROVEITAMENTO MÁXIMO: '+f(um*100)+'% – '+(um<=1?'ATENDE':'NÃO ATENDE')+' ('+gov+')';
+ draw();
+ try{localStorage.setItem('suite_chapas_v1',JSON.stringify({cur,g,m:[...mb.rows].map(tr=>[...tr.querySelectorAll('input')].map(i=>i.value))}))}catch(_){}}
+document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>load(b.dataset.p));
+document.getElementById('add').onclick=()=>{addRow(['Nova barra',0,45,31.75,50,4,50,0.65,0]);calc()};
+document.getElementById('tab-calc').addEventListener('input',calc);
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));document.querySelectorAll('.pane').forEach(p=>p.hidden=p.id!==b.dataset.t);if(b.dataset.t==='tab-calc')draw()});
+document.getElementById('cp').onclick=()=>{navigator.clipboard.writeText(txt).then(()=>document.getElementById('cpm').textContent='Copiado.').catch(()=>document.getElementById('cpm').textContent='Não foi possível copiar.')};
+let s=null;try{s=JSON.parse(localStorage.getItem('suite_chapas_v1'))}catch(_){}
+if(s&&s.m){if(s.cur)cur=s.cur;for(const k in s.g){const el=document.getElementById('g_'+k);if(el)el.value=s.g[k]}s.m.forEach(addRow);calc()}else load('L1');
+}</script>
+</body></html>
