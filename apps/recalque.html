@@ -152,6 +152,9 @@ details[open] summary{margin-bottom:12px}
 #nzbox svg{width:100%;height:auto;display:block}
 .memo.flx th{font-size:11.5px;color:var(--muted);font-weight:600;text-align:right;padding:4px 6px}.memo.flx th:first-child{text-align:left}.memo.flx td{text-align:right;font-family:var(--f-mono)}.memo.flx td:first-child{text-align:left;font-family:inherit}
 #svgbox svg{max-width:420px;margin:0 auto;display:block}
+.sdot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:8px;vertical-align:1px}
+#dTab td,#dTab th{white-space:normal;text-align:right}#dTab td:first-child,#dTab th:first-child{text-align:left}#dTab{table-layout:fixed;min-width:0;font-size:12.5px}
+.dfig svg{width:100%;height:auto;display:block;max-height:560px}
 .refgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:20px 32px}
 .refgrid>div{min-width:0}
 .refs h3{font-family:var(--f-display);font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
@@ -164,7 +167,7 @@ details[open] summary{margin-bottom:12px}
 <div class="wrap">
   <header>
     <div>
-      <h1>Verificação de Recalque <span class="ver">V1.6</span></h1>
+      <h1>Verificação de Recalque <span class="ver">V1.7</span></h1>
       <p class="sub">Fundações rasas retangulares e circulares a partir de sondagem SPT</p>
     </div>
     <div class="ref" id="refline">Furo SP.ADU-1010</div>
@@ -173,6 +176,7 @@ details[open] summary{margin-bottom:12px}
   <nav class="ptabs" role="tablist" aria-label="Etapas">
     <button type="button" role="tab" id="tabS" aria-selected="true" aria-controls="paneS">1 · Dados iniciais: sondagens</button>
     <button type="button" role="tab" id="tabF" aria-selected="false" aria-controls="paneF">2 · Fundação e verificação</button>
+    <button type="button" role="tab" id="tabD" aria-selected="false" aria-controls="paneD">3 · Duas sapatas: recalque diferencial</button>
   </nav>
   <div id="paneS" role="tabpanel" aria-labelledby="tabS">
   <div class="grid">
@@ -309,6 +313,50 @@ details[open] summary{margin-bottom:12px}
     </div>
   </section>
 
+  </div>
+  <div id="paneD" role="tabpanel" aria-labelledby="tabD" hidden>
+  <div class="grid">
+    <div class="col">
+      <section class="card" aria-labelledby="h-sA">
+        <h2 id="h-sA"><i class="sdot" style="background:#2b6cb0"></i>Sapata A <span class="tag">geometria e carga</span></h2>
+        <div class="fields">
+          <div class="fr"><label for="dAB">Largura B (direção da linha entre as sapatas)</label><input type="text" inputmode="decimal" class="num" id="dAB"><span class="u">m</span></div>
+          <div class="fr"><label for="dAL">Comprimento L</label><input type="text" inputmode="decimal" class="num" id="dAL"><span class="u">m</span></div>
+          <div class="fr"><label for="dADf">Profundidade de assentamento</label><input type="text" inputmode="decimal" class="num" id="dADf"><span class="u">m</span></div>
+          <div class="fr"><label for="dAq">Tensão aplicada no solo</label><input type="text" inputmode="decimal" class="num" id="dAq"><span class="u dqu">kPa</span></div>
+        </div>
+      </section>
+      <section class="card" aria-labelledby="h-sB">
+        <h2 id="h-sB"><i class="sdot" style="background:#c05621"></i>Sapata B <span class="tag">geometria e carga</span></h2>
+        <div class="fields">
+          <div class="fr"><label for="dBB">Largura B (direção da linha entre as sapatas)</label><input type="text" inputmode="decimal" class="num" id="dBB"><span class="u">m</span></div>
+          <div class="fr"><label for="dBL">Comprimento L</label><input type="text" inputmode="decimal" class="num" id="dBL"><span class="u">m</span></div>
+          <div class="fr"><label for="dBDf">Profundidade de assentamento</label><input type="text" inputmode="decimal" class="num" id="dBDf"><span class="u">m</span></div>
+          <div class="fr"><label for="dBq">Tensão aplicada no solo</label><input type="text" inputmode="decimal" class="num" id="dBq"><span class="u dqu">kPa</span></div>
+        </div>
+      </section>
+      <section class="card" aria-labelledby="h-dd">
+        <h2 id="h-dd">Posição e critério <span class="tag">entre eixos</span></h2>
+        <div class="fields">
+          <div class="fr"><label for="dd">Distância entre os eixos (centros) das sapatas</label><input type="text" inputmode="decimal" class="num" id="dd"><span class="u">m</span></div>
+          <div class="fr"><label for="dqu">Unidade da tensão</label><select id="dqu" class="wide"><option value="kgf">kgf/cm²</option><option value="kpa">kPa</option><option value="tf">tf/m²</option></select></div>
+          <div class="fr"><label for="dbl">Distorção angular admissível</label><select id="dbl" class="wide"><option value="750">1/750 · máquinas sensíveis</option><option value="500">1/500 · sem fissuras (usual)</option><option value="300">1/300 · primeiras fissuras em alvenaria</option><option value="150">1/150 · danos estruturais</option></select></div>
+        </div>
+        <p class="note">Sapatas rígidas, com o lado B na direção da linha que une os centros. O solo é o perfil de projeto da aba 1. O recalque de cada sapata é o da aba 2 (Perloff, módulo ponderado pelo bulbo) somado ao acréscimo causado pela vizinha, proporcional à integral de Δσ/E sob o centro de cada uma (Boussinesq por superposição de retângulos).</p>
+      </section>
+    </div>
+    <aside class="col sheet">
+      <section class="card" aria-labelledby="h-dr">
+        <h2 id="h-dr">Resultados <span class="tag">recalque diferencial</span></h2>
+        <div class="big"><div class="k"><span class="lab">Recalque diferencial δ (infinito)</span><span class="val" id="dDel">—</span><span class="how" id="dDelh"></span></div>
+          <div class="k"><span class="lab">Distorção angular β</span><span class="val" id="dBet">—</span><span class="how" id="dBeth"></span></div></div>
+        <div class="toolbar" id="dChips"></div>
+        <div class="tablewrap"><table class="camt" id="dTab"></table></div>
+      </section>
+    </aside>
+  </div>
+  <section class="card" aria-labelledby="h-dc"><h2 id="h-dc">Corte esquemático <span class="tag">perfil de projeto, bulbos e distância</span></h2><div id="dCorte" class="dfig"></div></section>
+  <section class="card" aria-labelledby="h-dp"><h2 id="h-dp">Planta <span class="tag">dimensões e distância entre eixos</span></h2><div id="dPlanta" class="dfig"></div></section>
   </div>
 
   <p class="foot">Métodos: recalque imediato pela teoria da elasticidade, ρ = q·B·(1−ν²)·I/E, com I de Perloff e módulo equivalente ponderado pelo acréscimo de tensão (Boussinesq) até a profundidade de influência. E = α·K·N (Teixeira &amp; Godoy, 1996). Peso específico por consistência (Godoy, 1972). Consistência pela NBR 6484. Recalque no infinito: elástico drenado com E′ = 2(1+ν′)E/3 nas argilas e ν′ = 0,3, ou imediato + adensamento quando Cc e e₀ são informados. Com mais de um furo, o perfil de projeto é a média (ou o menor valor) do N<sub>SPT</sub> dos furos em cada profundidade, com o solo mais frequente e o nível d'água mais alto. Capacidade de carga camada a camada por Terzaghi–Vesić, com parâmetros do SPT. São estimativas por correlação; não substituem ensaios nem a análise do projetista.</p>
@@ -685,8 +733,104 @@ function update(){
   memo.innerHTML=rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join("");
   $("pano").innerHTML=panorama(R).map(i=>`<div class="item ${i.lv}"><b>${esc(i.t)}</b><p>${i.p}</p></div>`).join("");
   renderCam(R);
-  drawProfile(R.Ls,R);
+  drawProfile(R.Ls,R); renderDup();
   if(!$("memCard").hidden) renderMemo();
+}
+/* ---------- aba 3: duas sapatas ---------- */
+const DUP0={A:{B:"2",L:"2",Df:"1.5",q:"200"},B:{B:"1.5",L:"1.5",Df:"1.5",q:"150"},d:"3",qu:"kpa",blim:"500"};
+if(!st.dup) st.dup=JSON.parse(JSON.stringify(DUP0));
+function computeAs(o){ const keep={}; ["forma","cond","B","L","D","Df","q","qu"].forEach(k=>keep[k]=st[k]);
+  Object.assign(st,{forma:"ret",cond:"rig",B:o.B,L:o.L,Df:o.Df,q:o.q,qu:o.qu}); let R; try{ R=compute(); } finally { Object.assign(st,keep); } return R; }
+// Δσ num ponto (x,y), profundidade z abaixo da base, por um retângulo [−b/2,b/2]×[−l/2,l/2] com pressão q
+function sigPt(q,b,l,x,y,z){ z=Math.max(z,1e-4); const F=(X,Y)=>Math.sign(X)*Math.sign(Y)*corner(Math.abs(X),Math.abs(Y),z);
+  const x1=-b/2-x,x2=b/2-x,y1=-l/2-y,y2=l/2-y; return q*(F(x2,y2)-F(x1,y2)-F(x2,y1)+F(x1,y1)); }
+// ∫ Δσ/E dz sob o ponto (x,y) a partir da cota zi, carga de uma base na cota Dfj
+function strainInt(Ls,b,l,x,y,zi,Dfj,zMax){ let S=0; const dz=0.05;
+  for(let z=Math.max(zi,Dfj)+dz/2; z<zMax; z+=dz){ const L=layerAt(Ls,z); if(!L) break; S+=sigPt(1,b,l,x,y,z-Dfj)*dz/L.E; } return S; }
+function computeDup(){
+  const D=st.dup, A=computeAs({...D.A,qu:D.qu}), B=computeAs({...D.B,qu:D.qu}), d=num(D.d);
+  const errs=[]; if(A.errs) errs.push(...A.errs.map(e=>"Sapata A: "+e)); if(B.errs) errs.push(...B.errs.map(e=>"Sapata B: "+e)); if(!(d>0)) errs.push("Informe a distância entre os eixos.");
+  if(errs.length) return {errs};
+  const g=k=>({b:num(D[k].B),l:num(D[k].L),Df:num(D[k].Df)}), gA=g("A"), gB=g("B"), Ls=A.Ls;
+  const zMax=Math.min(A.zEnd,Math.max(gA.Df+A.Hinf,gB.Df+B.Hinf)+2);
+  const own=(G)=>strainInt(Ls,G.b,G.l,0,0,G.Df,G.Df,zMax);
+  const rAB=strainInt(Ls,gB.b,gB.l,-d,0,gA.Df,gB.Df,zMax)/Math.max(own(gB),1e-12); // efeito de B sob o centro de A
+  const rBA=strainInt(Ls,gA.b,gA.l,d,0,gB.Df,gA.Df,zMax)/Math.max(own(gA),1e-12);
+  const res={A:{R:A,g:gA,iI:B.rhoI*rAB,iF:B.rhoF*rAB},B:{R:B,g:gB,iI:A.rhoI*rBA,iF:A.rhoF*rBA},d,rAB,rBA};
+  ["A","B"].forEach(k=>{ const o=res[k]; o.tI=o.R.rhoI+o.iI; o.tF=o.R.rhoF+o.iF; });
+  res.dI=Math.abs(res.A.tI-res.B.tI); res.dF=Math.abs(res.A.tF-res.B.tF); res.bet=res.dF/d; res.blim=1/(+D.blim||500);
+  res.gap=d-(gA.b+gB.b)/2; res.Ls=Ls; res.na=A.na;
+  return res;
+}
+function renderDup(){
+  if($("paneD").hidden) return;
+  const R=computeDup(), ch=$("dChips");
+  if(R.errs){ ch.innerHTML=R.errs.map(e=>`<span class="chip bad">${esc(e)}</span>`).join(""); $("dTab").innerHTML=""; $("dCorte").innerHTML=""; $("dPlanta").innerHTML=""; $("dDel").textContent="—"; $("dBet").textContent="—"; return; }
+  const mm=v=>fmt(v*1000,1)+" mm", ok=R.bet<=R.blim;
+  $("dDel").innerHTML=`${fmt(R.dF*1000,1)}<small>mm</small>`; $("dDelh").textContent=`imediato: ${mm(R.dI)}`;
+  $("dBet").innerHTML=R.bet>0?`1/${fmt(1/R.bet,0)}`:"0"; $("dBeth").textContent=`= δ / ${fmt(R.d,2)} m · limite 1/${st.dup.blim}`;
+  ch.innerHTML=`<span class="chip ${ok?"ok":"bad"}">${ok?"Atende":"Não atende"} β ≤ 1/${st.dup.blim}</span>`+(R.gap<0?`<span class="chip bad">As sapatas se sobrepõem em planta</span>`:R.gap<0.3?`<span class="chip warn">Folga de ${fmt(R.gap,2)} m entre as sapatas</span>`:"");
+  const row=(t,a,b)=>`<tr><td>${t}</td><td>${a}</td><td>${b}</td></tr>`;
+  $("dTab").innerHTML=`<thead><tr><th></th><th>Sapata A</th><th>Sapata B</th></tr></thead><tbody>`+
+    row("Dimensões B × L",`${fmt(R.A.g.b,2)} × ${fmt(R.A.g.l,2)} m`,`${fmt(R.B.g.b,2)} × ${fmt(R.B.g.l,2)} m`)+
+    row("Cota de apoio",`${fmt(R.A.g.Df,2)} m`,`${fmt(R.B.g.Df,2)} m`)+
+    row("Tensão q / líquida",`${fmt(R.A.R.q,1)} / ${fmt(R.A.R.qliq,1)} kPa`,`${fmt(R.B.R.q,1)} / ${fmt(R.B.R.qliq,1)} kPa`)+
+    row("Recalque próprio, imediato",mm(R.A.R.rhoI),mm(R.B.R.rhoI))+
+    row("Acréscimo da vizinha, imediato",mm(R.A.iI),mm(R.B.iI))+
+    row("<b>Total imediato</b>",`<b>${mm(R.A.tI)}</b>`,`<b>${mm(R.B.tI)}</b>`)+
+    row("Recalque próprio, no infinito",mm(R.A.R.rhoF),mm(R.B.R.rhoF))+
+    row("Acréscimo da vizinha, no infinito",mm(R.A.iF),mm(R.B.iF))+
+    row("<b>Total no infinito</b>",`<b>${mm(R.A.tF)}</b>`,`<b>${mm(R.B.tF)}</b>`)+"</tbody>";
+  drawDupCorte(R); drawDupPlanta(R);
+}
+function drawDupCorte(R){
+  const W=900,H=440,Ls=R.Ls,gA=R.A.g,gB=R.B.g, zMax=Math.min(Ls[Ls.length-1].bot,Math.max(gA.Df+R.A.R.Hinf,gB.Df+R.B.R.Hinf)*1.05+0.5);
+  const xL=-gA.b/2-Math.max(2,gA.b), xR=R.d+gB.b/2+Math.max(2,gB.b), x0=70,x1=W-30,y0=40,y1=H-30;
+  const sx=(x1-x0)/(xR-xL), sy=(y1-y0)/zMax, X=x=>x0+(x-xL)*sx, Y=z=>y0+z*sy;
+  let g=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Corte esquemático com as duas sapatas, os bulbos de tensão e a distância entre eixos">`;
+  for(const l of Ls){ if(l.top>=zMax) break; g+=`<rect x="${x0}" y="${Y(l.top)}" width="${x1-x0}" height="${Math.max(.5,Y(Math.min(l.bot,zMax))-Y(l.top))}" fill="var(--${l.t.s})" opacity=".55"/>`; }
+  const zs=zMax>12?2:1; for(let z=0;z<=zMax;z+=zs) g+=`<line x1="${x0-5}" x2="${x0}" y1="${Y(z)}" y2="${Y(z)}" stroke="var(--muted)"/><text x="${x0-8}" y="${Y(z)+4}" text-anchor="end" font-size="11" font-family="var(--f-mono)" fill="var(--muted)">${z}</text>`;
+  g+=`<text x="${x0-8}" y="${y0-14}" text-anchor="end" font-size="11" fill="var(--muted)">m</text><line x1="${x0}" x2="${x1}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--fg)" stroke-width="1.5"/>`;
+  if(isFinite(R.na)&&R.na<zMax) g+=`<line x1="${x0}" x2="${x1}" y1="${Y(R.na)}" y2="${Y(R.na)}" stroke="var(--water)" stroke-width="2"/><text x="${x1-4}" y="${Y(R.na)-4}" text-anchor="end" font-size="11.5" font-weight="600" fill="var(--water)">NA ${fmt(R.na,2)}</text>`;
+  [["A",0,gA,R.A,"#2b6cb0"],["B",R.d,gB,R.B,"#c05621"]].forEach(([k,xc,G,o,c])=>{
+    const xa=X(xc-G.b/2), xb=X(xc+G.b/2), yb=Y(G.Df), hb=Math.max(6,0.35*sy);
+    g+=`<rect x="${xa-6}" y="${Y(0)}" width="${xb-xa+12}" height="${yb-Y(0)}" fill="var(--surface)" stroke="var(--muted)" stroke-dasharray="4 3"/>`;
+    g+=`<rect x="${xa}" y="${yb-hb}" width="${xb-xa}" height="${hb}" fill="${c}"/><rect x="${(xa+xb)/2-5}" y="${Y(0)-6}" width="10" height="${yb-hb-Y(0)+6}" fill="${c}" opacity=".7"/>`;
+    const zb=Math.min(G.Df+o.R.Hinf,zMax), yz=Y(zb), hw=(xb-xa)/2, cx=(xa+xb)/2;
+    g+=`<path d="M ${xa} ${yb} C ${cx-hw*1.6} ${yb+(yz-yb)*.45}, ${cx-hw*.6} ${yz}, ${cx} ${yz} C ${cx+hw*.6} ${yz}, ${cx+hw*1.6} ${yb+(yz-yb)*.45}, ${xb} ${yb}" fill="none" stroke="${c}" stroke-width="1.4" stroke-dasharray="6 4"/>`;
+    g+=`<line x1="${cx}" x2="${cx}" y1="${Y(0)-24}" y2="${yz}" stroke="${c}" stroke-width=".8" stroke-dasharray="10 3 2 3"/>`;
+    g+=`<text x="${cx}" y="${yb+16}" text-anchor="middle" font-size="12" font-weight="700" fill="${c}">Sapata ${k}</text><text x="${cx}" y="${yb+31}" text-anchor="middle" font-size="11.5" fill="var(--fg)">ρ∞ = ${fmt(o.tF*1000,1)} mm</text>`;
+    g+=`<text x="${xb+8}" y="${(Y(0)+yb)/2+4}" font-size="11" fill="var(--fg)">${fmt(G.Df,2)} m</text>`;
+  });
+  const ya=Y(0)-22, xa=X(0), xb=X(R.d);
+  g+=`<defs><marker id="am" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1.5L10,5L0,8.5z" fill="var(--fg)"/></marker></defs>`;
+  g+=`<line x1="${xa}" x2="${xb}" y1="${ya}" y2="${ya}" stroke="var(--fg)" marker-start="url(#am)" marker-end="url(#am)"/><text x="${(xa+xb)/2}" y="${ya-6}" text-anchor="middle" font-size="12.5" font-weight="600" fill="var(--fg)">d = ${fmt(R.d,2)} m (entre eixos)</text>`;
+  g+=`</svg>`; $("dCorte").innerHTML=g;
+}
+function drawDupPlanta(R){
+  const W=900,H=360,gA=R.A.g,gB=R.B.g, xL=-gA.b/2-1.2, xR=R.d+gB.b/2+1.2, yT=Math.max(gA.l,gB.l)/2+1.2;
+  const s=Math.min((W-80)/(xR-xL),(H-70)/(2*yT)), X=x=>W/2+(x-(xL+xR)/2)*s, Y=y=>H/2+12-y*s;
+  let g=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Planta das duas sapatas com dimensões e distância entre eixos"><defs><marker id="ap" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1.5L10,5L0,8.5z" fill="var(--fg)"/></marker></defs>`;
+  const dimH=(x1,x2,y,t)=>`<line x1="${X(x1)}" x2="${X(x2)}" y1="${y}" y2="${y}" stroke="var(--fg)" marker-start="url(#ap)" marker-end="url(#ap)"/><text x="${(X(x1)+X(x2))/2}" y="${y-5}" text-anchor="middle" font-size="12" fill="var(--fg)" font-weight="600">${t}</text>`;
+  const dimV=(y1,y2,x,t)=>`<line x1="${x}" x2="${x}" y1="${Y(y1)}" y2="${Y(y2)}" stroke="var(--fg)" marker-start="url(#ap)" marker-end="url(#ap)"/><text x="${x-6}" y="${(Y(y1)+Y(y2))/2}" text-anchor="middle" font-size="12" fill="var(--fg)" font-weight="600" transform="rotate(-90 ${x-6} ${(Y(y1)+Y(y2))/2})">${t}</text>`;
+  [["A",0,gA,"#2b6cb0",-1],["B",R.d,gB,"#c05621",1]].forEach(([k,xc,G,c,sd])=>{
+    g+=`<rect x="${X(xc-G.b/2)}" y="${Y(G.l/2)}" width="${G.b*s}" height="${G.l*s}" fill="${c}" fill-opacity=".18" stroke="${c}" stroke-width="2"/>`;
+    g+=`<line x1="${X(xc)}" x2="${X(xc)}" y1="${Y(G.l/2+0.5)}" y2="${Y(-G.l/2-0.5)}" stroke="${c}" stroke-dasharray="10 3 2 3"/><circle cx="${X(xc)}" cy="${Y(0)}" r="3.5" fill="${c}"/>`;
+    g+=`<text x="${X(xc)}" y="${Y(0)-8}" text-anchor="middle" font-size="12.5" font-weight="700" fill="${c}">Sapata ${k}</text>`;
+    g+=dimH(xc-G.b/2,xc+G.b/2,Y(-G.l/2)+20,`B = ${fmt(G.b,2)} m`);
+    g+=dimV(-G.l/2,G.l/2,sd<0?X(xc-G.b/2)-14:X(xc+G.b/2)+26,`L = ${fmt(G.l,2)} m`);
+  });
+  g+=dimH(0,R.d,Y(Math.max(gA.l,gB.l)/2)-18,`d = ${fmt(R.d,2)} m (entre eixos)`);
+  if(R.gap>0) g+=dimH(gA.b/2,R.d-gB.b/2,Y(0)+22,`folga ${fmt(R.gap,2)} m`);
+  g+=`</svg>`; $("dPlanta").innerHTML=g;
+}
+function bindDup(){
+  const D=st.dup;
+  ["A","B"].forEach(k=>["B","L","Df","q"].forEach(f=>{ const el=$("d"+k+f); el.value=D[k][f]??""; el.addEventListener("input",e=>{ D[k][f]=e.target.value; save(); renderDup(); }); }));
+  $("dd").value=D.d; $("dd").addEventListener("input",e=>{ D.d=e.target.value; save(); renderDup(); });
+  const uq=()=>document.querySelectorAll(".dqu").forEach(x=>x.textContent={kgf:"kgf/cm²",kpa:"kPa",tf:"tf/m²"}[D.qu]);
+  $("dqu").value=D.qu; uq(); $("dqu").addEventListener("change",e=>{ D.qu=e.target.value; uq(); save(); renderDup(); });
+  $("dbl").value=D.blim; $("dbl").addEventListener("change",e=>{ D.blim=e.target.value; save(); renderDup(); });
 }
 function furoName(k){ const F=st.furos[k]; return String(F&&F.furo||"").trim()||("Furo "+(k+1)); }
 function renderFuros(){
@@ -1020,14 +1164,15 @@ function bindInputs(){
   $("btnEx").addEventListener("click",()=>{
     if(Date.now()-exArm>5000){ exArm=Date.now(); $("btnEx").textContent="Clique de novo para trocar seus dados pelo exemplo"; setTimeout(()=>{ $("btnEx").textContent="Restaurar exemplo"; },5000); return; }
     exArm=0; $("btnEx").textContent="Restaurar exemplo";
-    st=JSON.parse(JSON.stringify(EXEMPLO)); loadCur();
+    { const kd=st.dup; st=JSON.parse(JSON.stringify(EXEMPLO)); st.dup=kd; } loadCur();
     for(const [id,k] of Object.entries(map)) $(id).value=st[k]??"";
     $("iQu").value=st.qu; $("fRet").checked=true; $("cRig").checked=true; formaUI();
     renderTable(); update();
     const n=$("exNote"); n.hidden=false; n.innerHTML='Exemplo carregado: sapata rígida de 1,50 × 1,50 m apoiada a 1,0 m, com 300 kN (q = 133,3 kPa), sobre argila siltosa sobreadensada com N<sub>SPT</sub> = 12 (dois furos, N = 11 e 13, cuja média é 12). Fonte: Guia da Engenharia, <em>Como estimar recalque em fundações</em>, Exercício 1, que obtém ρ<sub>i</sub> = 8,84 mm com E = 7 × 0,20 × 12 = 16,8 MPa, ν = 0,5 e I = 0,99, usando a tensão bruta. O programa chega a um valor menor porque usa a tensão líquida (descontado o solo escavado até 1,0 m) e o módulo ponderado pelo bulbo de tensões; o recalque no infinito, drenado, fica próximo dos 8,84 mm. Veja os resultados na aba 2.';
   });
-  const tab=(k)=>{ $("tabS").setAttribute("aria-selected",k==="S"); $("tabF").setAttribute("aria-selected",k==="F"); $("paneS").hidden=k!=="S"; $("paneF").hidden=k!=="F"; if(k==="F"&&lastR) drawProfile(lastR.Ls,lastR); };
-  $("tabS").addEventListener("click",()=>tab("S")); $("tabF").addEventListener("click",()=>tab("F"));
+  const tab=(k)=>{ ["S","F","D"].forEach(x=>{ $("tab"+x).setAttribute("aria-selected",k===x); $("pane"+x).hidden=k!==x; }); if(k==="F"&&lastR) drawProfile(lastR.Ls,lastR); if(k==="D") renderDup(); };
+  $("tabS").addEventListener("click",()=>tab("S")); $("tabF").addEventListener("click",()=>tab("F")); $("tabD").addEventListener("click",()=>tab("D"));
+  bindDup();
   $("btnSort").addEventListener("click",()=>{ st.rows.sort((a,b)=>(num(a.z)||0)-(num(b.z)||0)); renderTable(); update(); });
 }
 
