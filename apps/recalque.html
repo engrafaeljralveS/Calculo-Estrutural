@@ -138,6 +138,7 @@ details[open] summary{margin-bottom:12px}
 .memdoc .mtb th,.camt th{color:var(--muted);font-weight:600;font-size:11.5px;vertical-align:bottom;white-space:normal}
 .memdoc .mtb td:nth-child(-n+2),.memdoc .mtb th:nth-child(-n+2),.camt td:nth-child(-n+2),.camt th:nth-child(-n+2){text-align:left;white-space:normal}
 .camt td.ok{color:var(--good);font-weight:600}.camt td.bad{color:var(--bad);font-weight:600}.camt tr.out td{color:var(--muted)}
+.camt th{text-transform:none;letter-spacing:0}
 .camt tfoot td{font-weight:600;border-top:2px solid var(--line)}
 .memdoc .ck.ok{color:var(--good)} .memdoc .ck.bad{color:var(--bad)}
 .memdoc sub{font-size:.72em}
@@ -154,6 +155,7 @@ details[open] summary{margin-bottom:12px}
 #svgbox svg{max-width:420px;margin:0 auto;display:block}
 .sdot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:8px;vertical-align:1px}
 #dTab td,#dTab th{white-space:normal;text-align:right}#dTab td:first-child,#dTab th:first-child{text-align:left}#dTab{table-layout:fixed;min-width:0;font-size:12.5px}
+.dcap{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:16px}.dcaph{margin:4px 0 6px;font-size:15px}.dcap table{min-width:0;font-size:12px}.dcap td,.dcap th{white-space:normal}
 .dfig svg{width:100%;height:auto;display:block;max-height:560px}
 .refgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:20px 32px}
 .refgrid>div{min-width:0}
@@ -167,7 +169,7 @@ details[open] summary{margin-bottom:12px}
 <div class="wrap">
   <header>
     <div>
-      <h1>Verificação de Recalque <span class="ver">V1.7</span></h1>
+      <h1>Verificação de Recalque <span class="ver">V1.8</span></h1>
       <p class="sub">Fundações rasas retangulares e circulares a partir de sondagem SPT</p>
     </div>
     <div class="ref" id="refline">Furo SP.ADU-1010</div>
@@ -355,6 +357,11 @@ details[open] summary{margin-bottom:12px}
       </section>
     </aside>
   </div>
+  <section class="card" aria-labelledby="h-dcap"><h2 id="h-dcap">Capacidade de carga por camada <span class="tag">as duas sapatas</span></h2>
+    <div class="dcap"><div><h3 class="dcaph"><i class="sdot" style="background:#2b6cb0"></i>Sapata A</h3><div class="tablewrap"><table class="camt" id="dCapA"></table></div></div>
+      <div><h3 class="dcaph"><i class="sdot" style="background:#c05621"></i>Sapata B</h3><div class="tablewrap"><table class="camt" id="dCapB"></table></div></div></div>
+    <p class="note">Mesmo cálculo da aba 2 (sapata fictícia de (B + z) × (L + z) no topo de cada camada, Terzaghi–Vesić com parâmetros do SPT, ruptura líquida). Aqui a tensão que chega a cada camada soma a da própria sapata e a que vem da vizinha (Boussinesq sob o centro), para considerar o encontro dos bulbos. FS = σ<sub>rup,líq</sub> / (Δσ própria + Δσ da vizinha) ≥ 3.</p>
+  </section>
   <section class="card" aria-labelledby="h-dc"><h2 id="h-dc">Corte esquemático <span class="tag">perfil de projeto, bulbos e distância</span></h2><div id="dCorte" class="dfig"></div></section>
   <section class="card" aria-labelledby="h-dp"><h2 id="h-dp">Planta <span class="tag">dimensões e distância entre eixos</span></h2><div id="dPlanta" class="dfig"></div></section>
   </div>
@@ -760,6 +767,11 @@ function computeDup(){
   ["A","B"].forEach(k=>{ const o=res[k]; o.tI=o.R.rhoI+o.iI; o.tF=o.R.rhoF+o.iF; });
   res.dI=Math.abs(res.A.tI-res.B.tI); res.dF=Math.abs(res.A.tF-res.B.tF); res.bet=res.dF/d; res.blim=1/(+D.blim||500);
   res.gap=d-(gA.b+gB.b)/2; res.Ls=Ls; res.na=A.na;
+  // capacidade por camada com a tensão da vizinha somada
+  [["A","B",-d],["B","A",d]].forEach(([k,j,dx])=>{ const o=res[k], oj=res[j];
+    o.cams=(o.R.cams||[]).map(c=>{ const dsN=c.top>oj.g.Df?sigPt(oj.R.qliq,oj.g.b,oj.g.l,dx,0,c.top-oj.g.Df):0, tot=c.ds+dsN;
+      return {...c,dsN,tot,FS2:tot>1e-6?c.sr/tot:Infinity}; });
+    o.minFS=o.cams.reduce((m,c)=>Math.min(m,c.FS2),Infinity); });
   return res;
 }
 function renderDup(){
@@ -780,7 +792,12 @@ function renderDup(){
     row("<b>Total imediato</b>",`<b>${mm(R.A.tI)}</b>`,`<b>${mm(R.B.tI)}</b>`)+
     row("Recalque próprio, no infinito",mm(R.A.R.rhoF),mm(R.B.R.rhoF))+
     row("Acréscimo da vizinha, no infinito",mm(R.A.iF),mm(R.B.iF))+
-    row("<b>Total no infinito</b>",`<b>${mm(R.A.tF)}</b>`,`<b>${mm(R.B.tF)}</b>`)+"</tbody>";
+    row("<b>Total no infinito</b>",`<b>${mm(R.A.tF)}</b>`,`<b>${mm(R.B.tF)}</b>`)+
+    row("Menor FS (capacidade de carga)",isFinite(R.A.minFS)?fmt(R.A.minFS,2):"—",isFinite(R.B.minFS)?fmt(R.B.minFS,2):"—")+"</tbody>";
+  [["A","dCapA"],["B","dCapB"]].forEach(([k,id])=>{ const o=R[k];
+    $(id).innerHTML=`<thead><tr><th>Camada (m)</th><th>Solo</th><th>N</th><th>Δσ própria (kPa)</th><th>Δσ da vizinha (kPa)</th><th>σ ruptura líquida (kPa)</th><th>FS</th><th>FS ≥ 3</th></tr></thead><tbody>`+
+      o.cams.map(c=>`<tr class="${c.inB?"":"out"}"><td>${fmt(c.top,2)} – ${fmt(c.bot,2)}</td><td>${esc(c.t.n)} ${esc(c.cons.toLowerCase())}</td><td>${fmt(c.N,1)}</td><td>${fmt(c.ds,1)}</td><td>${fmt(c.dsN,1)}</td><td>${fmt(c.sr,0)}</td><td>${isFinite(c.FS2)?fmt(c.FS2,2):"—"}</td><td class="${c.FS2>=3?"ok":"bad"}">${c.FS2>=3?"Atende":"Não atende"}</td></tr>`).join("")+"</tbody>"; });
+  ch.innerHTML+=["A","B"].map(k=>`<span class="chip ${R[k].minFS>=3?"ok":"bad"}">Sapata ${k}: menor FS = ${isFinite(R[k].minFS)?fmt(R[k].minFS,2):"—"}</span>`).join("");
   drawDupCorte(R); drawDupPlanta(R);
 }
 function drawDupCorte(R){
