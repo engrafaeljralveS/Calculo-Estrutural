@@ -162,7 +162,7 @@ details[open] summary{margin-bottom:12px}
 <div class="wrap">
   <header>
     <div>
-      <h1>Verificação de Recalque <span class="ver">V1.4</span></h1>
+      <h1>Verificação de Recalque <span class="ver">V1.5</span></h1>
       <p class="sub">Fundações rasas retangulares e circulares a partir de sondagem SPT</p>
     </div>
     <div class="ref" id="refline">Furo SP.ADU-1010</div>
@@ -178,7 +178,8 @@ details[open] summary{margin-bottom:12px}
       <section class="card" aria-labelledby="h-spt">
         <h2 id="h-spt">Sondagens SPT <span class="tag">um ou mais furos</span></h2>
         <div class="furos" id="furos" role="tablist" aria-label="Furos de sondagem"></div>
-        <div class="toolbar"><button type="button" id="btnFuroAdd">Adicionar furo</button><button type="button" class="ghost" id="btnFuroDel">Remover este furo</button></div>
+        <div class="toolbar"><button type="button" id="btnFuroAdd">Adicionar furo</button><button type="button" class="ghost" id="btnFuroDel">Remover este furo</button><button type="button" class="ghost" id="btnEx" title="Substitui todos os dados por um exemplo resolvido da literatura">Restaurar exemplo</button></div>
+        <p class="note" id="exNote" hidden></p>
         <div class="fields">
           <div class="fr"><label for="iFuro">Identificação do furo</label><input type="text" id="iFuro" class="wide"></div>
           <div class="fr"><label for="iNA">Nível d'água</label><input type="text" inputmode="decimal" class="num" id="iNA" placeholder="não encontrado"><span class="u">m</span></div>
@@ -315,7 +316,9 @@ details[open] summary{margin-bottom:12px}
           <li>ASSOCIAÇÃO BRASILEIRA DE NORMAS TÉCNICAS. <em>NBR 6122: Projeto e execução de fundações</em>. Rio de Janeiro: ABNT, 2019.</li>
           <li>ASSOCIAÇÃO BRASILEIRA DE NORMAS TÉCNICAS. <em>NBR 6484: Solo – Sondagem de simples reconhecimento com SPT – Método de ensaio</em>. Rio de Janeiro: ABNT, 2020.</li>
           <li>BJERRUM, L. Allowable settlement of structures. In: <em>European Conference on Soil Mechanics and Foundation Engineering</em>, 3., Wiesbaden, 1963.</li>
+          <li>BITTENCOURT, D. M. A. <em>Recalques e movimentos na estrutura</em>. Notas de aula de Fundações (slides 16). Goiânia: PUC Goiás.</li>
           <li>CINTRA, J. C. A.; AOKI, N.; ALBIERO, J. H. <em>Fundações diretas: projeto geotécnico</em>. São Paulo: Oficina de Textos, 2011.</li>
+          <li>GUIA DA ENGENHARIA. <em>Como estimar recalque em fundações</em>. E-book. (Exemplo resolvido usado no botão "Restaurar exemplo".)</li>
           <li>GODOY, N. S. <em>Estimativa da capacidade de carga de estacas a partir de resultados de penetrômetro estático</em>. Palestra. São Carlos: EESC-USP, 1972. (Tabela de peso específico por consistência, citada por Cintra, Aoki e Albiero.)</li>
           <li>NEWMARK, N. M. <em>Simplified computation of vertical pressures in elastic foundations</em>. Urbana: University of Illinois, Engineering Experiment Station, Circular 24, 1935.</li>
           <li>PERLOFF, W. H. Pressure distribution and settlement. In: WINTERKORN, H. F.; FANG, H. Y. (ed.). <em>Foundation Engineering Handbook</em>. New York: Van Nostrand Reinhold, 1975.</li>
@@ -366,6 +369,13 @@ const GAM_CO = {"Muito mole":[13,13],"Mole":[15,15],"Média":[17,17],"Rija":[19,
 const GAM_GR = {"Fofa":[18,19],"Pouco compacta":[18,19],"Medianamente compacta":[19,20],"Compacta":[20,21],"Muito compacta":[20,21]};
 const tByName = n => TYPES.find(t=>t.n===n) || TYPES[TYPES.length-1];
 
+// Exemplo: sapata rígida 1,50 × 1,50 m a 1,0 m, 300 kN (133,3 kPa), argila siltosa sobreadensada com N = 12
+// (Guia da Engenharia, "Como estimar recalque em fundações", Exercício 1: ρi = 8,84 mm com q bruta e ν = 0,5).
+// Dois furos (N = 11 e 13) para mostrar o perfil médio, que resulta em N = 12.
+const EXEMPLO = (()=>{ const mk=N=>Array.from({length:8},(_,i)=>({z:String(i+1),N:String(N),tipo:"Argila siltosa",cons:"auto"}));
+  const furos=[{furo:"SP-01 (exemplo)",na:"",fim:"8.45",rows:mk(11)},{furo:"SP-02 (exemplo)",na:"",fim:"8.45",rows:mk(13)}];
+  return {forma:"ret",cond:"rig",B:"1.5",L:"1.5",D:"1.5",Df:"1",q:"133.33",qu:"kpa",Cc:"",e0:"",adm:"25",phimax:"",nmode:"media",
+    obra:"Exemplo: sapata rígida de 1,50 × 1,50 m com 300 kN",cur:0,furos,rows:furos[0].rows,furo:furos[0].furo,na:"",fim:"8.45"}; })();
 const DEFAULT = {forma:"ret", cond:"rig", B:"2", L:"2", D:"2", Df:"2", q:"0.5", qu:"kgf",
   furo:"SP.ADU-1010", na:"1.12", fim:"4.45", Cc:"", e0:"", adm:"25",
   rows:[{z:"1",N:"1",tipo:"Argila arenosa",cons:"auto"},{z:"2",N:"1",tipo:"Argila arenosa",cons:"auto"},
@@ -994,6 +1004,16 @@ function bindInputs(){
   $("btnFuroDel").addEventListener("click",()=>{ if(st.furos.length<2) return; st.furos.splice(st.cur,1); st.cur=Math.max(0,st.cur-1); loadCur();
     $("iFuro").value=st.furo||""; $("iNA").value=st.na||""; $("iFim").value=st.fim||""; renderTable(); update(); });
   $("iNmode").addEventListener("change",e=>{ st.nmode=e.target.value; update(); });
+  let exArm=0;
+  $("btnEx").addEventListener("click",()=>{
+    if(Date.now()-exArm>5000){ exArm=Date.now(); $("btnEx").textContent="Clique de novo para trocar seus dados pelo exemplo"; setTimeout(()=>{ $("btnEx").textContent="Restaurar exemplo"; },5000); return; }
+    exArm=0; $("btnEx").textContent="Restaurar exemplo";
+    st=JSON.parse(JSON.stringify(EXEMPLO)); loadCur();
+    for(const [id,k] of Object.entries(map)) $(id).value=st[k]??"";
+    $("iQu").value=st.qu; $("fRet").checked=true; $("cRig").checked=true; formaUI();
+    renderTable(); update();
+    const n=$("exNote"); n.hidden=false; n.innerHTML='Exemplo carregado: sapata rígida de 1,50 × 1,50 m apoiada a 1,0 m, com 300 kN (q = 133,3 kPa), sobre argila siltosa sobreadensada com N<sub>SPT</sub> = 12 (dois furos, N = 11 e 13, cuja média é 12). Fonte: Guia da Engenharia, <em>Como estimar recalque em fundações</em>, Exercício 1, que obtém ρ<sub>i</sub> = 8,84 mm com E = 7 × 0,20 × 12 = 16,8 MPa, ν = 0,5 e I = 0,99, usando a tensão bruta. O programa chega a um valor menor porque usa a tensão líquida (descontado o solo escavado até 1,0 m) e o módulo ponderado pelo bulbo de tensões; o recalque no infinito, drenado, fica próximo dos 8,84 mm. Veja os resultados na aba 2.';
+  });
   const tab=(k)=>{ $("tabS").setAttribute("aria-selected",k==="S"); $("tabF").setAttribute("aria-selected",k==="F"); $("paneS").hidden=k!=="S"; $("paneF").hidden=k!=="F"; if(k==="F"&&lastR) drawProfile(lastR.Ls,lastR); };
   $("tabS").addEventListener("click",()=>tab("S")); $("tabF").addEventListener("click",()=>tab("F"));
   $("btnSort").addEventListener("click",()=>{ st.rows.sort((a,b)=>(num(a.z)||0)-(num(b.z)||0)); renderTable(); update(); });
