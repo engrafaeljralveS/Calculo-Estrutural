@@ -150,6 +150,8 @@ details[open] summary{margin-bottom:12px}
 .furos button[aria-selected=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
 .furos button i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:0}
 #nzbox svg{width:100%;height:auto;display:block}
+.memo.flx th{font-size:11.5px;color:var(--muted);font-weight:600;text-align:right;padding:4px 6px}.memo.flx th:first-child{text-align:left}.memo.flx td{text-align:right;font-family:var(--f-mono)}.memo.flx td:first-child{text-align:left;font-family:inherit}
+#svgbox svg{max-width:420px;margin:0 auto;display:block}
 .refgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:20px 32px}
 .refgrid>div{min-width:0}
 .refs h3{font-family:var(--f-display);font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
@@ -162,7 +164,7 @@ details[open] summary{margin-bottom:12px}
 <div class="wrap">
   <header>
     <div>
-      <h1>Verificação de Recalque <span class="ver">V1.5</span></h1>
+      <h1>Verificação de Recalque <span class="ver">V1.6</span></h1>
       <p class="sub">Fundações rasas retangulares e circulares a partir de sondagem SPT</p>
     </div>
     <div class="ref" id="refline">Furo SP.ADU-1010</div>
@@ -247,6 +249,13 @@ details[open] summary{margin-bottom:12px}
             <select id="iQu" class="u" aria-label="Unidade da tensão"><option value="kgf">kgf/cm²</option><option value="kpa">kPa</option><option value="tf">tf/m²</option></select></div>
         </div>
       </section>
+      <section class="card profile" aria-labelledby="h-perf">
+        <h2 id="h-perf">Perfil <span class="tag">corte esquemático</span></h2>
+        <div id="svgbox"></div>
+        <div class="legend">
+          <span><i style="background:var(--clay)"></i>Argila</span><span><i style="background:var(--silt)"></i>Silte</span><span><i style="background:var(--sand)"></i>Areia</span><span><i style="background:var(--water)"></i>Nível d'água</span>
+        </div>
+      </section>
 
     </div>
 
@@ -257,16 +266,13 @@ details[open] summary{margin-bottom:12px}
           <div class="k"><span class="lab">Imediato</span><span class="val" id="rI">—</span><span class="how" id="rIh">elástico não drenado</span></div>
           <div class="k"><span class="lab">No infinito</span><span class="val" id="rF">—</span><span class="how" id="rFh">elástico drenado</span></div>
         </div>
+        <div id="flxBox" hidden>
+          <table class="memo flx"><thead><tr><th></th><th>Centro</th><th id="flxPt">Canto</th><th>Diferença</th></tr></thead><tbody id="flxT"></tbody></table>
+          <p class="note" id="flxN"></p>
+        </div>
         <div class="toolbar" id="chips"></div>
         <table class="memo"><tbody id="memo"></tbody></table>
         <div class="toolbar"><button type="button" class="primary" id="btnMemo">Gerar memória de cálculo</button></div>
-      </section>
-      <section class="card profile" aria-labelledby="h-perf">
-        <h2 id="h-perf">Perfil <span class="tag">corte esquemático</span></h2>
-        <div id="svgbox"></div>
-        <div class="legend">
-          <span><i style="background:var(--clay)"></i>Argila</span><span><i style="background:var(--silt)"></i>Silte</span><span><i style="background:var(--sand)"></i>Areia</span><span><i style="background:var(--water)"></i>Nível d'água</span>
-        </div>
       </section>
     </aside>
   </div>
@@ -533,7 +539,7 @@ function compute(){
   const s0Df=sigmaV(Ls,Df,na), qliq=Math.max(0,q-s0Df);
   // influence depth: Δσ = 10% q_liq
   let Hinf=0; { const qq=1; for(let z=0.02;z<30*Bs;z+=0.02){ if(dSig(qq,g,z)<0.10){Hinf=z;break;} } }
-  const dz=0.05; let W=0,WoE=0,WoEd=0,Wnu=0,Wnud=0,Wnu2=0,rhoA=0;
+  const dz=0.05; let W=0,WoE=0,WoEd=0,Wnu=0,Wnud=0,Wnu2=0,rhoA=0,rhoAb=0;
   const Cc=num(st.Cc), e0=num(st.e0), lab=isFinite(Cc)&&Cc>0&&isFinite(e0)&&e0>0;
   const zLim=Math.min(zEnd,Df+Hinf); let used=0;
   const idx=new Map(Ls.map((l,i)=>[l,i])), pE=Ls.map(()=>0), pEd=Ls.map(()=>0), pA=Ls.map(()=>0);
@@ -548,16 +554,18 @@ function compute(){
     if(lab && l.t.g==="co" && sat && qliq>0){
       const so=Math.max(1,sigmaV(Ls,s,na)-pore(s,na));
       const dA=Cc*dz/(1+e0)*Math.log10((so+dSig(qliq,g,s-Df))/so); rhoA+=dA; pA[idx.get(l)]+=dA;
+      if(cond!=="rig"){ const dsb=g.forma==="cir"?dSig(qliq,g,s-Df)*0.55:qliq*corner(g.B,g.L,Math.max(s-Df,1e-4)); rhoAb+=Cc*dz/(1+e0)*Math.log10((so+dsb)/so); }
     }
   }
   const Eeq=W/WoE, Edeq=W/WoEd, f1=Wnu/W, f1d=Wnud/W;
   const I=shapeI(g), Iuse=cond==="rig"?I.rig:I.centro;
   const rhoI=qliq*Bs*f1*Iuse/Eeq, rhoIb=cond==="rig"?rhoI:qliq*Bs*f1*I.borda/Eeq;
   const rhoD=qliq*Bs*f1d*Iuse/Edeq, rhoDb=cond==="rig"?rhoD:qliq*Bs*f1d*I.borda/Edeq;
-  const rhoF=lab?rhoI+rhoA:rhoD;
+  const rhoF=lab?rhoI+rhoA:rhoD, rhoFb=cond==="rig"?rhoF:(lab?rhoIb+rhoAb:rhoDb);
+  const dBorda=forma==="cir"?g.D/2:Math.hypot(g.B,g.L)/2;
   const base=layerAt(Ls,Df+0.01)||Ls[Ls.length-1];
   const R={g,Bs,area,q,qRaw,qliq,s0Df,Df,na,fim,Ls,zEnd,Hinf,used,Eeq,Edeq,nuEq:Math.sqrt(1-f1),I,Iuse,cond,
-    rhoI,rhoIb,rhoD,rhoDb,rhoA,lab,rhoF,base,adm:num(st.adm)};
+    rhoI,rhoIb,rhoD,rhoDb,rhoA,rhoAb,lab,rhoF,rhoFb,dBorda,base,adm:num(st.adm)};
   R.cams=camadas(R,{pE,pEd,pA,WoE,WoEd}); R.C=C;
   return R;
 }
@@ -627,7 +635,7 @@ function panorama(R){
     P.push({lv:bad.length?"bad":"ok",t:"Capacidade de carga por camada",p:bad.length?`${bad.length} camada(s) com FS abaixo de 3. A pior é ${w.t.n.toLowerCase()} ${w.cons.toLowerCase()} de ${fmt(w.top,2)} a ${fmt(w.bot,2)} m, com FS = ${fmt(w.FS,2)}: rever a tensão aplicada, a cota de apoio ou o tipo de fundação. Ver a tabela "Verificação por camada".`:`Todas as camadas atendem FS ≥ 3. O menor FS é ${fmt(w.FS,2)}, em ${w.t.n.toLowerCase()} ${w.cons.toLowerCase()} de ${fmt(w.top,2)} a ${fmt(w.bot,2)} m.`}); }
   // settlement vs criterion
   if(isFinite(R.adm)&&R.adm>0){ const mm=R.rhoF*1000;
-    P.push({lv:mm<=R.adm?"ok":"bad",t:"Recalque × critério",p:`No infinito: ${fmt(mm,1)} mm para um admissível de ${fmt(R.adm,0)} mm.${R.cond==="flx"?` Base flexível: diferença centro–borda de ${fmt((R.rhoF-R.rhoF*R.I.borda/R.I.centro)*1000,1)} mm.`:""}`});
+    P.push({lv:mm<=R.adm?"ok":"bad",t:"Recalque × critério",p:`No infinito: ${fmt(mm,1)} mm para um admissível de ${fmt(R.adm,0)} mm.${R.cond==="flx"?` Base flexível: diferença centro–${R.g.forma==="cir"?"borda":"canto"} de ${fmt((R.rhoF-R.rhoFb)*1000,1)} mm.`:""}`});
   }
   return P;
 }
@@ -650,6 +658,10 @@ function update(){
   $("rI").innerHTML=`${fmt(R.rhoI*1000,1)}<small>mm</small>`;
   $("rF").innerHTML=`${fmt(R.rhoF*1000,1)}<small>mm</small>`;
   $("rIh").textContent=R.cond==="rig"?"elástico não drenado, base rígida":"elástico não drenado, centro";
+  { const fx=R.cond==="flx", pn=R.g.forma==="cir"?"Borda":"Canto"; $("flxBox").hidden=!fx; $("h-res").querySelector(".tag").textContent=fx?"centro e "+pn.toLowerCase():"base rígida: recalque uniforme";
+    if(fx){ $("flxPt").textContent=pn; const dI=R.rhoI-R.rhoIb, dF=R.rhoF-R.rhoFb, bet=dF/R.dBorda;
+      $("flxT").innerHTML=`<tr><td>Imediato</td><td>${fmt(R.rhoI*1000,1)} mm</td><td>${fmt(R.rhoIb*1000,1)} mm</td><td>${fmt(dI*1000,1)} mm</td></tr><tr><td>No infinito</td><td>${fmt(R.rhoF*1000,1)} mm</td><td>${fmt(R.rhoFb*1000,1)} mm</td><td>${fmt(dF*1000,1)} mm</td></tr>`;
+      $("flxN").innerHTML=`Distorção angular entre o centro e o ${pn.toLowerCase()} (no infinito): β = ${fmt(dF*1000,1)} mm / ${fmt(R.dBorda,2)} m = ${bet>0?"1/"+fmt(1/bet,0):"0"} → ${bet<=1/500?"dentro do limite de 1/500 (Bjerrum, estruturas que não toleram fissuras)":bet<=1/300?"entre 1/500 e 1/300: pode haver fissuras em paredes":"acima de 1/300: risco de danos estruturais"}. Base flexível: fator de forma de Perloff no centro (I = ${fmt(R.I.centro,2)}) e no ${pn.toLowerCase()} (I = ${fmt(R.I.borda,2)}).`; } }
   $("rFh").textContent=R.lab?"imediato + adensamento (Cc, e₀)":"elástico drenado (sem ensaio)";
   let ch="";
   if(isFinite(R.adm)&&R.adm>0) ch+=R.rhoF*1000<=R.adm?`<span class="chip ok">Dentro do admissível (${fmt(R.adm,0)} mm)</span>`:`<span class="chip bad">Acima do admissível (${fmt(R.adm,0)} mm)</span>`;
@@ -669,7 +681,6 @@ function update(){
     ["Profundidade de influência abaixo da base",`${fmt(R.Hinf,2)} m`],
     ["Trecho com dados de sondagem",`${fmt(R.used,2)} m`]
   ];
-  if(R.cond==="flx") rows.push(["Recalque imediato na borda",`${fmt(R.rhoIb*1000,1)} mm`]);
   if(R.lab) rows.push(["Parcela de adensamento",`${fmt(R.rhoA*1000,1)} mm`],["Elástico drenado (comparação)",`${fmt(R.rhoD*1000,1)} mm`]);
   memo.innerHTML=rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join("");
   $("pano").innerHTML=panorama(R).map(i=>`<div class="item ${i.lv}"><b>${esc(i.t)}</b><p>${i.p}</p></div>`).join("");
@@ -804,7 +815,8 @@ function memoModel(R){
   M.push({eq:[`ρ_{i} = q_{liq} · ${bl} · (1 − ν²) · I / E`,
     `ρ_{i} = ${fmt(R.qliq,1)} × ${fmt(R.Bs,2)} × ${fmt(oneNu,3)} × ${fmt(R.Iuse,2)} / ${fmt(R.Eeq,0)}`],
     res:`ρ_{i} = ${fmt(R.rhoI,4)} m = ${fmt(R.rhoI*1000,1)} mm`});
-  if(R.cond==="flx") M.push({p:`Base flexível: na borda, I = ${fmt(R.I.borda,2)} e ρ_{i} = ${fmt(R.rhoIb*1000,1)} mm.`});
+  if(R.cond==="flx"){ const pn=R.g.forma==="cir"?"borda":"canto", bet=(R.rhoF-R.rhoFb)/R.dBorda;
+    M.push({p:`Base flexível: no ${pn}, I = ${fmt(R.I.borda,2)}; ρ_{i} = ${fmt(R.rhoIb*1000,1)} mm e ρ_{∞} = ${fmt(R.rhoFb*1000,1)} mm (centro: ${fmt(R.rhoI*1000,1)} e ${fmt(R.rhoF*1000,1)} mm). Recalque diferencial no infinito = ${fmt((R.rhoF-R.rhoFb)*1000,1)} mm; distorção angular β = ${bet>0?"1/"+fmt(1/bet,0):"0"} em ${fmt(R.dBorda,2)} m (limite de 1/500, Bjerrum).`}); }
   M.push({h:"5. Recalque no infinito"});
   if(R.lab){
     M.push({eq:["ρ_{∞} = ρ_{i} + ρ_{a}","ρ_{a} = Σ C_{c} · Δz / (1 + e_{0}) · log[(σ′_{v0} + Δσ) / σ′_{v0}]",
