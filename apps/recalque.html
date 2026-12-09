@@ -121,7 +121,7 @@ details[open] summary{margin-bottom:12px}
 .memdoc .mt{font-family:var(--f-display);font-size:20px;font-weight:700;margin:0;border-bottom:2px solid var(--fg);padding-bottom:6px}
 .memdoc .mmeta{font-size:12px;color:var(--muted);margin:0 0 6px}
 .memdoc h3{font-family:var(--f-display);font-size:14px;font-weight:600;color:var(--accent);margin:12px 0 2px}
-.memdoc .mbox{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0}
+.memdoc .mbox{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:4px 0}
 .memdoc .mbox div{background:var(--sunk);border:1px solid var(--line);border-radius:4px;padding:8px 12px;display:flex;flex-direction:column}
 .memdoc .mbox span{font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
 .memdoc .mbox b{font-family:var(--f-mono);font-size:20px;font-weight:500;font-variant-numeric:tabular-nums}
@@ -133,6 +133,12 @@ details[open] summary{margin-bottom:12px}
 .memdoc p{margin:0;color:var(--muted);font-size:12.5px}
 .memdoc ul{margin:0;padding-left:18px;font-size:12.5px}
 .memdoc .ck{font-weight:600}
+.memdoc .mtb,.camt{border-collapse:collapse;width:100%;font-size:12px;font-variant-numeric:tabular-nums}
+.memdoc .mtb th,.memdoc .mtb td,.camt th,.camt td{border-bottom:1px solid var(--line);padding:4px 6px;text-align:right;white-space:nowrap}
+.memdoc .mtb th,.camt th{color:var(--muted);font-weight:600;font-size:11.5px;vertical-align:bottom;white-space:normal}
+.memdoc .mtb td:nth-child(-n+2),.memdoc .mtb th:nth-child(-n+2),.camt td:nth-child(-n+2),.camt th:nth-child(-n+2){text-align:left;white-space:normal}
+.camt td.ok{color:var(--good);font-weight:600}.camt td.bad{color:var(--bad);font-weight:600}.camt tr.out td{color:var(--muted)}
+.camt tfoot td{font-weight:600;border-top:2px solid var(--line)}
 .memdoc .ck.ok{color:var(--good)} .memdoc .ck.bad{color:var(--bad)}
 .memdoc sub{font-size:.72em}
 @media (max-width:520px){.memdoc .mbox{grid-template-columns:1fr}}
@@ -148,7 +154,7 @@ details[open] summary{margin-bottom:12px}
 <div class="wrap">
   <header>
     <div>
-      <h1>Verificação de Recalque <span class="ver">V1.2</span></h1>
+      <h1>Verificação de Recalque <span class="ver">V1.3</span></h1>
       <p class="sub">Fundações rasas retangulares e circulares a partir de sondagem SPT</p>
     </div>
     <div class="ref" id="refline">Furo SP.ADU-1010</div>
@@ -230,6 +236,12 @@ details[open] summary{margin-bottom:12px}
       </section>
     </aside>
   </div>
+
+  <section class="card" aria-labelledby="h-cam">
+    <h2 id="h-cam">Verificação por camada <span class="tag">capacidade de carga e recalque</span></h2>
+    <div class="tablewrap"><table class="camt"><thead><tr><th>Camada (m)</th><th>Solo</th><th>N médio</th><th>z abaixo da base (m)</th><th>Δσ que chega (kPa)</th><th>σ ruptura líquida (kPa)</th><th>FS</th><th>FS ≥ 3</th><th>ρ imediato (mm)</th><th>ρ no infinito (mm)</th></tr></thead><tbody id="camB"></tbody><tfoot id="camF"></tfoot></table></div>
+    <p class="note" id="camNote">Cada camada é um trecho contínuo do mesmo solo e consistência. A carga chega à camada pelo maior valor entre o espraiamento 2:1 (sapata fictícia de (B + z) × (L + z)) e o bulbo de Boussinesq no centro da base. A capacidade é a de uma sapata fictícia com essas dimensões apoiada no topo da camada (Terzaghi–Vesić): nas argilas, ruptura não drenada com c = 10·N kPa (Teixeira e Godoy) e σ<sub>rup,líq</sub> = c·N<sub>c</sub>·s<sub>c</sub>; nas areias e siltes arenosos, φ = 28° + 0,4·N (Godoy, 1983), com ruptura local (tg φ reduzida a 2/3) nas areias fofas (N ≤ 4), e σ<sub>rup,líq</sub> = σ′<sub>v0</sub>·(N<sub>q</sub>·s<sub>q</sub> − 1) + ½·γ′·B′·N<sub>γ</sub>·s<sub>γ</sub>. A ruptura é líquida (descontado o peso de terra que já existe na cota) e comparada com o acréscimo Δσ: FS = σ<sub>rup,líq</sub> / Δσ, com fator de segurança global 3 (NBR 6122:2019). O recalque de cada camada é a parcela dela no recalque total, pela contribuição de Δσ/E em cada trecho.</p>
+  </section>
 
   <section class="card" id="memCard" aria-labelledby="h-mem" hidden>
     <h2 id="h-mem">Memória de cálculo <span class="tag">recalques</span></h2>
@@ -454,6 +466,7 @@ function compute(){
   const dz=0.05; let W=0,WoE=0,WoEd=0,Wnu=0,Wnud=0,Wnu2=0,rhoA=0;
   const Cc=num(st.Cc), e0=num(st.e0), lab=isFinite(Cc)&&Cc>0&&isFinite(e0)&&e0>0;
   const zLim=Math.min(zEnd,Df+Hinf); let used=0;
+  const idx=new Map(Ls.map((l,i)=>[l,i])), pE=Ls.map(()=>0), pEd=Ls.map(()=>0), pA=Ls.map(()=>0);
   for(let s=Df+dz/2; s<zLim; s+=dz){
     const l=layerAt(Ls,s); if(!l) break;
     const ds=dSig(qliq>0?qliq:1,g,s-Df), w=ds*dz; used=s+dz/2-Df;
@@ -461,9 +474,10 @@ function compute(){
     const nu=l.t.g==="co"?(sat?0.5:0.4):(l.t.s==="silt"?0.35:0.3);
     const Ed=l.t.g==="co"?2*(1+0.3)/3*l.E:l.E;
     W+=w; WoE+=w/l.E; WoEd+=w/Ed; Wnu+=w*(1-nu*nu); Wnud+=w*(1-0.09);
+    { const k=idx.get(l); pE[k]+=w/l.E; pEd[k]+=w/Ed; }
     if(lab && l.t.g==="co" && sat && qliq>0){
       const so=Math.max(1,sigmaV(Ls,s,na)-pore(s,na));
-      rhoA+=Cc*dz/(1+e0)*Math.log10((so+dSig(qliq,g,s-Df))/so);
+      const dA=Cc*dz/(1+e0)*Math.log10((so+dSig(qliq,g,s-Df))/so); rhoA+=dA; pA[idx.get(l)]+=dA;
     }
   }
   const Eeq=W/WoE, Edeq=W/WoEd, f1=Wnu/W, f1d=Wnud/W;
@@ -472,8 +486,46 @@ function compute(){
   const rhoD=qliq*Bs*f1d*Iuse/Edeq, rhoDb=cond==="rig"?rhoD:qliq*Bs*f1d*I.borda/Edeq;
   const rhoF=lab?rhoI+rhoA:rhoD;
   const base=layerAt(Ls,Df+0.01)||Ls[Ls.length-1];
-  return {g,Bs,area,q,qRaw,qliq,s0Df,Df,na,fim,Ls,zEnd,Hinf,used,Eeq,Edeq,nuEq:Math.sqrt(1-f1),I,Iuse,cond,
+  const R={g,Bs,area,q,qRaw,qliq,s0Df,Df,na,fim,Ls,zEnd,Hinf,used,Eeq,Edeq,nuEq:Math.sqrt(1-f1),I,Iuse,cond,
     rhoI,rhoIb,rhoD,rhoDb,rhoA,lab,rhoF,base,adm:num(st.adm)};
+  R.cams=camadas(R,{pE,pEd,pA,WoE,WoEd});
+  return R;
+}
+
+/* ---------- verificação por camada ---------- */
+// Agrupa as leituras abaixo da base em camadas (mesmo solo e consistência) e verifica, em cada uma,
+// a capacidade de carga de uma sapata fictícia (B + z) × (L + z) apoiada no topo da camada.
+function camadas(R,P){
+  const {Ls,Df,na,g,qliq}=R, ret=g.forma!=="cir", out=[];
+  Ls.forEach((l,i)=>{
+    if(l.bot<=Df+1e-6) return;
+    const last=out[out.length-1];
+    if(last&&last.t.n===l.t.n&&last.cons===l.cons){ last.bot=l.bot; last.ids.push(i); }
+    else out.push({top:Math.max(l.top,Df),bot:l.bot,t:l.t,cons:l.cons,ids:[i]});
+  });
+  out.forEach(c=>{
+    const ls=c.ids.map(i=>Ls[i]); let hN=0,h=0;
+    ls.forEach(l=>{ const t=Math.min(l.bot,c.bot)-Math.max(l.top,c.top); hN+=Math.max(t,0)*l.N; h+=Math.max(t,0); });
+    c.N=h>0?hN/h:ls[0].N; const l0=ls[0];
+    const z=c.top-Df, Bp=R.Bs+z, Lp=ret?g.L+z:Bp, Ap=ret?Bp*Lp:Math.PI*Bp*Bp/4, rBL=Math.min(Bp/Lp,1);
+    const d21=qliq*R.area/Ap, dB=z>0.01?dSig(qliq,g,z):qliq, ds=Math.max(d21,dB);
+    const sv=sigmaV(Ls,c.top,na), u=pore(c.top,na), se=sv-u, sat=isFinite(na)&&c.top>=na;
+    let sr, sap, how;
+    if(c.t.g==="co"){
+      const cu=10*Math.max(c.N,1), sc=1+0.2*rBL; sr=cu*5.14*sc; sap=ds;
+      how={tipo:"co",cu,sc};
+    } else {
+      let phi=Math.min(28+0.4*c.N,42); const loc=c.N<=4&&c.t.s==="sand";
+      let tp=Math.tan(phi*Math.PI/180); if(loc) tp*=2/3; const ph=Math.atan(tp)*180/Math.PI;
+      const Nq=Math.exp(Math.PI*tp)*Math.pow(Math.tan((45+ph/2)*Math.PI/180),2), Ng=2*(Nq+1)*tp;
+      const sq=1+rBL*tp, sg=Math.max(0.6,1-0.4*rBL), gam=sat?l0.gSat-GW:l0.gNat;
+      sr=se*(Nq*sq-1)+0.5*gam*Bp*Ng*sg; sap=ds; how={tipo:"gr",phi,ph,loc,Nq,Ng,sq,sg,gam};
+    }
+    const sum=(a)=>c.ids.reduce((s,i)=>s+a[i],0);
+    const rI=P.WoE>0?R.rhoI*sum(P.pE)/P.WoE:0, rD=P.WoEd>0?R.rhoD*sum(P.pEd)/P.WoEd:0, rA=sum(P.pA);
+    Object.assign(c,{z,Bp,Lp,d21,dB,ds,sv,se,sr,sap,FS:sap>1e-6?sr/sap:Infinity,how,inB:z<=R.Hinf,rI,rF:R.lab?rI+rA:rD});
+  });
+  return out;
 }
 
 /* ---------- panorama rules ---------- */
@@ -500,14 +552,9 @@ function panorama(R){
   // soft clay in zone
   const zone=Ls.filter(l=>l.bot>Df&&l.top<need), softZ=zone.filter(l=>l.t.g==="co"&&l.N<=5);
   if(softZ.length) P.push({lv:"bad",t:"Argila mole no bulbo",p:`Há ${softZ.map(l=>`${l.t.n.toLowerCase()} ${l.cons.toLowerCase()}`).filter((v,i,a)=>a.indexOf(v)===i).join(", ")} na zona de influência. O recalque por adensamento tende a dominar e evolui ao longo de meses ou anos. ${R.lab?"Cc e e₀ informados foram usados.":"Sem ensaio de adensamento, o valor no infinito é só indicativo: recomenda-se coleta Shelby e ensaio oedométrico."}`});
-  // bearing capacity
-  if(b.t.g==="co"){
-    const c=10*b.N, BL=R.g.forma==="cir"?1:R.g.B/R.g.L, Nc=5*(1+0.2*BL)*Math.min(1+0.2*Df/R.Bs,1.5);
-    const sr=c*Nc+R.s0Df, FS=sr/R.q;
-    P.push({lv:FS>=3?"ok":FS>=2?"warn":"bad",t:"Capacidade de carga (expedita)",p:`c ≈ 10·N = ${fmt(c,0)} kPa; Skempton: σ<sub>rup</sub> ≈ ${fmt(sr,0)} kPa. Fator de segurança ≈ ${fmt(FS,1)} para a tensão aplicada de ${fmt(R.q,1)} kPa. ${FS>=3?"Atende FS ≥ 3.":"Abaixo de FS = 3: rever a tensão aplicada, ampliar a base, substituir o solo de apoio ou adotar fundação profunda."}`});
-  } else {
-    const sa=20*b.N; P.push({lv:sa>=R.q?"ok":"bad",t:"Capacidade de carga (expedita)",p:`σ<sub>adm</sub> ≈ N/50 MPa = ${fmt(sa,0)} kPa (correlação válida para 5 ≤ N ≤ 20) contra ${fmt(R.q,1)} kPa aplicados.`});
-  }
+  // bearing capacity (por camada)
+  if(R.cams&&R.cams.length){ const w=R.cams.reduce((a,c)=>c.FS<a.FS?c:a,R.cams[0]), bad=R.cams.filter(c=>c.FS<3);
+    P.push({lv:bad.length?"bad":"ok",t:"Capacidade de carga por camada",p:bad.length?`${bad.length} camada(s) com FS abaixo de 3. A pior é ${w.t.n.toLowerCase()} ${w.cons.toLowerCase()} de ${fmt(w.top,2)} a ${fmt(w.bot,2)} m, com FS = ${fmt(w.FS,2)}: rever a tensão aplicada, a cota de apoio ou o tipo de fundação. Ver a tabela "Verificação por camada".`:`Todas as camadas atendem FS ≥ 3. O menor FS é ${fmt(w.FS,2)}, em ${w.t.n.toLowerCase()} ${w.cons.toLowerCase()} de ${fmt(w.top,2)} a ${fmt(w.bot,2)} m.`}); }
   // settlement vs criterion
   if(isFinite(R.adm)&&R.adm>0){ const mm=R.rhoF*1000;
     P.push({lv:mm<=R.adm?"ok":"bad",t:"Recalque × critério",p:`No infinito: ${fmt(mm,1)} mm para um admissível de ${fmt(R.adm,0)} mm.${R.cond==="flx"?` Base flexível: diferença centro–borda de ${fmt((R.rhoF-R.rhoF*R.I.borda/R.I.centro)*1000,1)} mm.`:""}`});
@@ -526,7 +573,7 @@ function update(){
     $("rI").textContent="—"; $("rF").textContent="—";
     if(!$("memCard").hidden) $("memDoc").innerHTML='<p>Complete os dados da fundação e da sondagem para gerar a memória de cálculo.</p>';
     chips.innerHTML=R.errs.map(e=>`<span class="chip bad">${esc(e)}</span>`).join("");
-    memo.innerHTML=""; $("pano").innerHTML=""; drawProfile(R.Ls||buildLayers(),null); lastR=null; return;
+    memo.innerHTML=""; $("pano").innerHTML=""; renderCam(null); drawProfile(R.Ls||buildLayers(),null); lastR=null; return;
   }
   lastR=R;
   $("rI").innerHTML=`${fmt(R.rhoI*1000,1)}<small>mm</small>`;
@@ -555,8 +602,14 @@ function update(){
   if(R.lab) rows.push(["Parcela de adensamento",`${fmt(R.rhoA*1000,1)} mm`],["Elástico drenado (comparação)",`${fmt(R.rhoD*1000,1)} mm`]);
   memo.innerHTML=rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join("");
   $("pano").innerHTML=panorama(R).map(i=>`<div class="item ${i.lv}"><b>${esc(i.t)}</b><p>${i.p}</p></div>`).join("");
+  renderCam(R);
   drawProfile(R.Ls,R);
   if(!$("memCard").hidden) renderMemo();
+}
+function renderCam(R){
+  if(!R||R.errs||!R.cams){ $("camB").innerHTML='<tr><td colspan="10">Complete os dados para verificar as camadas.</td></tr>'; $("camF").innerHTML=""; return; }
+  $("camB").innerHTML=R.cams.map(c=>`<tr class="${c.inB?"":"out"}"><td>${fmt(c.top,2)} – ${fmt(c.bot,2)}</td><td>${esc(c.t.n)} ${esc(c.cons.toLowerCase())}${c.inB?"":" (fora do bulbo)"}</td><td>${fmt(c.N,1)}</td><td>${fmt(c.z,2)}</td><td>${fmt(c.ds,1)}</td><td>${fmt(c.sr,0)}</td><td>${isFinite(c.FS)?fmt(c.FS,2):"—"}</td><td class="${c.FS>=3?"ok":"bad"}">${c.FS>=3?"Atende":"Não atende"}</td><td>${fmt(c.rI*1000,1)}</td><td>${fmt(c.rF*1000,1)}</td></tr>`).join("");
+  $("camF").innerHTML=`<tr><td colspan="8">Total (centro da base)</td><td>${fmt(R.rhoI*1000,1)}</td><td>${fmt(R.rhoF*1000,1)}</td></tr>`;
 }
 
 function drawProfile(Ls,R){
@@ -611,7 +664,7 @@ function memoModel(R){
   const ret=R.g.forma!=="cir", bl=ret?"B":"D";
   const oneNu=1-R.nuEq*R.nuEq;
   const M=[];
-  M.push({box:[["Recalque imediato",fmt(R.rhoI*1000,1)+" mm"],["Recalque no infinito",fmt(R.rhoF*1000,1)+" mm"]]});
+  M.push({box:[["Recalque imediato",fmt(R.rhoI*1000,1)+" mm"],["Recalque no infinito",fmt(R.rhoF*1000,1)+" mm"],["Menor FS das camadas",(m=>isFinite(m)?fmt(m,2):"—")(Math.min(...R.cams.map(c=>c.FS)))]]});
   M.push({h:"1. Fundação"});
   M.push({kv:[
     ["Forma e comportamento",(ret?"Retangular":"Circular")+", base "+(R.cond==="rig"?"rígida":"flexível")],
@@ -650,9 +703,23 @@ function memoModel(R){
       res:`ρ_{∞} = ${fmt(R.rhoF,4)} m = ${fmt(R.rhoF*1000,1)} mm`});
     M.push({p:"Solução elástica drenada, com E′ = 2(1 + ν′)E/3 nas argilas. Sem ensaio de adensamento (C_{c}, e_{0}), o valor é indicativo."});
   }
+  M.push({h:"6. Capacidade de carga e recalque por camada"});
+  M.push({p:"Cada camada (trecho contínuo do mesmo solo) é verificada como uma sapata fictícia de B′ × L′ = (B + z) × (L + z), apoiada no seu topo, a z abaixo da base. A carga que chega é o maior valor entre o espraiamento 2:1, Δσ = q_{liq} · B · L / (B′ · L′), e o bulbo de Boussinesq no centro da base."});
+  M.push({eq:["Argilas (não drenado): c = 10 · N; σ_{rup,líq} = c · 5,14 · (1 + 0,2 B′/L′)",
+    "Areias e siltes arenosos: φ = 28° + 0,4 · N (tg φ × 2/3 nas areias fofas, N ≤ 4)",
+    "σ_{rup,líq} = σ′_{v0} · [N_{q} · (1 + B′/L′ · tg φ) − 1] + ½ · γ′ · B′ · N_{γ} · (1 − 0,4 B′/L′)",
+    "N_{q} = exp(π · tg φ) · tg²(45° + φ/2); N_{γ} = 2 (N_{q} + 1) tg φ; FS = σ_{rup,líq} / Δσ ≥ 3"]});
+  M.push({tb:{head:["Camada (m)","Solo","N","z (m)","Δσ (kPa)","σ_{rup,líq} (kPa)","FS","ρ_{i} (mm)","ρ_{∞} (mm)"],
+    w:[15,32,8,9,12,15,9,11,11],
+    rows:R.cams.map(c=>[`${fmt(c.top,2)}–${fmt(c.bot,2)}`,`${c.t.n} ${c.cons.toLowerCase()}${c.inB?"":" *"}`,fmt(c.N,1),fmt(c.z,2),fmt(c.ds,1),fmt(c.sr,0),(isFinite(c.FS)?fmt(c.FS,2):"—")+(c.FS>=3?"":" !"),fmt(c.rI*1000,1),fmt(c.rF*1000,1)])
+      .concat([["Total","","","","","","",fmt(R.rhoI*1000,1),fmt(R.rhoF*1000,1)]])}});
+  if(R.cams.some(c=>!c.inB)) M.push({p:"* Camada abaixo da profundidade de influência (Δσ < 10% de q_{liq}): verificada, mas não contribui para o recalque."});
+  { const w=R.cams.reduce((a,c)=>c.FS<a.FS?c:a,R.cams[0]), ok=R.cams.every(c=>c.FS>=3);
+    M.push({ck:{ok,t:`Menor FS = ${isFinite(w.FS)?fmt(w.FS,2):"—"} (${w.t.n.toLowerCase()} ${w.cons.toLowerCase()}, ${fmt(w.top,2)}–${fmt(w.bot,2)} m) ${ok?"≥":"<"} 3: ${ok?"ATENDE":"NÃO ATENDE"}`}}); }
+  M.push({p:"O recalque de cada camada é a parcela dela no recalque total, proporcional à contribuição de Δσ/E no trecho."});
   if(isFinite(R.adm)&&R.adm>0){
     const ok=R.rhoF*1000<=R.adm;
-    M.push({h:"6. Verificação"});
+    M.push({h:"7. Verificação do recalque"});
     M.push({ck:{ok,t:`ρ_{∞} = ${fmt(R.rhoF*1000,1)} mm ${ok?"≤":">"} ρ_{adm} = ${fmt(R.adm,0)} mm: ${ok?"ATENDE":"NÃO ATENDE"}`}});
   }
   const obs=[];
@@ -660,10 +727,13 @@ function memoModel(R){
   if(R.zEnd<R.Df+R.Hinf-0.05) obs.push(`A sondagem termina a ${fmt(R.zEnd,2)} m, antes do fim da zona de influência (${fmt(R.Df+R.Hinf,2)} m). Os recalques podem estar subestimados.`);
   if(!R.lab && R.Ls.some(l=>l.t.g==="co"&&l.N<=5&&l.bot>R.Df)) obs.push("Há argila mole ou muito mole na zona de influência. Recomenda-se ensaio de adensamento para confirmar o recalque no infinito.");
   obs.push("Parâmetros obtidos por correlação com o SPT. Os dados da sondagem constam do boletim anexo.");
-  M.push({h:(isFinite(R.adm)&&R.adm>0?"7":"6")+". Observações"});
+  M.push({h:(isFinite(R.adm)&&R.adm>0?"8":"7")+". Observações"});
   M.push({ul:obs});
-  M.push({h:(isFinite(R.adm)&&R.adm>0?"8":"7")+". Referências"});
+  M.push({h:(isFinite(R.adm)&&R.adm>0?"9":"8")+". Referências"});
   M.push({ul:["ABNT NBR 6122:2019 – Projeto e execução de fundações.",
+    "Vesić, A. S. (1975). Bearing capacity of shallow foundations. Foundation Engineering Handbook.",
+    "Godoy, N. S. (1983). Estimativa da capacidade de carga de fundações rasas. EESC-USP.",
+    "Cintra, J. C. A.; Aoki, N.; Albiero, J. H. (2011). Fundações diretas: projeto geotécnico. Oficina de Textos.",
     "Teixeira, A. H.; Godoy, N. S. (1998). Análise, projeto e execução de fundações rasas. In: Fundações: teoria e prática.",
     "Perloff, W. H. (1975). Pressure distribution and settlement. Foundation Engineering Handbook.",
     "Poulos, H. G.; Davis, E. H. (1974). Elastic solutions for soil and rock mechanics."]});
@@ -686,6 +756,7 @@ function memoToHTML(M,meta){
     else if(b.p) h+=`<p>${richHTML(b.p)}</p>`;
     else if(b.ul) h+=`<ul>${b.ul.map(x=>`<li>${richHTML(x)}</li>`).join("")}</ul>`;
     else if(b.ck) h+=`<p class="ck ${b.ck.ok?"ok":"bad"}">${richHTML(b.ck.t)}</p>`;
+    else if(b.tb) h+=`<div style="overflow-x:auto"><table class="mtb"><thead><tr>${b.tb.head.map(x=>`<th>${richHTML(x)}</th>`).join("")}</tr></thead><tbody>${b.tb.rows.map(r=>`<tr>${r.map(x=>`<td>${richHTML(x)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
   }
   return h+`<p>${esc(meta.versao)}</p>`;
 }
@@ -699,6 +770,7 @@ function memoToText(M,meta){
     else if(b.p) L.push(plain(b.p));
     else if(b.ul) b.ul.forEach(x=>L.push("- "+plain(x)));
     else if(b.ck) L.push(plain(b.ck.t));
+    else if(b.tb){ L.push(b.tb.head.map(plain).join(" | ")); b.tb.rows.forEach(r=>L.push(r.map(plain).join(" | "))); }
   }
   L.push("",meta.versao); return L.join("\n");
 }
@@ -739,7 +811,7 @@ function buildPDF(jsPDF,M,meta){
   doc.setDrawColor(24,33,43); doc.setLineWidth(0.5); doc.line(X,y-2.5,X+W,y-2.5); y+=1.5;
   grey(); y=pdfText(doc,memoHeaderLines(meta).join("   ·   "),X,y,W,8.5); y+=1;
   for(const b of M){
-    if(b.box){ need(18); const cw=(W-4)/2;
+    if(b.box){ need(18); const nb=b.box.length, cw=(W-4*(nb-1))/nb;
       b.box.forEach(([l,v],i)=>{ const bx=X+i*(cw+4); doc.setFillColor(240,243,247); doc.setDrawColor(213,219,226); doc.setLineWidth(0.2); doc.roundedRect(bx,y,cw,15,1,1,"FD");
         grey(); pdfText(doc,l.toUpperCase(),bx+4,y+5,cw-8,7.5); ink(); pdfText(doc,v,bx+4,y+11.8,cw-8,14,{bold:true}); });
       y+=19; }
@@ -753,6 +825,10 @@ function buildPDF(jsPDF,M,meta){
     else if(b.p){ need(6); grey(); y=pdfText(doc,b.p,X,y,W,8.5); y+=0.5; }
     else if(b.ul){ for(const t of b.ul){ need(6); grey(); doc.setFont("helvetica","normal"); doc.setFontSize(8.5); doc.text("•",X+1,y); y=pdfText(doc,t,X+5,y,W-5,8.5); } y+=0.5; }
     else if(b.ck){ need(7); if(b.ck.ok) doc.setTextColor(42,122,75); else doc.setTextColor(176,40,31); y=pdfText(doc,b.ck.t,X,y,W,10,{bold:true}); }
+    else if(b.tb){ const tw=b.tb.w.reduce((a,v)=>a+v,0), cw=b.tb.w.map(v=>v/tw*W);
+      const row=(r,bold)=>{ need(9); let x=X, ny=y; r.forEach((c,i)=>{ ny=Math.max(ny,pdfText(doc,c,x+0.8,y,cw[i]-1.6,7,{bold})); x+=cw[i]; });
+        doc.setDrawColor(213,219,226); doc.setLineWidth(0.15); doc.line(X,ny-2.4,X+W,ny-2.4); y=ny+0.4; };
+      ink(); y+=1; row(b.tb.head,true); b.tb.rows.forEach((r,i)=>row(r,i===b.tb.rows.length-1)); y+=1; }
   }
   const n=doc.getNumberOfPages();
   for(let i=1;i<=n;i++){ doc.setPage(i); doc.setDrawColor(213,219,226); doc.setLineWidth(0.2); doc.line(X,297-13,X+W,297-13);
