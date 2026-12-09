@@ -142,6 +142,14 @@ details[open] summary{margin-bottom:12px}
 .memdoc .ck.ok{color:var(--good)} .memdoc .ck.bad{color:var(--bad)}
 .memdoc sub{font-size:.72em}
 @media (max-width:520px){.memdoc .mbox{grid-template-columns:1fr}}
+.ptabs{display:flex;flex-wrap:wrap;gap:4px;border-bottom:3px solid var(--accent);margin:4px 0 14px}
+.ptabs button{border-radius:6px 6px 0 0;border-bottom:0;font-weight:600}
+.ptabs button[aria-selected=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.furos{display:flex;flex-wrap:wrap;gap:6px}
+.furos button{border-radius:16px;padding:4px 12px;font-family:var(--f-mono);font-size:12.5px}
+.furos button[aria-selected=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.furos button i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:0}
+#nzbox svg{width:100%;height:auto;display:block}
 .refgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:20px 32px}
 .refgrid>div{min-width:0}
 .refs h3{font-family:var(--f-display);font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
@@ -154,12 +162,67 @@ details[open] summary{margin-bottom:12px}
 <div class="wrap">
   <header>
     <div>
-      <h1>Verificação de Recalque <span class="ver">V1.3</span></h1>
+      <h1>Verificação de Recalque <span class="ver">V1.4</span></h1>
       <p class="sub">Fundações rasas retangulares e circulares a partir de sondagem SPT</p>
     </div>
     <div class="ref" id="refline">Furo SP.ADU-1010</div>
   </header>
 
+  <nav class="ptabs" role="tablist" aria-label="Etapas">
+    <button type="button" role="tab" id="tabS" aria-selected="true" aria-controls="paneS">1 · Dados iniciais: sondagens</button>
+    <button type="button" role="tab" id="tabF" aria-selected="false" aria-controls="paneF">2 · Fundação e verificação</button>
+  </nav>
+  <div id="paneS" role="tabpanel" aria-labelledby="tabS">
+  <div class="grid">
+    <div class="col">
+      <section class="card" aria-labelledby="h-spt">
+        <h2 id="h-spt">Sondagens SPT <span class="tag">um ou mais furos</span></h2>
+        <div class="furos" id="furos" role="tablist" aria-label="Furos de sondagem"></div>
+        <div class="toolbar"><button type="button" id="btnFuroAdd">Adicionar furo</button><button type="button" class="ghost" id="btnFuroDel">Remover este furo</button></div>
+        <div class="fields">
+          <div class="fr"><label for="iFuro">Identificação do furo</label><input type="text" id="iFuro" class="wide"></div>
+          <div class="fr"><label for="iNA">Nível d'água</label><input type="text" inputmode="decimal" class="num" id="iNA" placeholder="não encontrado"><span class="u">m</span></div>
+          <div class="fr"><label for="iFim">Fim da sondagem</label><input type="text" inputmode="decimal" class="num" id="iFim"><span class="u">m</span></div>
+        </div>
+        <div class="toolbar">
+          <span class="filebtn"><button type="button" class="primary" id="btnImg" disabled>Ler laudo por imagem</button><input type="file" id="fileImg" accept="image/png,image/jpeg,image/webp" aria-label="Escolher imagem do laudo SPT" disabled></span>
+          <button type="button" id="btnSort">Ordenar por profundidade</button>
+        </div>
+        <div class="status" id="imgStatus">Conectando ao Claude para leitura de imagem…</div>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th></th><th class="c-z">Prof. (m)</th><th class="c-n">N<sub>SPT</sub></th><th>Tipo de solo</th><th>Consistência / compacidade</th><th></th></tr></thead>
+            <tbody id="tb"></tbody>
+            <tfoot><tr><td colspan="6" class="addcell"><button type="button" class="addrow" id="btnAdd" aria-label="Adicionar profundidade ao final"><span aria-hidden="true">+</span> Adicionar profundidade</button></td></tr></tfoot>
+          </table>
+        </div>
+        <p class="note">Cada leitura representa a camada entre os pontos médios das leituras vizinhas. N<sub>SPT</sub> = golpes nos 30 cm finais. Use 1 quando a penetração passar de 30 cm com 1 ou 2 golpes.</p>
+        <details>
+          <summary>Ensaio de adensamento, ângulo de atrito e critério de projeto (opcional)</summary>
+          <div class="fields">
+            <div class="fr"><label for="iCc">Índice de compressão Cc</label><input type="text" inputmode="decimal" class="num" id="iCc" placeholder="sem ensaio"><span class="u">—</span></div>
+            <div class="fr"><label for="iE0">Índice de vazios e₀</label><input type="text" inputmode="decimal" class="num" id="iE0" placeholder="sem ensaio"><span class="u">—</span></div>
+            <div class="fr"><label for="iPhi">φ máximo nas areias</label><input type="text" inputmode="decimal" class="num" id="iPhi" placeholder="sem limite"><span class="u">°</span></div>
+            <div class="fr"><label for="iAdm">Recalque admissível</label><input type="text" inputmode="decimal" class="num" id="iAdm"><span class="u">mm</span></div>
+          </div>
+          <p class="note">Cc e e₀ se aplicam às argilas abaixo do nível d'água. Com eles, o recalque no infinito passa a ser o imediato mais o adensamento primário (argila normalmente adensada). Sem eles, usa-se a solução elástica drenada. φ máximo limita o ângulo de atrito das areias na capacidade de carga (φ = 28° + 0,4·N, até 42° sem limite); use-o para adotar o valor do seu critério, por exemplo 35°.</p>
+        </details>
+      </section>
+    </div>
+    <aside class="col sheet">
+      <section class="card" aria-labelledby="h-proj">
+        <h2 id="h-proj">Perfil de projeto <span class="tag" id="projTag">média dos furos</span></h2>
+        <div class="fields">
+          <div class="fr"><label for="iNmode">N<sub>SPT</sub> de projeto</label><select id="iNmode" class="wide"><option value="media">Média dos furos</option><option value="min">Menor valor dos furos</option></select></div>
+        </div>
+        <div id="nzbox"></div>
+        <p class="note" id="projNote"></p>
+        <details><summary>Tabela do perfil de projeto</summary><div class="tablewrap"><table class="camt" id="projT"></table></div></details>
+      </section>
+    </aside>
+  </div>
+  </div>
+  <div id="paneF" role="tabpanel" aria-labelledby="tabF" hidden>
   <div class="grid">
     <div class="col">
       <section class="card" aria-labelledby="h-fund">
@@ -184,36 +247,6 @@ details[open] summary{margin-bottom:12px}
         </div>
       </section>
 
-      <section class="card" aria-labelledby="h-spt">
-        <h2 id="h-spt">Sondagem SPT <span class="tag">perfil do terreno</span></h2>
-        <div class="fields">
-          <div class="fr"><label for="iFuro">Identificação do furo</label><input type="text" id="iFuro" class="wide"></div>
-          <div class="fr"><label for="iNA">Nível d'água</label><input type="text" inputmode="decimal" class="num" id="iNA" placeholder="não encontrado"><span class="u">m</span></div>
-          <div class="fr"><label for="iFim">Fim da sondagem</label><input type="text" inputmode="decimal" class="num" id="iFim"><span class="u">m</span></div>
-        </div>
-        <div class="toolbar">
-          <span class="filebtn"><button type="button" class="primary" id="btnImg" disabled>Ler laudo por imagem</button><input type="file" id="fileImg" accept="image/png,image/jpeg,image/webp" aria-label="Escolher imagem do laudo SPT" disabled></span>
-          <button type="button" id="btnSort">Ordenar por profundidade</button>
-        </div>
-        <div class="status" id="imgStatus">Conectando ao Claude para leitura de imagem…</div>
-        <div class="tablewrap">
-          <table>
-            <thead><tr><th></th><th class="c-z">Prof. (m)</th><th class="c-n">N<sub>SPT</sub></th><th>Tipo de solo</th><th>Consistência / compacidade</th><th></th></tr></thead>
-            <tbody id="tb"></tbody>
-            <tfoot><tr><td colspan="6" class="addcell"><button type="button" class="addrow" id="btnAdd" aria-label="Adicionar profundidade ao final"><span aria-hidden="true">+</span> Adicionar profundidade</button></td></tr></tfoot>
-          </table>
-        </div>
-        <p class="note">Cada leitura representa a camada entre os pontos médios das leituras vizinhas. N<sub>SPT</sub> = golpes nos 30 cm finais. Use 1 quando a penetração passar de 30 cm com 1 ou 2 golpes.</p>
-        <details>
-          <summary>Ensaio de adensamento e critério de projeto (opcional)</summary>
-          <div class="fields">
-            <div class="fr"><label for="iCc">Índice de compressão Cc</label><input type="text" inputmode="decimal" class="num" id="iCc" placeholder="sem ensaio"><span class="u">—</span></div>
-            <div class="fr"><label for="iE0">Índice de vazios e₀</label><input type="text" inputmode="decimal" class="num" id="iE0" placeholder="sem ensaio"><span class="u">—</span></div>
-            <div class="fr"><label for="iAdm">Recalque admissível</label><input type="text" inputmode="decimal" class="num" id="iAdm"><span class="u">mm</span></div>
-          </div>
-          <p class="note">Cc e e₀ se aplicam às argilas abaixo do nível d'água. Com eles, o recalque no infinito passa a ser o imediato mais o adensamento primário (argila normalmente adensada). Sem eles, usa-se a solução elástica drenada.</p>
-        </details>
-      </section>
     </div>
 
     <aside class="col sheet">
@@ -269,7 +302,9 @@ details[open] summary{margin-bottom:12px}
     </div>
   </section>
 
-  <p class="foot">Métodos: recalque imediato pela teoria da elasticidade, ρ = q·B·(1−ν²)·I/E, com I de Perloff e módulo equivalente ponderado pelo acréscimo de tensão (Boussinesq) até a profundidade de influência. E = α·K·N (Teixeira &amp; Godoy, 1996). Peso específico por consistência (Godoy, 1972). Consistência pela NBR 6484. Recalque no infinito: elástico drenado com E′ = 2(1+ν′)E/3 nas argilas e ν′ = 0,3, ou imediato + adensamento quando Cc e e₀ são informados. Capacidade de carga expedita: c = 10·N kPa e Skempton para argilas; σ ≈ 20·N kPa para areias. São estimativas por correlação; não substituem ensaios nem a análise do projetista.</p>
+  </div>
+
+  <p class="foot">Métodos: recalque imediato pela teoria da elasticidade, ρ = q·B·(1−ν²)·I/E, com I de Perloff e módulo equivalente ponderado pelo acréscimo de tensão (Boussinesq) até a profundidade de influência. E = α·K·N (Teixeira &amp; Godoy, 1996). Peso específico por consistência (Godoy, 1972). Consistência pela NBR 6484. Recalque no infinito: elástico drenado com E′ = 2(1+ν′)E/3 nas argilas e ν′ = 0,3, ou imediato + adensamento quando Cc e e₀ são informados. Com mais de um furo, o perfil de projeto é a média (ou o menor valor) do N<sub>SPT</sub> dos furos em cada profundidade, com o solo mais frequente e o nível d'água mais alto. Capacidade de carga camada a camada por Terzaghi–Vesić, com parâmetros do SPT. São estimativas por correlação; não substituem ensaios nem a análise do projetista.</p>
 
   <section class="card refs" aria-labelledby="h-refs">
     <h2 id="h-refs">Referências bibliográficas</h2>
@@ -338,7 +373,14 @@ const DEFAULT = {forma:"ret", cond:"rig", B:"2", L:"2", D:"2", Df:"2", q:"0.5", 
 let st;
 try{ st = JSON.parse(localStorage.getItem("recalque-spt-v1")) || null; }catch(e){ st = null; }
 if(!st || !Array.isArray(st.rows)) st = JSON.parse(JSON.stringify(DEFAULT));
-function save(){ try{ localStorage.setItem("recalque-spt-v1", JSON.stringify(st)); }catch(e){} }
+// Vários furos: st.furos guarda todos; st.rows/st.furo/st.na/st.fim são sempre os do furo em edição (st.cur).
+const PALF=["#2b6cb0","#c05621","#2f855a","#805ad5","#b83280","#b7791f","#319795","#4a5568"];
+if(!Array.isArray(st.furos)||!st.furos.length){ st.furos=[{furo:st.furo||"",na:st.na||"",fim:st.fim||"",rows:st.rows}]; st.cur=0; }
+st.cur=Math.max(0,Math.min(+st.cur||0,st.furos.length-1)); if(!st.nmode) st.nmode="media";
+function loadCur(){ const F=st.furos[st.cur]; st.rows=F.rows; st.furo=F.furo; st.na=F.na; st.fim=F.fim; }
+function syncCur(){ const F=st.furos[st.cur]; if(!F) return; F.rows=st.rows; F.furo=st.furo; F.na=st.na; F.fim=st.fim; }
+loadCur();
+function save(){ syncCur(); try{ localStorage.setItem("recalque-spt-v1", JSON.stringify(st)); }catch(e){} }
 
 const $ = id => document.getElementById(id);
 const num = v => { if(v===null||v===undefined) return NaN; const s=String(v).trim().replace(",","."); return s===""?NaN:Number(s); };
@@ -397,9 +439,27 @@ function addRow(after){
 }
 
 /* ---------- geotechnics ---------- */
-function buildLayers(){
-  const rows=st.rows.map(r=>({z:num(r.z),N:num(r.N),tipo:r.tipo,cons:consOf(r)})).filter(r=>isFinite(r.z)&&r.z>0&&isFinite(r.N)&&r.N>=0).sort((a,b)=>a.z-b.z);
-  const fim=num(st.fim);
+function furoRows(F){ return F.rows.map(r=>({z:num(r.z),N:num(r.N),tipo:r.tipo,cons:consOf(r)})).filter(r=>isFinite(r.z)&&r.z>0&&isFinite(r.N)&&r.N>=0).sort((a,b)=>a.z-b.z); }
+// Perfil de projeto: com um furo, o próprio furo; com vários, agrupa as leituras por profundidade (a cada 0,5 m)
+// e adota a média (ou o menor) N, o solo mais frequente (no empate, o mais argiloso), o NA mais alto e o fim mais fundo.
+function combined(){
+  syncCur();
+  const Fs=st.furos.map((F,k)=>({F,k,rows:furoRows(F),na:num(F.na),fim:num(F.fim)})).filter(x=>x.rows.length);
+  if(Fs.length<=1){ const x=Fs[0]||{rows:[],na:NaN,fim:NaN}; return {rows:x.rows,na:x.na,fim:x.fim,n:Fs.length,Fs}; }
+  const G=new Map();
+  Fs.forEach(x=>x.rows.forEach(r=>{ const key=Math.round(r.z*2)/2; if(!G.has(key)) G.set(key,[]); G.get(key).push({...r,k:x.k}); }));
+  const ti=n=>TYPES.findIndex(t=>t.n===n);
+  const rows=[...G.keys()].sort((a,b)=>a-b).map(z=>{ const a=G.get(z), Ns=a.map(r=>r.N);
+    const N=st.nmode==="min"?Math.min(...Ns):Ns.reduce((p,v)=>p+v,0)/Ns.length;
+    const cnt={}; a.forEach(r=>cnt[r.tipo]=(cnt[r.tipo]||0)+1);
+    const tipo=Object.keys(cnt).sort((p,q)=>cnt[q]-cnt[p]||ti(q)-ti(p))[0];
+    return {z,N,tipo,cons:consAuto(tByName(tipo),N),src:a}; });
+  const nas=Fs.map(x=>x.na).filter(isFinite), fims=Fs.map(x=>x.fim).filter(isFinite);
+  return {rows,na:nas.length?Math.min(...nas):NaN,fim:fims.length?Math.max(...fims):NaN,n:Fs.length,Fs};
+}
+function buildLayers(C){
+  C=C||combined(); const rows=C.rows;
+  const fim=C.fim;
   return rows.map((r,i)=>{
     const top=i===0?0:(rows[i-1].z+r.z)/2;
     let bot=i===rows.length-1 ? (isFinite(fim)&&fim>r.z?fim:r.z+0.45) : (r.z+rows[i+1].z)/2;
@@ -447,14 +507,14 @@ function shapeI(g){
 function compute(){
   const forma=st.forma, cond=st.cond;
   let B=num(st.B), L=num(st.L), D=num(st.D);
-  const Df=num(st.Df), na=num(st.na), fim=num(st.fim);
+  const C=combined(), Df=num(st.Df), na=C.na, fim=C.fim;
   const qRaw=num(st.q), qf={kgf:98.0665,kpa:1,tf:9.80665}[st.qu]||1, q=qRaw*qf;
   const errs=[];
   if(forma==="ret"){ if(!(B>0)) errs.push("Informe a largura B."); if(!(L>0)) errs.push("Informe o comprimento L."); if(B>0&&L>0&&L<B){const t=B;B=L;L=t;} }
   else if(!(D>0)) errs.push("Informe o diâmetro D.");
   if(!(Df>=0)) errs.push("Informe a profundidade de assentamento.");
   if(!(q>0)) errs.push("Informe a tensão aplicada.");
-  const Ls=buildLayers();
+  const Ls=buildLayers(C);
   if(!Ls.length) errs.push("Inclua ao menos uma leitura SPT.");
   if(errs.length) return {errs};
   const g={forma,B,L,D}, Bs=forma==="cir"?D:B, area=forma==="cir"?Math.PI*D*D/4:B*L;
@@ -488,7 +548,7 @@ function compute(){
   const base=layerAt(Ls,Df+0.01)||Ls[Ls.length-1];
   const R={g,Bs,area,q,qRaw,qliq,s0Df,Df,na,fim,Ls,zEnd,Hinf,used,Eeq,Edeq,nuEq:Math.sqrt(1-f1),I,Iuse,cond,
     rhoI,rhoIb,rhoD,rhoDb,rhoA,lab,rhoF,base,adm:num(st.adm)};
-  R.cams=camadas(R,{pE,pEd,pA,WoE,WoEd});
+  R.cams=camadas(R,{pE,pEd,pA,WoE,WoEd}); R.C=C;
   return R;
 }
 
@@ -515,7 +575,7 @@ function camadas(R,P){
       const cu=10*Math.max(c.N,1), sc=1+0.2*rBL; sr=cu*5.14*sc; sap=ds;
       how={tipo:"co",cu,sc};
     } else {
-      let phi=Math.min(28+0.4*c.N,42); const loc=c.N<=4&&c.t.s==="sand";
+      const pm=num(st.phimax); let phi=Math.min(28+0.4*c.N,42,isFinite(pm)&&pm>0?pm:42); const loc=c.N<=4&&c.t.s==="sand";
       let tp=Math.tan(phi*Math.PI/180); if(loc) tp*=2/3; const ph=Math.atan(tp)*180/Math.PI;
       const Nq=Math.exp(Math.PI*tp)*Math.pow(Math.tan((45+ph/2)*Math.PI/180),2), Ng=2*(Nq+1)*tp;
       const sq=1+rBL*tp, sg=Math.max(0.6,1-0.4*rBL), gam=sat?l0.gSat-GW:l0.gNat;
@@ -567,7 +627,8 @@ function update(){
   save();
   const R=compute();
   const chips=$("chips"), memo=$("memo");
-  $("refline").textContent=(st.furo?"Furo "+st.furo:"Sem identificação do furo");
+  { const nm=st.furos.map((F,k)=>F.furo||("Furo "+(k+1))); $("refline").textContent=nm.length>1?`Furos ${nm.join(", ")} (${st.nmode==="min"?"menor N":"N médio"})`:(st.furo?"Furo "+st.furo:"Sem identificação do furo"); }
+  renderFuros(); renderProj();
   $("btnMemo").disabled=!!R.errs;
   if(R.errs){
     $("rI").textContent="—"; $("rF").textContent="—";
@@ -605,6 +666,43 @@ function update(){
   renderCam(R);
   drawProfile(R.Ls,R);
   if(!$("memCard").hidden) renderMemo();
+}
+function furoName(k){ const F=st.furos[k]; return String(F&&F.furo||"").trim()||("Furo "+(k+1)); }
+function renderFuros(){
+  const box=$("furos"); if(!box) return;
+  box.innerHTML=st.furos.map((F,k)=>`<button type="button" role="tab" data-k="${k}" aria-selected="${k===st.cur}"><i style="background:${PALF[k%PALF.length]}"></i>${esc(furoName(k))}</button>`).join("");
+  $("btnFuroDel").disabled=st.furos.length<2;
+}
+function switchFuro(k){
+  syncCur(); st.cur=k; loadCur();
+  $("iFuro").value=st.furo||""; $("iNA").value=st.na||""; $("iFim").value=st.fim||"";
+  renderTable(); update();
+}
+function renderProj(){
+  const C=combined(), box=$("nzbox"); if(!box) return;
+  $("iNmode").value=st.nmode;
+  $("projTag").textContent=C.n>1?(st.nmode==="min"?"menor N dos furos":"média dos furos"):"um furo";
+  if(!C.rows.length){ box.innerHTML='<p class="note">Sem leituras.</p>'; $("projNote").textContent=""; $("projT").innerHTML=""; return; }
+  const W=360,H=430,x0=40,x1=W-12,y0=26,y1=H-14;
+  const Nmax=Math.max(10,...C.Fs.flatMap(x=>x.rows.map(r=>r.N)))*1.08, zMax=Math.max(C.rows[C.rows.length-1].z,isFinite(C.fim)?C.fim:0)+0.5;
+  const X=n=>x0+(x1-x0)*n/Nmax, Y=z=>y0+(y1-y0)*z/zMax;
+  let g=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="N SPT de cada furo e perfil de projeto em função da profundidade">`;
+  const st5=Nmax>40?10:5;
+  for(let n=0;n<=Nmax;n+=st5) g+=`<line x1="${X(n)}" x2="${X(n)}" y1="${y0}" y2="${y1}" stroke="var(--line)"/><text x="${X(n)}" y="${y0-6}" text-anchor="middle" font-size="10" font-family="var(--f-mono)" fill="var(--muted)">${n}</text>`;
+  const zs=zMax>12?2:1;
+  for(let z=0;z<=zMax;z+=zs) g+=`<line x1="${x0}" x2="${x1}" y1="${Y(z)}" y2="${Y(z)}" stroke="var(--line)"/><text x="${x0-5}" y="${Y(z)+3.5}" text-anchor="end" font-size="10" font-family="var(--f-mono)" fill="var(--muted)">${z}</text>`;
+  g+=`<text x="${(x0+x1)/2}" y="11" text-anchor="middle" font-size="10.5" fill="var(--muted)">N<tspan font-size="8" dy="2">SPT</tspan></text>`;
+  if(isFinite(C.na)) g+=`<line x1="${x0}" x2="${x1}" y1="${Y(C.na)}" y2="${Y(C.na)}" stroke="var(--water)" stroke-width="1.6"/><text x="${x1-2}" y="${Y(C.na)-3}" text-anchor="end" font-size="10.5" fill="var(--water)" font-weight="600">NA ${fmt(C.na,2)}</text>`;
+  const Df=num(st.Df); if(isFinite(Df)&&Df>0) g+=`<line x1="${x0}" x2="${x1}" y1="${Y(Df)}" y2="${Y(Df)}" stroke="var(--fg)" stroke-dasharray="5 3"/><text x="${x0+4}" y="${Y(Df)-3}" font-size="10.5" fill="var(--fg)">base ${fmt(Df,2)}</text>`;
+  C.Fs.forEach(x=>{ const c=PALF[x.k%PALF.length]; x.rows.forEach(r=>{ g+=`<circle cx="${X(r.N)}" cy="${Y(r.z)}" r="3.6" fill="none" stroke="${c}" stroke-width="1.6"/>`; }); });
+  g+=`<polyline points="${C.rows.map(r=>X(r.N).toFixed(1)+","+Y(r.z).toFixed(1)).join(" ")}" fill="none" stroke="var(--bad)" stroke-width="2.2"/>`;
+  g+=`<line x1="${x0}" x2="${x0}" y1="${y0}" y2="${y1}" stroke="var(--muted)"/></svg>`;
+  g+=`<div class="legend">${C.Fs.map(x=>`<span><i style="background:${PALF[x.k%PALF.length]}"></i>${esc(furoName(x.k))}</span>`).join("")}<span><i style="background:var(--bad)"></i>Perfil de projeto</span></div>`;
+  box.innerHTML=g;
+  $("projNote").textContent=C.n>1?`${C.n} furos com leituras. Em cada profundidade: N ${st.nmode==="min"?"= menor valor":"= média"} dos furos que têm leitura, solo mais frequente (no empate, o mais argiloso) e consistência pelo N de projeto. Nível d'água de projeto: o mais alto dos furos${isFinite(C.na)?` (${fmt(C.na,2)} m)`:""}. Fim: o furo mais fundo${isFinite(C.fim)?` (${fmt(C.fim,2)} m)`:""}.`:"Um furo: o perfil de projeto é o próprio furo. Adicione outros furos da região para usar a média.";
+  const Fk=C.Fs.map(x=>x.k);
+  $("projT").innerHTML=`<thead><tr><th>Prof. (m)</th>${Fk.map(k=>`<th>${esc(furoName(k))}</th>`).join("")}<th>N projeto</th><th>Solo de projeto</th></tr></thead><tbody>`+
+    C.rows.map(r=>`<tr><td>${fmt(r.z,2)}</td>${Fk.map(k=>{ const v=r.src?r.src.find(q=>q.k===k):(k===Fk[0]?r:null); return `<td>${v?fmt(v.N,0):"—"}</td>`; }).join("")}<td><b>${fmt(r.N,1)}</b></td><td>${esc(r.tipo)} ${esc(String(r.cons).toLowerCase())}</td></tr>`).join("")+"</tbody>";
 }
 function renderCam(R){
   if(!R||R.errs||!R.cams){ $("camB").innerHTML='<tr><td colspan="10">Complete os dados para verificar as camadas.</td></tr>'; $("camF").innerHTML=""; return; }
@@ -656,7 +754,7 @@ function drawProfile(Ls,R){
 function appVersion(){ const v=document.querySelector(".ver"); return v?v.textContent.trim():""; }
 function memoMeta(){
   const d=new Date();
-  return {obra:String(st.obra||"").trim(), furo:String(st.furo||"").trim(),
+  return {obra:String(st.obra||"").trim(), furo:st.furos.map((F,k)=>String(F.furo||"").trim()||("Furo "+(k+1))).join(", "),
     data:d.toLocaleDateString("pt-BR"), versao:"Verificação de Recalque "+appVersion()};
 }
 function memoModel(R){
@@ -673,6 +771,12 @@ function memoModel(R){
     ["Profundidade de assentamento D_{f}",`${fmt(R.Df,2)} m`],
     ["Tensão aplicada q", st.qu==="kpa"?`${fmt(R.q,1)} kPa`:`${fmt(R.qRaw,2)} ${uq} = ${fmt(R.q,1)} kPa`],
     ["Força total no solo",`${fmt(R.q*R.area,0)} kN`]]});
+  if(R.C&&R.C.n>1){
+    const Fk=R.C.Fs.map(x=>x.k);
+    M.push({p:`Perfil de projeto a partir de ${R.C.n} furos (${Fk.map(furoName).join(", ")}): em cada profundidade, N_{SPT} ${st.nmode==="min"?"igual ao menor valor":"igual à média"} dos furos, solo mais frequente, nível d'água mais alto (${isFinite(R.C.na)?fmt(R.C.na,2)+" m":"não encontrado"}).`});
+    M.push({tb:{head:["Prof. (m)",...Fk.map(furoName),"N projeto","Solo"],w:[10,...Fk.map(()=>9),11,34],
+      rows:R.C.rows.map(r=>[fmt(r.z,2),...Fk.map(k=>{const v=r.src.find(q=>q.k===k);return v?fmt(v.N,0):"—";}),fmt(r.N,1),`${r.tipo} ${String(r.cons).toLowerCase()}`])}});
+  }
   M.push({h:"2. Tensão líquida"});
   M.push({eq:["q_{liq} = q − σ_{v0}(D_{f})",`q_{liq} = ${fmt(R.q,1)} − ${fmt(R.s0Df,1)}`],res:`q_{liq} = ${fmt(R.qliq,1)} kPa`});
   M.push({p:"σ_{v0}: tensão vertical total do solo removido até a cota da base, com γ estimado pela consistência (Godoy, 1972)."});
@@ -706,11 +810,11 @@ function memoModel(R){
   M.push({h:"6. Capacidade de carga e recalque por camada"});
   M.push({p:"Cada camada (trecho contínuo do mesmo solo) é verificada como uma sapata fictícia de B′ × L′ = (B + z) × (L + z), apoiada no seu topo, a z abaixo da base. A carga que chega é o maior valor entre o espraiamento 2:1, Δσ = q_{liq} · B · L / (B′ · L′), e o bulbo de Boussinesq no centro da base."});
   M.push({eq:["Argilas (não drenado): c = 10 · N; σ_{rup,líq} = c · 5,14 · (1 + 0,2 B′/L′)",
-    "Areias e siltes arenosos: φ = 28° + 0,4 · N (tg φ × 2/3 nas areias fofas, N ≤ 4)",
+    `Areias e siltes arenosos: φ = 28° + 0,4 · N ≤ ${isFinite(num(st.phimax))&&num(st.phimax)>0?fmt(num(st.phimax),0)+"° (limite adotado)":"42°"} (tg φ × 2/3 nas areias fofas, N ≤ 4)`,
     "σ_{rup,líq} = σ′_{v0} · [N_{q} · (1 + B′/L′ · tg φ) − 1] + ½ · γ′ · B′ · N_{γ} · (1 − 0,4 B′/L′)",
     "N_{q} = exp(π · tg φ) · tg²(45° + φ/2); N_{γ} = 2 (N_{q} + 1) tg φ; FS = σ_{rup,líq} / Δσ ≥ 3"]});
   M.push({tb:{head:["Camada (m)","Solo","N","z (m)","Δσ (kPa)","σ_{rup,líq} (kPa)","FS","ρ_{i} (mm)","ρ_{∞} (mm)"],
-    w:[15,32,8,9,12,15,9,11,11],
+    w:[15,32,8,9,12,15,9,11,11], boldLast:true,
     rows:R.cams.map(c=>[`${fmt(c.top,2)}–${fmt(c.bot,2)}`,`${c.t.n} ${c.cons.toLowerCase()}${c.inB?"":" *"}`,fmt(c.N,1),fmt(c.z,2),fmt(c.ds,1),fmt(c.sr,0),(isFinite(c.FS)?fmt(c.FS,2):"—")+(c.FS>=3?"":" !"),fmt(c.rI*1000,1),fmt(c.rF*1000,1)])
       .concat([["Total","","","","","","",fmt(R.rhoI*1000,1),fmt(R.rhoF*1000,1)]])}});
   if(R.cams.some(c=>!c.inB)) M.push({p:"* Camada abaixo da profundidade de influência (Δσ < 10% de q_{liq}): verificada, mas não contribui para o recalque."});
@@ -828,7 +932,7 @@ function buildPDF(jsPDF,M,meta){
     else if(b.tb){ const tw=b.tb.w.reduce((a,v)=>a+v,0), cw=b.tb.w.map(v=>v/tw*W);
       const row=(r,bold)=>{ need(9); let x=X, ny=y; r.forEach((c,i)=>{ ny=Math.max(ny,pdfText(doc,c,x+0.8,y,cw[i]-1.6,7,{bold})); x+=cw[i]; });
         doc.setDrawColor(213,219,226); doc.setLineWidth(0.15); doc.line(X,ny-2.4,X+W,ny-2.4); y=ny+0.4; };
-      ink(); y+=1; row(b.tb.head,true); b.tb.rows.forEach((r,i)=>row(r,i===b.tb.rows.length-1)); y+=1; }
+      ink(); y+=1; row(b.tb.head,true); b.tb.rows.forEach((r,i)=>row(r,!!b.tb.boldLast&&i===b.tb.rows.length-1)); y+=1; }
   }
   const n=doc.getNumberOfPages();
   for(let i=1;i<=n;i++){ doc.setPage(i); doc.setDrawColor(213,219,226); doc.setLineWidth(0.2); doc.line(X,297-13,X+W,297-13);
@@ -874,7 +978,7 @@ async function initDownloads(){
 
 /* ---------- inputs ---------- */
 function bindInputs(){
-  const map={iB:"B",iL:"L",iD:"D",iDf:"Df",iQ:"q",iFuro:"furo",iNA:"na",iFim:"fim",iCc:"Cc",iE0:"e0",iAdm:"adm",iObra:"obra"};
+  const map={iB:"B",iL:"L",iD:"D",iDf:"Df",iQ:"q",iFuro:"furo",iNA:"na",iFim:"fim",iCc:"Cc",iE0:"e0",iAdm:"adm",iObra:"obra",iPhi:"phimax"};
   for(const [id,k] of Object.entries(map)){ $(id).value=st[k]??""; $(id).addEventListener("input",e=>{st[k]=e.target.value;update();}); }
   $("iQu").value=st.qu; $("iQu").addEventListener("change",e=>{st.qu=e.target.value;update();});
   (st.forma==="cir"?$("fCir"):$("fRet")).checked=true; (st.cond==="flx"?$("cFlx"):$("cRig")).checked=true;
@@ -883,6 +987,15 @@ function bindInputs(){
   document.querySelectorAll('input[name=forma]').forEach(r=>r.addEventListener("change",e=>{st.forma=e.target.value;formaUI();update();}));
   document.querySelectorAll('input[name=cond]').forEach(r=>r.addEventListener("change",e=>{st.cond=e.target.value;update();}));
   $("btnAdd").addEventListener("click",()=>addRow(st.rows.length-1));
+  $("furos").addEventListener("click",e=>{ const b=e.target.closest("button[data-k]"); if(b&&+b.dataset.k!==st.cur) switchFuro(+b.dataset.k); });
+  $("btnFuroAdd").addEventListener("click",()=>{ syncCur(); const last=st.furos[st.cur];
+    st.furos.push({furo:"SP-"+String(st.furos.length+1).padStart(2,"0"),na:"",fim:"",rows:[{z:"1",N:"",tipo:(last&&last.rows[0]&&last.rows[0].tipo)||"Areia",cons:"auto"}]});
+    switchFuro(st.furos.length-1); const el=$("n0"); if(el) el.focus(); });
+  $("btnFuroDel").addEventListener("click",()=>{ if(st.furos.length<2) return; st.furos.splice(st.cur,1); st.cur=Math.max(0,st.cur-1); loadCur();
+    $("iFuro").value=st.furo||""; $("iNA").value=st.na||""; $("iFim").value=st.fim||""; renderTable(); update(); });
+  $("iNmode").addEventListener("change",e=>{ st.nmode=e.target.value; update(); });
+  const tab=(k)=>{ $("tabS").setAttribute("aria-selected",k==="S"); $("tabF").setAttribute("aria-selected",k==="F"); $("paneS").hidden=k!=="S"; $("paneF").hidden=k!=="F"; if(k==="F"&&lastR) drawProfile(lastR.Ls,lastR); };
+  $("tabS").addEventListener("click",()=>tab("S")); $("tabF").addEventListener("click",()=>tab("F"));
   $("btnSort").addEventListener("click",()=>{ st.rows.sort((a,b)=>(num(a.z)||0)-(num(b.z)||0)); renderTable(); update(); });
 }
 
