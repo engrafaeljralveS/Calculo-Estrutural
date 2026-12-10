@@ -147,6 +147,7 @@ td.num { font-family: var(--f-mono); font-size: 12.5px; white-space: nowrap; }
 .modelos select{min-width:200px;border:1px solid var(--line);border-radius:4px;padding:5px}
 textarea.cola{width:100%;min-height:80px;font:12px var(--f-mono);border:1px solid var(--line);border-radius:4px;padding:6px}
 @media print{body{background:#fff;padding:0}.noprint,.tabs,header.top{display:none!important}.tabp{display:block!important}.tabp:not(#pMemo){display:none!important}#memo{border:0;padding:0;max-width:none}#memo h3{break-after:avoid}#memo .bloco{break-inside:avoid}}
+.furos{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0}.furos button{border:1px solid var(--line,#ccd);background:transparent;border-radius:14px;padding:3px 11px;font:inherit;font-size:12.5px;cursor:pointer}.furos button[aria-selected=true]{background:var(--accent);border-color:var(--accent);color:#fff}
 </style>
 <div class="wrap">
   <header class="top">
@@ -171,7 +172,6 @@ textarea.cola{width:100%;min-height:80px;font:12px var(--f-mono);border:1px soli
             <div class="field"><label for="obra">Projeto / obra</label><div class="inp"><input class="txt" id="obra"></div></div>
             <div class="field"><label for="cidade">Local</label><div class="inp"><input class="txt" id="cidade"></div></div>
             <div class="field"><label for="edificacao">Edificação / pilar</label><div class="inp"><input class="txt" id="edificacao"></div></div>
-            <div class="field"><label for="sondagem">Sondagem</label><div class="inp"><input class="txt" id="sondagem"></div></div>
           </div>
         </section>
         <section>
@@ -183,13 +183,22 @@ textarea.cola{width:100%;min-height:80px;font:12px var(--f-mono);border:1px soli
             <div class="field"><label for="L">Comprimento L (cota da ponta)</label><div class="inp"><select id="L" style="flex:1;border:0;padding:5px;font:inherit;background:transparent;text-align:right"></select><span class="u">m</span></div></div>
             <div class="field"><label for="carga">Solicitação</label><div class="inp"><select id="carga" style="flex:1;border:0;padding:5px;font:inherit;background:transparent"><option value="compressao">compressão</option><option value="tracao">tração</option></select></div></div>
             <div class="field"><label for="CS">Fator de segurança global, FSg</label><div class="inp"><input id="CS" type="number" step="0.1" min="1"><span class="u">–</span></div></div>
-            <div class="field"><label for="NA">Nível d'água (vazio = não encontrado)</label><div class="inp"><input id="NA" type="number" step="0.1" min="0"><span class="u">m</span></div></div>
           </div>
           <p class="gnote">FSg = 2,0 para métodos semiempíricos (NBR 6122:2022, item 6.2.1.2.1). O comprimento é escolhido em metros inteiros, na cota final de uma camada da sondagem.</p>
         </section>
         <section>
-          <h2><span class="n">C</span>Sondagem SPT</h2>
-          <p class="gnote" style="margin:0 0 6px">Uma linha por metro; a cota é o fim do metro. A linha destacada é a da ponta.</p>
+          <h2><span class="n">C</span>Sondagens SPT</h2>
+          <div class="furos" id="furos" role="tablist" aria-label="Sondagens"></div>
+          <div class="btnrow" style="margin:6px 0 8px">
+            <button class="btn sm" type="button" id="furoAdd">+ sondagem</button>
+            <button class="btn sm" type="button" id="furoDel">Excluir esta sondagem</button>
+          </div>
+          <div class="g2">
+            <div class="field"><label for="sondagem">Nome da sondagem</label><div class="inp"><input class="txt" id="sondagem"></div></div>
+            <div class="field"><label for="NA">Nível d'água desta sondagem (vazio = não encontrado)</label><div class="inp"><input id="NA" type="number" step="0.1" min="0"><span class="u">m</span></div></div>
+            <div class="field" id="wNmode" style="grid-column:1/-1"><label for="nmode">N<sub>SPT</sub> de cálculo com mais de uma sondagem</label><div class="inp"><select id="nmode" style="flex:1;border:0;padding:5px;font:inherit;background:transparent"><option value="media">média das sondagens em cada metro</option><option value="min">menor valor das sondagens em cada metro</option></select></div></div>
+          </div>
+          <p class="gnote" style="margin:6px 0 6px">Leituras da sondagem selecionada: uma linha por metro; a cota é o fim do metro. A linha destacada é a da ponta.</p>
           <div class="tw"><table class="spt"><thead><tr><th>Cota (m)</th><th>N<sub>SPT</sub></th><th>Tipo de solo</th><th></th></tr></thead><tbody id="sptBody"></tbody></table></div>
           <div class="btnrow" style="margin-top:8px">
             <button class="btn sm" type="button" id="addRow">+ metro</button>
@@ -202,6 +211,8 @@ textarea.cola{width:100%;min-height:80px;font:12px var(--f-mono);border:1px soli
             <div class="btnrow"><button class="btn sm primary" type="button" id="aplCola">Aplicar</button><button class="btn sm" type="button" id="fecCola">Fechar</button></div>
           </div>
           <p class="status" id="sonStatus"></p>
+          <details id="perfMed" hidden style="margin-top:8px"><summary style="font-size:12.5px;cursor:pointer;color:var(--accent)">Perfil de cálculo (média das sondagens)</summary>
+            <p class="gnote" id="perfNote" style="margin:6px 0"></p><div class="tw"><table class="spt" id="perfT"></table></div></details>
         </section>
         <section class="modelos">
           <h2><span class="n">D</span>Modelos</h2>
@@ -453,6 +464,32 @@ const EXEMPLO = { obra: "Exemplo", cidade: "", edificacao: "", sondagem: "SP-01"
   spt: [[2, "ARGA"], [3, "ARGA"], [5, "SAG"], [7, "SAR"], [9, "SAR"], [11, "SAR"], [14, "AREA"], [16, "AREA"], [19, "AREA"], [22, "AREA"], [25, "AREA"], [27, "AREA"], [30, "AREA"], [33, "AREA"], [37, "AREA"]].map(([N, s]) => ({ N, solo: s })) };
 let st = clone(EXEMPLO), excl = {};
 try { const s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s && Array.isArray(s.spt) && s.spt.length) { st = Object.assign(clone(EXEMPLO), s); excl = s._excl || {}; } } catch (e) { }
+// Várias sondagens: st.furos guarda cada uma (nome, NA, leituras); st.cur é a que está sendo editada.
+// O cálculo usa st.spt / st.NA / st.sondagem, montados por combinar(): N médio (ou o menor) de cada metro,
+// solo mais frequente (no empate, o da primeira sondagem que tem o metro) e o nível d'água mais alto.
+function garantirFuros(o) {
+  if (!Array.isArray(o.furos) || !o.furos.length) o.furos = [{ nome: o.sondagem || "SP-01", NA: o.NA == null ? null : o.NA, spt: clone(o.spt || []) }];
+  o.cur = Math.max(0, Math.min(+o.cur || 0, o.furos.length - 1)); if (!o.nmode) o.nmode = "media"; return o;
+}
+const ed = () => st.furos[st.cur];
+const nomeFuro = (F, k) => String(F && F.nome || "").trim() || "Sondagem " + (k + 1);
+function combinar() {
+  const Fs = st.furos.filter(F => F.spt && F.spt.length);
+  if (Fs.length <= 1) { const F = Fs[0] || ed(); st.spt = F.spt; st.NA = F.NA == null || F.NA === "" ? null : +F.NA; st.sondagem = nomeFuro(F, st.furos.indexOf(F)); return; }
+  const n = Math.max(...Fs.map(F => F.spt.length)), out = [];
+  for (let i = 0; i < n; i++) {
+    const a = Fs.filter(F => F.spt[i] && F.spt[i].N !== "" && isFinite(+F.spt[i].N)).map(F => F.spt[i]);
+    if (!a.length) { const r = Fs.find(F => F.spt[i]).spt[i]; out.push({ N: 0, solo: r.solo, n: 0 }); continue; }
+    const Ns = a.map(r => +r.N);
+    const N = st.nmode === "min" ? Math.min(...Ns) : Math.round(Ns.reduce((p, v) => p + v, 0) / Ns.length);
+    const c = {}; a.forEach(r => c[r.solo] = (c[r.solo] || 0) + 1); let best = a[0].solo; a.forEach(r => { if (c[r.solo] > c[best]) best = r.solo; });
+    out.push({ N, solo: best, n: a.length });
+  }
+  const nas = Fs.map(F => F.NA).filter(v => v != null && v !== "" && isFinite(+v)).map(Number);
+  st.spt = out; st.NA = nas.length ? Math.min(...nas) : null;
+  st.sondagem = Fs.map(F => nomeFuro(F, st.furos.indexOf(F))).join(", ") + (st.nmode === "min" ? " (menor N)" : " (N médio)");
+}
+garantirFuros(st);
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(Object.assign({}, st, { _excl: excl }))); } catch (e) { } };
 
 /* ---------- cálculo ---------- */
@@ -506,11 +543,22 @@ function calc(s, Lp) {
 }
 
 /* ---------- interface: dados ---------- */
-const FIELDS = ["obra", "cidade", "edificacao", "sondagem", "D_mm", "CS", "NA"];
+const FIELDS = ["obra", "cidade", "edificacao", "D_mm", "CS"];
 function fillForm() {
   $("tipo").innerHTML = CO.tipos.map(t => `<option value="${t.id}">${esc(t.n)}</option>`).join("");
   FIELDS.forEach(k => { $(k).value = st[k] == null ? "" : st[k]; });
   $("tipo").value = st.tipo; $("secao").value = st.secao || "circular"; $("carga").value = st.carga || "compressao";
+  $("sondagem").value = ed().nome || ""; $("NA").value = ed().NA == null ? "" : ed().NA; $("nmode").value = st.nmode;
+}
+function renderFuros() {
+  $("furos").innerHTML = st.furos.map((F, k) => `<button type="button" role="tab" data-k="${k}" aria-selected="${k === st.cur}">${esc(nomeFuro(F, k))}</button>`).join("");
+  $("furoDel").disabled = st.furos.length < 2; $("wNmode").hidden = st.furos.length < 2;
+  const Fs = st.furos.filter(F => F.spt && F.spt.length); $("perfMed").hidden = Fs.length < 2;
+  if (Fs.length >= 2) {
+    $("perfNote").textContent = `${Fs.length} sondagens. Em cada metro: N ${st.nmode === "min" ? "= menor valor" : "= média arredondada"} das sondagens que têm o metro e solo mais frequente. Nível d'água de cálculo: o mais alto (${st.NA == null ? "não encontrado" : f(st.NA) + " m"}).`;
+    $("perfT").innerHTML = `<thead><tr><th>Cota (m)</th>${Fs.map(F => `<th>${esc(nomeFuro(F, st.furos.indexOf(F)))}</th>`).join("")}<th>N cálculo</th><th>Solo</th></tr></thead><tbody>` +
+      st.spt.map((r, i) => `<tr><td class="num">${i + 1}</td>${Fs.map(F => `<td class="num">${F.spt[i] && F.spt[i].N !== "" ? esc(F.spt[i].N) : "—"}</td>`).join("")}<td class="num"><b>${r.N}</b></td><td>${esc(solo(r.solo).n)}</td></tr>`).join("") + "</tbody>";
+  }
 }
 function optsL() {
   const n = st.spt.length, max = Math.max(2, n - 1);
@@ -520,22 +568,23 @@ function optsL() {
 const soloOpts = sel => CO.solos.map(s => `<option value="${s.c}"${s.c === sel ? " selected" : ""}>${esc(s.n)}</option>`).join("");
 const COR = { areia: "#e3c27a", silte: "#b9c08f", argila: "#c9996b" };
 function renderSpt() {
-  $("sptBody").innerHTML = st.spt.map((r, i) => `<tr class="${i + 1 === +st.L ? "ponta" : ""}"><td class="num">${i + 1}</td><td><input type="number" min="0" step="1" data-i="${i}" data-k="N" value="${esc(r.N)}" aria-label="N SPT do metro ${i + 1}"></td><td><select data-i="${i}" data-k="solo" aria-label="Solo do metro ${i + 1}">${soloOpts(r.solo)}</select></td><td><i style="display:inline-block;width:12px;height:18px;border-radius:2px;background:${COR[solo(r.solo).g]}"></i></td></tr>`).join("");
+  $("sptBody").innerHTML = ed().spt.map((r, i) => `<tr class="${i + 1 === +st.L ? "ponta" : ""}"><td class="num">${i + 1}</td><td><input type="number" min="0" step="1" data-i="${i}" data-k="N" value="${esc(r.N)}" aria-label="N SPT do metro ${i + 1}"></td><td><select data-i="${i}" data-k="solo" aria-label="Solo do metro ${i + 1}">${soloOpts(r.solo)}</select></td><td><i style="display:inline-block;width:12px;height:18px;border-radius:2px;background:${COR[solo(r.solo).g]}"></i></td></tr>`).join("");
 }
 function lerForm() {
-  st.obra = $("obra").value; st.cidade = $("cidade").value; st.edificacao = $("edificacao").value; st.sondagem = $("sondagem").value;
+  st.obra = $("obra").value; st.cidade = $("cidade").value; st.edificacao = $("edificacao").value; ed().nome = $("sondagem").value;
   st.tipo = +$("tipo").value; st.secao = $("secao").value; st.carga = $("carga").value;
   st.D_mm = +$("D_mm").value || 0; st.CS = +$("CS").value || 2; st.L = +$("L").value || st.L;
-  const na = $("NA").value.trim(); st.NA = na === "" ? null : +na.replace(",", ".");
+  const na = $("NA").value.trim(); ed().NA = na === "" ? null : +na.replace(",", "."); st.nmode = $("nmode").value;
 }
 
 /* ---------- interface: resultados ---------- */
 let last = null;
 function update() {
-  optsL(); renderSpt();
+  combinar(); optsL(); renderSpt(); renderFuros();
   $("lblD").textContent = st.secao === "quadrada" ? "Lado b" : "Diâmetro D";
   const w = [];
   if (!(st.D_mm >= 100)) w.push("Informe a dimensão da estaca (mínimo 100 mm).");
+  if (ed().spt.length < 3) w.push("A sondagem selecionada precisa de pelo menos 3 metros.");
   if (st.spt.length < 3) w.push("A sondagem precisa de pelo menos 3 metros.");
   if (w.length) { $("warns").innerHTML = w.map(x => `<p>${esc(x)}</p>`).join(""); save(); return; }
   const R = calc(st, +st.L); last = R;
@@ -615,6 +664,10 @@ function memoBlocks(R) {
   B.push({ t: "eq", v: [`U = ${G.q ? "4·b" : "π·D"} = ${f(G.U, 3)} m    Ap = ${f(G.Ap, 4)} m²    D considerado = ${f(G.D, 3)} m`] });
   B.push({ t: "p", v: `Sondagem em camadas de 1 m; a cota indica o fim de cada metro. O metro da cota L é o da ponta. Fator de segurança global da norma: FSg = ${f(R.FS, 1)} (NBR 6122:2022, item 6.2.1.2.1, método semiempírico).` });
   B.push({ t: "p", v: `Nível d'água: ${st.NA != null && isFinite(st.NA) ? f(st.NA) + " m" : "não encontrado na sondagem (ou não informado)"}.` });
+  { const Fs = st.furos.filter(F => F.spt && F.spt.length);
+    if (Fs.length > 1) { B.push({ t: "p", v: `Perfil de cálculo a partir de ${Fs.length} sondagens: em cada metro, N_SPT ${st.nmode === "min" ? "igual ao menor valor" : "igual à média arredondada"} das sondagens que têm o metro e solo mais frequente; nível d'água de cálculo, o mais alto das sondagens.` });
+      B.push({ t: "tab", head: ["Cota (m)", ...Fs.map(F => nomeFuro(F, st.furos.indexOf(F))), "N cálculo", "Tipo de solo"], al: ["r", ...Fs.map(() => "r"), "r", "l"],
+        rows: st.spt.map((r, i) => [i + 1, ...Fs.map(F => F.spt[i] && F.spt[i].N !== "" ? F.spt[i].N : "—"), "**" + r.N + "**", solo(r.solo).n]) }); } }
   const sel = i => i === R.t;
   B.push({ t: "tab", head: ["Cota (m)", "N_SPT", "Tipo de solo"], rows: Ld.map(l => [l.z, l.N, l.s.n]), sel, al: ["r", "r", "l"] });
   const ATR = i => i < R.t, inW = (w, i, part) => w[part].some(l => l.z === i + 1);
@@ -791,7 +844,7 @@ async function gerarWord() {
 
 /* ---------- modelos ---------- */
 const sayM = t => { $("modStatus").textContent = t; };
-const modeloObj = () => ({ obra: st.obra, cidade: st.cidade, edificacao: st.edificacao, sondagem: st.sondagem, tipo: st.tipo, D_mm: st.D_mm, L: st.L, Vbase_L: 0, NA: st.NA, CS: st.CS, secao: st.secao, carga: st.carga, spt: st.spt.map(r => ({ N: +r.N, solo: r.solo })), armadura: armObj(), recalque: clone(rc) });
+const modeloObj = () => ({ obra: st.obra, cidade: st.cidade, edificacao: st.edificacao, sondagem: st.sondagem, tipo: st.tipo, D_mm: st.D_mm, L: st.L, Vbase_L: 0, NA: st.NA, CS: st.CS, secao: st.secao, carga: st.carga, spt: st.spt.map(r => ({ N: +r.N, solo: r.solo })), furos: clone(st.furos), cur: st.cur, nmode: st.nmode, armadura: armObj(), recalque: clone(rc) });
 const modeloJSON = () => JSON.stringify(modeloObj(), null, 1);
 function aplicarModelo(txt, origem) {
   let o; try { o = JSON.parse(String(txt).replace(/^﻿/, "")); } catch (e) { sayM("O conteúdo não é um modelo válido (JSON com erro)."); return false; }
@@ -802,6 +855,9 @@ function aplicarModelo(txt, origem) {
   const n = Object.assign(clone(EXEMPLO), o);
   n.spt = o.spt.map(r => ({ N: Math.max(0, +r.N || 0), solo: CO.solos.some(s => s.c === r.solo) ? r.solo : (soloDeTexto(r.solo) || "ARGI") }));
   n.tipo = CO.tipos.some(t => t.id === +o.tipo) ? +o.tipo : 4; n.NA = o.NA == null || o.NA === "" ? null : +o.NA;
+  const okS = r => ({ N: r.N === "" ? "" : Math.max(0, +r.N || 0), solo: CO.solos.some(s => s.c === r.solo) ? r.solo : (soloDeTexto(r.solo) || "ARGI") });
+  const fs = Array.isArray(o.furos) ? o.furos.filter(F => F && Array.isArray(F.spt) && F.spt.length).map(F => ({ nome: String(F.nome || ""), NA: F.NA == null || F.NA === "" ? null : +F.NA, spt: F.spt.map(okS) })) : [];
+  if (fs.length) n.furos = fs; else delete n.furos; garantirFuros(n);
   st = n; fillForm(); update(); sayM(`Modelo ${st.obra ? `“${st.obra}” ` : ""}aberto${origem ? ` (${origem})` : ""}.`); return true;
 }
 const KEYM = KEY + "-modelos";
@@ -824,7 +880,7 @@ function aplicarCola() {
     if (!isFinite(N)) { const m = l.match(/\d+/); if (m) { N = +m[0]; s = s || soloDeTexto(l.replace(m[0], "")); } }
     if (isFinite(N)) { ult = s || ult; out.push({ N, solo: ult }); } });
   if (out.length < 3) { $("sonStatus").className = "status err"; $("sonStatus").textContent = "Não reconheci pelo menos 3 linhas com N e solo."; return; }
-  st.spt = out; update(); $("wCola").hidden = true; $("sonStatus").className = "status ok"; $("sonStatus").textContent = `${out.length} metros aplicados. Confira os tipos de solo na tabela.`;
+  ed().spt = out; update(); $("wCola").hidden = true; $("sonStatus").className = "status ok"; $("sonStatus").textContent = `${out.length} metros aplicados. Confira os tipos de solo na tabela.`;
 }
 let sample = null;
 async function lerImagem(file) {
@@ -836,7 +892,7 @@ Regras: uma leitura por metro, na ordem; n_spt = golpes dos 30 cm finais (se gol
     const d = await sample.json(prompt, { images: [file] }), L = Array.isArray(d && d.leituras) ? d.leituras : [];
     const rows = L.filter(r => isFinite(+r.n_spt)).map(r => ({ N: Math.round(+r.n_spt), solo: soloDeTexto(r.tipo) || "ARGI" }));
     if (rows.length < 3) throw { code: "vazio" };
-    st.spt = rows; if (d.furo) st.sondagem = String(d.furo); st.NA = d.nivel_agua_m == null ? null : +d.nivel_agua_m; fillForm(); update();
+    ed().spt = rows; if (d.furo) ed().nome = String(d.furo); ed().NA = d.nivel_agua_m == null ? null : +d.nivel_agua_m; fillForm(); update();
     s.className = "status ok"; s.textContent = `Laudo lido: ${rows.length} metros. Confira cada valor com o boletim antes de usar.`;
   } catch (e) { s.className = "status err"; s.textContent = e && e.code === "not_granted" ? "O uso do Claude não foi permitido nesta página." : e && e.code === "rate_limited" ? "Limite de uso atingido; tente de novo em alguns minutos." : "Não foi possível ler o laudo. Tente uma imagem mais nítida, recortada na tabela."; }
   finally { $("btnImg").disabled = false; $("fileImg").value = ""; }
@@ -871,10 +927,14 @@ document.querySelectorAll("[role=tab]").forEach(b => b.addEventListener("click",
   try { localStorage.setItem(KEY + "-tab", b.dataset.tab); } catch (e) { }
 }));
 ["obra", "cidade", "edificacao", "sondagem", "D_mm", "CS", "NA"].forEach(k => $(k).addEventListener("input", () => { lerForm(); update(); }));
+$("nmode").addEventListener("change", () => { lerForm(); update(); });
+$("furos").addEventListener("click", e => { const b = e.target.closest("button[data-k]"); if (!b) return; lerForm(); st.cur = +b.dataset.k; fillForm(); update(); });
+$("furoAdd").addEventListener("click", () => { lerForm(); const base = ed().spt; st.furos.push({ nome: "SP-" + String(st.furos.length + 1).padStart(2, "0"), NA: null, spt: base.map(r => ({ N: "", solo: r.solo })) }); st.cur = st.furos.length - 1; fillForm(); update(); $("sonStatus").className = "status"; $("sonStatus").textContent = "Nova sondagem criada com os mesmos metros e solos da anterior e N em branco: preencha os N, cole do Excel ou leia o laudo. Metros sem N não entram na média."; });
+$("furoDel").addEventListener("click", () => { if (st.furos.length < 2) return; const nm = nomeFuro(ed(), st.cur); if (!confirm(`Excluir a sondagem “${nm}”?`)) return; st.furos.splice(st.cur, 1); st.cur = Math.max(0, st.cur - 1); fillForm(); update(); });
 ["tipo", "secao", "carga", "L"].forEach(k => $(k).addEventListener("change", () => { lerForm(); update(); }));
-$("sptBody").addEventListener("change", e => { const i = +e.target.dataset.i, k = e.target.dataset.k; if (!(i >= 0)) return; st.spt[i][k] = k === "N" ? Math.max(0, Math.round(+e.target.value || 0)) : e.target.value; update(); });
-$("addRow").addEventListener("click", () => { const l = st.spt[st.spt.length - 1] || { N: 10, solo: "ARGI" }; st.spt.push({ N: l.N, solo: l.solo }); update(); });
-$("delRow").addEventListener("click", () => { if (st.spt.length > 3) { st.spt.pop(); update(); } });
+$("sptBody").addEventListener("change", e => { const i = +e.target.dataset.i, k = e.target.dataset.k; if (!(i >= 0)) return; ed().spt[i][k] = k === "N" ? (e.target.value === "" ? "" : Math.max(0, Math.round(+e.target.value || 0))) : e.target.value; update(); });
+$("addRow").addEventListener("click", () => { const S = ed().spt, l = S[S.length - 1] || { N: 10, solo: "ARGI" }; S.push({ N: l.N, solo: l.solo }); update(); });
+$("delRow").addEventListener("click", () => { if (ed().spt.length > 3) { ed().spt.pop(); update(); } });
 $("btnCola").addEventListener("click", () => { $("wCola").hidden = false; $("txtCola").focus(); });
 $("fecCola").addEventListener("click", () => { $("wCola").hidden = true; });
 $("aplCola").addEventListener("click", aplicarCola);
@@ -883,7 +943,7 @@ $("fileImg").addEventListener("change", e => { const fl = e.target.files && e.ta
 $("tabRes").addEventListener("change", e => { const k = e.target.dataset.m; if (!k) return; if (e.target.checked) delete excl[k]; else excl[k] = 1; if (METODOS.every(([m]) => excl[m])) { delete excl[k]; e.target.checked = true; } update(); });
 $("btnWord").addEventListener("click", gerarWord);
 $("btnPrint").addEventListener("click", () => window.print());
-$("exemplo").addEventListener("click", () => { st = clone(EXEMPLO); excl = {}; fillForm(); update(); sayM("Exemplo restaurado."); });
+$("exemplo").addEventListener("click", () => { st = garantirFuros(clone(EXEMPLO)); excl = {}; fillForm(); update(); sayM("Exemplo restaurado."); });
 $("coefReset").addEventListener("click", () => { CO = { solos: clone(SOLOS_DEF), teix: clone(TEIX_DEF), tipos: clone(TIPOS_DEF), tab4: clone(TAB4_DEF), soloH: clone(SOLOH_DEF), rec: clone(REC_DEF) }; saveCoef(); renderCoef(); fillForm(); update(); fillArm(); updateArm(); $("coefStatus").textContent = "Coeficientes padrão restaurados."; });
 $("salvaLocal").addEventListener("click", () => {
   const nome = [st.obra, st.edificacao, st.sondagem, `L${st.L}`].filter(Boolean).join(" · ") || "modelo", a = lerLocais(), i = a.findIndex(m => m.nome === nome), item = { nome, quando: Date.now(), txt: modeloJSON() };
