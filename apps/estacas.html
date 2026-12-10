@@ -163,6 +163,7 @@ textarea.cola{width:100%;min-height:80px;font:12px var(--f-mono);border:1px soli
     <button role="tab" aria-selected="false" data-tab="pMemo"><span class="n">4</span>Memoriais</button>
     <button role="tab" aria-selected="false" data-tab="pCoef"><span class="n">5</span>Coeficientes</button>
     <button role="tab" aria-selected="false" data-tab="pCat"><span class="n">6</span>Catálogo</button>
+    <button role="tab" aria-selected="false" data-tab="pCrav"><span class="n">7</span>Cravação</button>
   </div>
 
   <section class="tabp" id="pCalc">
@@ -417,6 +418,43 @@ textarea.cola{width:100%;min-height:80px;font:12px var(--f-mono);border:1px soli
       <p class="status" id="catStatus"></p>
     </div>
   </section>
+  <section class="tabp" id="pCrav" hidden>
+    <div class="app wide">
+      <aside class="inputs">
+        <section>
+          <h2><span class="n">A</span>Bate-estacas e estaca</h2>
+          <div class="g2">
+            <div class="field"><label for="cW">Peso do martelo, W</label><div class="inp"><input id="cW" type="number" step="0.1" min="0"><span class="u">tf</span></div></div>
+            <div class="field"><label for="cH">Altura de queda, h</label><div class="inp"><input id="cH" type="number" step="0.05" min="0"><span class="u">m</span></div></div>
+            <div class="field"><label for="cPm">Peso da estaca por metro (vazio = pela seção)</label><div class="inp"><input id="cPm" type="number" step="0.01" min="0"><span class="u">tf/m</span></div></div>
+            <div class="field"><label for="cE">Módulo do concreto, E</label><div class="inp"><input id="cE" type="number" step="1" min="0"><span class="u">GPa</span></div></div>
+          </div>
+          <p class="gnote">A estaca, o comprimento e a carga admissível vêm da aba Capacidade (média dos métodos, Qadm da norma). Sem peso por metro, o programa usa a seção cheia com 2,5 tf/m³; nas centrifugadas (vazadas), informe o peso do catálogo.</p>
+        </section>
+        <section>
+          <h2><span class="n">B</span>Critérios</h2>
+          <div class="g2">
+            <div class="field"><label for="cFSb">Fator de segurança de Brix</label><div class="inp"><input id="cFSb" type="number" step="0.5" min="0"><span class="u">–</span></div></div>
+            <div class="field"><label for="cFSh">Fator de segurança dos Holandeses</label><div class="inp"><input id="cFSh" type="number" step="0.5" min="0"><span class="u">–</span></div></div>
+            <div class="field"><label for="cFSy">Fator de segurança de Hiley</label><div class="inp"><input id="cFSy" type="number" step="0.5" min="0"><span class="u">–</span></div></div>
+            <div class="field"><label for="cEta">Eficiência do martelo, η (Hiley)</label><div class="inp"><input id="cEta" type="number" step="0.05" min="0"><span class="u">–</span></div></div>
+            <div class="field"><label for="cN">Coeficiente de restituição, n (Hiley)</label><div class="inp"><input id="cN" type="number" step="0.05" min="0"><span class="u">–</span></div></div>
+            <div class="field"><label for="cC1">Compressão do capacete e coxim, c₁</label><div class="inp"><input id="cC1" type="number" step="0.5" min="0"><span class="u">mm</span></div></div>
+            <div class="field"><label for="cC3">Deformação elástica do solo (quake), c₃</label><div class="inp"><input id="cC3" type="number" step="0.5" min="0"><span class="u">mm</span></div></div>
+          </div>
+          <p class="gnote">Usuais: Brix com FS = 5, Holandeses com FS = 10, Hiley com FS = 2 a 3. Queda livre com cabo e guincho: η ≈ 0,75; martelo hidráulico ou automático: 0,8 a 0,9. Concreto com coxim de madeira: n ≈ 0,25 a 0,4. c₃ ≈ 2,5 mm (valor clássico de Chellis).</p>
+        </section>
+      </aside>
+      <div class="results">
+        <div class="cards" id="cravCards"></div>
+        <div class="warns" id="cravWarns"></div>
+        <div class="panel"><h2>Nega e repique por comprimento</h2>
+          <p class="gnote" style="margin:0 0 6px">Nega = penetração permanente da estaca por golpe; em campo mede-se a penetração nos últimos 10 golpes. Pare a cravação quando a penetração medida for igual ou menor que a nega de projeto do comprimento atingido. O repique é o deslocamento elástico (a estaca desce e volta) esperado com a carga de ruptura R = FS<sub>g</sub> · Q<sub>adm</sub>, pela fórmula de Chellis: K = R·L/(A·E) + c₃. A linha destacada é o comprimento da aba Capacidade.</p>
+          <div class="tw"><table class="coef" id="cravT"></table></div></div>
+        <details class="panel" open><summary style="font-weight:600;cursor:pointer">O que é a nega</summary><div id="cravTxt" style="font-size:13px;line-height:1.55"></div></details>
+      </div>
+    </div>
+  </section>
 </div>
 <script>
 "use strict";
@@ -621,6 +659,7 @@ function update() {
   $("graf").innerHTML = `<figure class="larga"><figcaption>Ruptura por método: atrito + ponta, e Qadm da norma</figcaption>${svgBarras(R)}<div class="leg"><span><i style="background:#2b6cb0"></i>atrito lateral Ql</span><span><i style="background:#d9902f"></i>ponta Qp</span><span><i style="background:#2e7d50"></i>Qadm (FSg da norma)</span></div></figure>` +
     `<figure class="larga"><figcaption>Perfil de sondagem e estaca</figcaption><div style="max-width:380px;margin:0 auto">${svgPerfil(R)}</div></figure>` +
     `<figure class="larga"><figcaption>Qadm (norma) × comprimento</figcaption>${svgCurvas(R)}<div class="leg">${METODOS.map(([k, nm], i) => `<span><i style="background:${CURC[i]}"></i>${nm}</span>`).join("")}<span><i style="background:#1f2b37"></i>média</span></div></figure>`;
+  updateCrav();
   if (memoModo === "cap") renderMemo(); save(); if (window.__recOk) { updateRec(); if (ar.modoSolo !== "unico") updateArm(); }
 }
 
@@ -738,6 +777,14 @@ function memoBlocks(R) {
   B.push({ t: "fig", v: svgBarras(R), cap: "Ruptura por método: atrito (azul) + ponta (laranja); traço verde = Qadm da norma.", w: 1 });
   B.push({ t: "fig", v: svgPerfil(R), cap: "Perfil de sondagem e estaca.", w: 0.5 });
   B.push({ t: "fig", v: svgCurvas(R), cap: "Qadm (norma) × comprimento: " + METODOS.map(([, nm], i) => `${nm} (${["roxo", "azul", "verde", "marrom", "vermelho"][i]})`).join(", ") + "; média tracejada.", w: 0.9 });
+  if (R.T.cr && !R.tr && typeof cv !== "undefined" && cv) { const cr = R.curvas && R.curvas.find(c => c.L === R.Lp), Q = cr ? cr.m : R.med.nor, n = negaCalc(R.Lp, Q), m10 = e => e > 0 ? f(e * 10000, 0) + " mm" : "não atingida";
+    B.push({ t: "h", v: "9. Controle de cravação (nega e repique)" });
+    B.push({ t: "p", v: `Critério de paralisação para L = ${R.Lp} m e Qadm = ${f(Q)} tf. Martelo W = ${f(+cv.W, 2)} tf, queda h = ${f(+cv.h, 2)} m, peso da estaca P = ${f(n.P, 2)} tf (${f(n.Pm, 3)} tf/m), E = ${f(+cv.E, 0)} GPa. Nega é a penetração permanente por golpe; em campo, mede-se nos últimos 10 golpes e a cravação para quando a medida for igual ou menor que a de projeto.` });
+    B.push({ t: "tab", head: ["Fórmula", "Expressão", "R (tf)", "Nega (mm/golpe)", "Nega (10 golpes)"], al: ["l", "l", "r", "r", "r"], rows: [
+      ["Brix", "R = W²·P·h / [e·(W+P)²]", f(n.Rb), n.eB > 0 ? f(n.eB * 1000, 2) : "—", m10(n.eB)],
+      ["Holandeses", "R = W²·h / [e·(W+P)]", f(n.Rh), n.eH > 0 ? f(n.eH * 1000, 2) : "—", m10(n.eH)],
+      ["Hiley", "R·(e + c/2) = η·W·h·(W + n²P)/(W+P)", f(n.Ry), n.eY > 0 ? f(n.eY * 1000, 2) : "—", m10(n.eY)]] });
+    B.push({ t: "p", v: `Fatores de segurança: Brix ${f(+cv.FSb, 1)}, Holandeses ${f(+cv.FSh, 1)}, Hiley ${f(+cv.FSy, 1)} (η = ${f(+cv.eta, 2)}, n = ${f(+cv.n, 2)}, c₁ = ${f(+cv.c1, 1)} mm, c₃ = ${f(+cv.c3, 1)} mm). Repique esperado (Chellis) com R = ${f(n.Rg)} tf: K = R·L/(A·E) + c₃ = **${f(n.K * 1000, 1)} mm**. As fórmulas dinâmicas são indicativas; registrar nega e repique em todas as estacas e calibrar o critério com ensaio de carregamento dinâmico (NBR 13208) ou prova de carga, conforme a NBR 6122:2022.` }); }
   B.push({ t: "p", v: "Referências: NBR 6122:2022 (item 6.2.1.2.1); Aoki e Velloso (1975); Décourt e Quaresma (1978) e Décourt (1996); Teixeira (1996); P.P.C. Velloso (1981); Alonso (1996). Coeficientes conforme a aba Coeficientes do aplicativo Estacas " + VERSAO + "." });
   return B;
 }
@@ -1435,6 +1482,52 @@ $("rUsaQadm").addEventListener("click", () => { if (last) { rc.P = Math.round(la
 window.__recOk = true;
 fillForm(); renderCoef(); listarLocais(0); update(); fillArm(); updateArm();
 
+
+/* ---------- controle de cravação: nega (Brix, Holandeses, Hiley) e repique (Chellis) ---------- */
+const CV_EX = { W: 3, h: 0.6, Pm: "", E: 30, FSb: 5, FSh: 10, FSy: 2.5, eta: 0.75, n: 0.32, c1: 4, c3: 2.5 };
+var cv = clone(CV_EX);
+try { const c = JSON.parse(localStorage.getItem(KEY + "-crav") || "null"); if (c) cv = Object.assign(clone(CV_EX), c); } catch (e) { }
+const CVF = { cW: "W", cH: "h", cPm: "Pm", cE: "E", cFSb: "FSb", cFSh: "FSh", cFSy: "FSy", cEta: "eta", cN: "n", cC1: "c1", cC3: "c3" };
+Object.entries(CVF).forEach(([id, k]) => { $(id).value = cv[k]; $(id).addEventListener("input", () => { cv[k] = $(id).value; try { localStorage.setItem(KEY + "-crav", JSON.stringify(cv)); } catch (e) { } updateCrav(); }); });
+function negaCalc(L, Qadm) {
+  const G = geom(st), W = +cv.W || 0, h = +cv.h || 0, Pm = cv.Pm !== "" && +cv.Pm > 0 ? +cv.Pm : G.Ap * 2.5, P = Pm * L;
+  const A = G.Ap, E = (+cv.E || 30) * 1e6 / 9.80665; // tf/m²
+  const Rb = (+cv.FSb || 5) * Qadm, Rh = (+cv.FSh || 10) * Qadm, Ry = (+cv.FSy || 2.5) * Qadm;
+  const eB = W * W * P * h / (Rb * (W + P) * (W + P));          // Brix
+  const eH = W * W * h / (Rh * (W + P));                        // Holandeses
+  const c = (+cv.c1 || 0) / 1000 + Ry * L / (A * E) + (+cv.c3 || 0) / 1000, n = +cv.n || 0;
+  const eY = (+cv.eta || 0.75) * W * h * (W + n * n * P) / (W + P) / Ry - c / 2; // Hiley
+  const Rg = (R => R)(last ? last.FS * Qadm : 2 * Qadm), K = Rg * L / (A * E) + (+cv.c3 || 0) / 1000; // repique (Chellis)
+  return { P, Pm, eB, eH, eY, K, Rb, Rh, Ry, Rg, A, E };
+}
+function updateCrav() {
+  if (typeof cv === "undefined" || !cv || !last || !last.curvas) return;
+  const T = last.T, w = [];
+  if (!T.cr) w.push(`A estaca da aba Capacidade é "${T.n}", que não é cravada: o controle por nega vale para estacas cravadas (pré-moldada, metálica, Franki).`);
+  if (last.tr) w.push("A aba Capacidade está em tração: a nega é um critério de compressão; os valores usam o Qadm de tração e são só indicativos.");
+  const Lc = +st.L, rows = last.curvas.map(c => ({ L: c.L, Q: c.m, r: negaCalc(c.L, c.m) })), cur = rows.find(r => r.L === Lc) || rows[rows.length - 1];
+  if (cur && cv.W > 0 && cur.r.P > 0 && +cv.W < cur.r.P) w.push(`Martelo (${f(+cv.W, 1)} tf) mais leve que a estaca (${f(cur.r.P, 1)} tf com ${cur.L} m): a recomendação usual é martelo com pelo menos o peso da estaca (para concreto, 0,5 a 1 vez com queda até 1 m); a cravação fica difícil e a nega pouco confiável.`);
+  if (+cv.h > 1.5) w.push("Altura de queda acima de 1,5 m: risco de danificar a cabeça de estacas de concreto.");
+  const mm = e => e > 0 ? f(e * 1000, 1) : "≤ 0";
+  const m10 = e => e > 0 ? f(e * 10000, 0) : "—";
+  if (cur) $("cravCards").innerHTML = [
+    ["Nega Brix (10 golpes)", m10(cur.r.eB) + " mm", `${mm(cur.r.eB)} mm/golpe · L = ${cur.L} m · R = ${f(cur.r.Rb)} tf`, "info"],
+    ["Nega Holandeses (10 golpes)", m10(cur.r.eH) + " mm", `${mm(cur.r.eH)} mm/golpe · R = ${f(cur.r.Rh)} tf`, "info"],
+    ["Nega Hiley (10 golpes)", m10(cur.r.eY) + " mm", `${mm(cur.r.eY)} mm/golpe · R = ${f(cur.r.Ry)} tf`, "info"],
+    ["Repique esperado", f(cur.r.K * 1000, 1) + " mm", `R = ${f(cur.r.Rg)} tf · peso da estaca ${f(cur.r.P, 2)} tf`, "warn"]
+  ].map(([t, v, s2, c]) => `<div class="card ${c}"><span class="t">${t}</span><span class="v">${esc(v)}</span><span class="t">${esc(s2)}</span></div>`).join("");
+  if (cur && cur.r.eY <= 0) w.push("Hiley deu nega nula ou negativa: a energia do martelo não mobiliza a carga pedida (martelo leve, queda baixa ou estaca longa). Aumente W ou h, ou reveja o comprimento.");
+  $("cravWarns").innerHTML = w.map(x => `<p>${esc(x)}</p>`).join("");
+  $("cravT").innerHTML = `<thead><tr><th>L (m)</th><th>Qadm (tf)</th><th>Peso da estaca (tf)</th><th>Brix (mm/10 golpes)</th><th>Holandeses (mm/10 golpes)</th><th>Hiley (mm/10 golpes)</th><th>Repique (mm)</th></tr></thead><tbody>` +
+    rows.map(r => `<tr class="${r.L === Lc ? "media" : ""}"><td class="num">${r.L}</td><td class="num">${f(r.Q)}</td><td class="num">${f(r.r.P, 2)}</td><td class="num">${m10(r.r.eB)}</td><td class="num">${m10(r.r.eH)}</td><td class="num">${m10(r.r.eY)}</td><td class="num">${f(r.r.K * 1000, 1)}</td></tr>`).join("") + "</tbody>";
+  $("cravTxt").innerHTML = `<p><b>Nega</b> é quanto a estaca afunda, de forma permanente, a cada golpe do martelo no fim da cravação. Em campo, marca-se um traço na estaca com uma régua apoiada fora dela, aplicam-se 10 golpes e mede-se quanto ela desceu: essa é a nega de 10 golpes (em mm).</p>
+    <p><b>Por que ela indica a capacidade:</b> cada golpe entrega a energia W·h. Parte vira deformação elástica e perdas; o resto empurra a estaca contra a resistência do solo. Quanto mais o solo resiste, menos a estaca afunda. As fórmulas dinâmicas igualam essa energia ao trabalho da resistência R ao longo da nega e dão a <b>nega de projeto</b>: a penetração máxima que garante a carga de ruptura desejada.</p>
+    <p><b>Como usar:</b> crave até o comprimento previsto pela aba Capacidade e meça a nega. Se a nega medida for <b>menor ou igual</b> à de projeto, a estaca atingiu a resistência e a cravação pode parar. Se for maior, continue cravando (ou emende) até atingi-la. Se a nega aparecer muito antes do comprimento previsto, desconfie de matacão ou camada dura isolada e consulte o projetista.</p>
+    <p><b>Repique</b> é a parte elástica do movimento: a estaca desce e volta. Ele é registrado no mesmo papel, com lápis apoiado na régua durante o golpe, e permite estimar a carga mobilizada (Chellis, Uto). Repique muito menor que o esperado indica pouca carga mobilizada.</p>
+    <p><b>Limitações:</b> as fórmulas dinâmicas são aproximadas e dependem muito do martelo, do coxim e do solo; servem para padronizar e controlar a cravação. A NBR 6122:2022 pede o registro de nega e repique em todas as estacas cravadas e, conforme o porte da obra, ensaios de carregamento dinâmico (PDA, NBR 13208) ou provas de carga estática para calibrar o critério.</p>
+    <p><b>Fórmulas usadas</b> (W martelo, P estaca, h queda, e nega, R ruptura):<br>Brix: R = W²·P·h / [e·(W + P)²]<br>Holandeses: R = W²·h / [e·(W + P)]<br>Hiley: R·(e + c/2) = η·W·h·(W + n²·P)/(W + P), com c = c₁ + R·L/(A·E) + c₃<br>Repique (Chellis): K = R·L/(A·E) + c₃</p>`;
+}
+updateCrav();
 /* ---------- catálogo de estacas do mercado ---------- */
 // Dados de páginas e catálogos de fabricantes (consulta em dez/2026). cap em tf (carga de serviço, estrutural).
 const CATALOGO = [
