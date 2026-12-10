@@ -147,6 +147,7 @@ td.num { font-family: var(--f-mono); font-size: 12.5px; white-space: nowrap; }
 .modelos select{min-width:200px;border:1px solid var(--line);border-radius:4px;padding:5px}
 textarea.cola{width:100%;min-height:80px;font:12px var(--f-mono);border:1px solid var(--line);border-radius:4px;padding:6px}
 @media print{body{background:#fff;padding:0}.noprint,.tabs,header.top{display:none!important}.tabp{display:block!important}.tabp:not(#pMemo){display:none!important}#memo{border:0;padding:0;max-width:none}#memo h3{break-after:avoid}#memo .bloco{break-inside:avoid}}
+.catb{margin:0 0 16px}.catb h3{margin:0 0 4px;font-size:15px}.catb .src{font-size:11.5px;color:var(--muted);margin:2px 0 6px}.catb .src a{color:var(--accent)}.catb table{font-size:12.5px}.catb td.u,.catb th.u{text-align:center}
 .furos{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0}.furos button{border:1px solid var(--line,#ccd);background:transparent;border-radius:14px;padding:3px 11px;font:inherit;font-size:12.5px;cursor:pointer}.furos button[aria-selected=true]{background:var(--accent);border-color:var(--accent);color:#fff}
 </style>
 <div class="wrap">
@@ -161,6 +162,7 @@ textarea.cola{width:100%;min-height:80px;font:12px var(--f-mono);border:1px soli
     <button role="tab" aria-selected="false" data-tab="pRec"><span class="n">3</span>Recalque</button>
     <button role="tab" aria-selected="false" data-tab="pMemo"><span class="n">4</span>Memoriais</button>
     <button role="tab" aria-selected="false" data-tab="pCoef"><span class="n">5</span>Coeficientes</button>
+    <button role="tab" aria-selected="false" data-tab="pCat"><span class="n">6</span>Catálogo</button>
   </div>
 
   <section class="tabp" id="pCalc">
@@ -403,6 +405,16 @@ textarea.cola{width:100%;min-height:80px;font:12px var(--f-mono);border:1px soli
       <p class="gnote" style="margin:0 0 8px">α de E₀ = α·K·N por tipo de estaca (Cintra e Aoki: 6 cravadas, 4 hélice contínua, 3 escavadas); expoente n por solo (0,5 granulares, 0 argilas); Cp de Vesić (1977), valores médios das faixas.</p>
       <div class="tw"><table class="coef" id="tabRec"></table></div>
       <div class="btnrow" style="margin-top:10px"><button class="btn" type="button" id="coefReset">Restaurar coeficientes padrão</button><span class="status" id="coefStatus" style="margin:0"></span></div>
+    </div>
+  </section>
+
+  <section class="tabp" id="pCat" hidden>
+    <div class="panel">
+      <h2><span class="n">1</span>Catálogo de estacas do mercado</h2>
+      <p class="gnote" style="margin:0 0 8px">Pesquisa de catálogos e páginas de fabricantes (consulta em dez/2026). Os valores são a <b>capacidade estrutural</b> informada pelo fabricante, em carga de serviço; a carga admissível da estaca é a menor entre ela e a capacidade geotécnica da aba Capacidade. Confira sempre no catálogo atualizado do fornecedor antes de especificar. "Usar" leva o tipo, a seção e a dimensão para a aba Capacidade (nas centrifugadas, o programa calcula a ponta com a seção cheia).</p>
+      <div class="field" style="max-width:420px;margin-bottom:10px"><label for="catFiltro">Mostrar</label><div class="inp"><select id="catFiltro" style="flex:1;border:0;padding:5px;font:inherit;background:transparent"><option value="">todos os tipos</option><option value="prot">pré-moldadas protendidas</option><option value="cent">pré-moldadas centrifugadas</option><option value="arm">pré-moldadas armadas</option><option value="helice">hélice contínua</option></select></div></div>
+      <div id="catBox"></div>
+      <p class="status" id="catStatus"></p>
     </div>
   </section>
 </div>
@@ -1422,6 +1434,49 @@ $("rUsaQadm").addEventListener("click", () => { if (last) { rc.P = Math.round(la
 
 window.__recOk = true;
 fillForm(); renderCoef(); listarLocais(0); update(); fillArm(); updateArm();
+
+/* ---------- catálogo de estacas do mercado ---------- */
+// Dados de páginas e catálogos de fabricantes (consulta em dez/2026). cap em tf (carga de serviço, estrutural).
+const CATALOGO = [
+  { g: "prot", t: "Cassol · estaca quadrada protendida (extrudada)", url: "https://www.cassol.ind.br/elementos-estruturais/estaca-protendida",
+    nota: "Concreto fck > 35 MPa, armadura protendida CP 170 RB; comprimentos de 6, 8, 10 e 12 m (16 × 16 até 10 m); emenda por luva metálica ou solda. Na extração do catálogo em PDF, os valores de 16 × 16 e 18 × 18 vieram como 35 e 25 tf, fora da ordem crescente; adotados aqui 25 e 35 tf: confirme com a Cassol.",
+    cols: ["Seção (cm)", "Peso (kg/m)", "Área (cm²)", "Perímetro (cm)", "Eixo à divisa (cm)", "Entre eixos (cm)", "Capacidade (tf)"],
+    rows: [[16, 64, 256, 64, 30, 40, 25], [18, 81, 324, 72, 30, 45, 35], [20, 100, 400, 80, 30, 50, 45], [23, 132, 529, 92, 35, 60, 60], [26, 169, 676, 104, 40, 65, 75], [30, 225, 900, 120, 45, 75, 100], [33, 273, 1089, 132, 45, 85, 120]].map(r => ({ v: [r[0] + " × " + r[0], ...r.slice(1)], usar: { tipo: 3, secao: "quadrada", D: r[0] * 10 } })) },
+  { g: "prot", t: "Incopre · estaca protendida hexagonal", url: "https://www.aecweb.com.br/produto/estacas-de-concreto-protendido/10796",
+    nota: "Seção hexagonal plena de P17 a P34 (17 a 34 cm), capacidade estrutural de 25 a 105 tf e tração de 4 a 10,7 tf. O fabricante não publica a carga de cada seção na página.",
+    cols: ["Seções", "Capacidade (tf)", "Tração (tf)"], rows: [{ v: ["P17 a P34 (17 a 34 cm)", "25 a 105", "4 a 10,7"] }] },
+  { g: "cent", t: "Cassol · estaca centrifugada (seção circular vazada)", url: "https://www.cassol.ind.br/blog/elementos-pre-fabricados/estacas-pre-fabricadas-indicacoes-de-uso-e-principais-caracteristicas",
+    nota: "Diâmetros de 33 a 60 cm, comprimentos de até 15 m, cargas de 90 a 260 tf; concreto de 40 MPa e aço CA-50. A Cassol indica as centrifugadas para solos com SPT até cerca de 33 golpes (protendidas, até cerca de 25). A carga de cada diâmetro está em ábacos (N × M) no catálogo.",
+    cols: ["Diâmetro (cm)", "Faixa de capacidade da linha (tf)"], rows: [33, 42, 50, 60].map(d => ({ v: ["Ø " + d, "90 a 260"], usar: { tipo: 3, secao: "circular", D: d * 10 } })) },
+  { g: "cent", t: "Marna · estaca centrifugada", url: "https://www.marna.com.br/produtos/estacas-centrifugadas.html",
+    nota: "Seção circular vazada; comprimentos de 3,05, 5,05, 7,05 e 11,50 m.",
+    cols: ["Diâmetro (cm)", "Capacidade (tf)", "Parede (cm)", "Peso (kg/m)"],
+    rows: [[33, 80, 7, 143], [38, 100, 7, 170], [42, 125, 8, 214], [50, 170, 9, 290], [60, 230, 10, 393], [70, 300, 11, 510]].map(r => ({ v: ["Ø " + r[0], ...r.slice(1)], usar: { tipo: 3, secao: "circular", D: r[0] * 10 } })) },
+  { g: "cent", t: "Protensul · estaca centrifugada", url: "https://www.protensul.com.br/site/produtos/estaca-centrifugada",
+    nota: "Concreto fck ≥ 40 MPa, anel metálico de emenda nas duas pontas; comprimentos de 3,65, 5,65, 7,65 e 11,50 m. Capacidade de carga sob consulta (depende do diâmetro e do projeto).",
+    cols: ["Diâmetro (cm)", "Capacidade (tf)"], rows: [33, 38, 42, 50, 60].map(d => ({ v: ["Ø " + d, "sob consulta"], usar: { tipo: 3, secao: "circular", D: d * 10 } })) },
+  { g: "arm", t: "Incopre · estaca armada vibrada (circular plena ou vazada)", url: "https://www.aecweb.com.br/produto/estacas-armadas/10795",
+    nota: "Diâmetros de 18 a 60 cm, capacidade estrutural de 35 a 220 tf e tração de 3,5 a 18 tf. Carga por diâmetro não publicada na página.",
+    cols: ["Diâmetros", "Capacidade (tf)", "Tração (tf)"], rows: [{ v: ["18 a 60 cm", "35 a 220", "3,5 a 18"] }] },
+  { g: "helice", t: "Engecon / Probeton · estaca hélice contínua", url: "https://www.aecweb.com.br/produto/estacas-helice-continua-engecon/22406",
+    nota: "A página lista 10 diâmetros (25 a 100 cm) e 9 cargas admissíveis (30 a 400 tf), sem dizer a qual diâmetro cada carga pertence. Pareadas aqui pela ordem, a partir de 25 cm: todas ficam com cerca de 6,3 MPa na seção, o que confirma o pareamento; para 100 cm a carga não foi informada.",
+    cols: ["Diâmetro (cm)", "Área (cm²)", "Carga admissível (tf)"],
+    rows: [[25, 500, 30], [30, 700, 45], [35, 962, 60], [40, 1257, 80], [50, 1984, 130], [60, 2827, 180], [70, 3848, 240], [80, 5027, 320], [90, 6382, 400], [100, 7854, "—"]].map(r => ({ v: ["Ø " + r[0], ...r.slice(1)], usar: { tipo: 6, secao: "circular", D: r[0] * 10 } })) },
+  { g: "helice", t: "Diâmetros usuais de hélice contínua no mercado", url: "https://www.aecweb.com.br/produto/estaca-helice-continua-e-segmentada/38719",
+    nota: "Diâmetros nominais oferecidos: 25, 30, 35, 40, 50, 60, 70, 80, 90 e 100 cm. A carga depende do fck e da armadura do projeto (NBR 6122).",
+    cols: ["Diâmetros nominais (cm)"], rows: [{ v: ["25 · 30 · 35 · 40 · 50 · 60 · 70 · 80 · 90 · 100"] }] }
+];
+function renderCatalogo() {
+  const g = $("catFiltro").value;
+  $("catBox").innerHTML = CATALOGO.filter(c => !g || c.g === g).map((c, ci) => `<div class="catb"><h3>${esc(c.t)}</h3>
+    <p class="src">${esc(c.nota)} Fonte: <a href="${c.url}" target="_blank" rel="noopener">${esc(c.url.replace(/^https?:\/\//, "").split("/")[0])}</a></p>
+    <div class="tw"><table class="coef"><thead><tr>${c.cols.map(h => `<th>${esc(h)}</th>`).join("")}<th></th></tr></thead><tbody>${c.rows.map((r, ri) => `<tr>${r.v.map(x => `<td class="${typeof x === "number" ? "num" : ""}">${esc(typeof x === "number" ? f(x, 0) : x)}</td>`).join("")}<td>${r.usar ? `<button class="btn sm" type="button" data-c="${CATALOGO.indexOf(c)}" data-r="${ri}">Usar</button>` : ""}</td></tr>`).join("")}</tbody></table></div></div>`).join("");
+}
+$("catFiltro").addEventListener("change", renderCatalogo);
+$("catBox").addEventListener("click", e => { const b = e.target.closest("button[data-c]"); if (!b) return; const c = CATALOGO[+b.dataset.c], r = c.rows[+b.dataset.r], u = r.usar;
+  st.tipo = u.tipo; st.secao = u.secao; st.D_mm = u.D; fillForm(); update();
+  $("catStatus").className = "status ok"; $("catStatus").textContent = `Aplicado na aba Capacidade: ${tipoE(u.tipo).n}, seção ${u.secao}, ${u.secao === "quadrada" ? "lado" : "diâmetro"} ${u.D} mm (${c.t.split(" · ")[0]}, ${r.v[0]}).`; });
+renderCatalogo();
 try { const t = localStorage.getItem(KEY + "-tab"); const b = t && document.querySelector(`[data-tab="${t}"]`); if (b) b.click(); } catch (e) { }
 (async () => { try { sample = window.claude ? await window.claude.use("sample") : null; } catch (e) { sample = null; }
   if (!sample) { $("btnImg").hidden = true; } })();
