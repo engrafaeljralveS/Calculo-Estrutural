@@ -217,8 +217,24 @@ textarea.cola{width:100%;min-height:80px;font:12px var(--f-mono);border:1px soli
           <details id="perfMed" hidden style="margin-top:8px"><summary style="font-size:12.5px;cursor:pointer;color:var(--accent)">Perfil de cálculo (média das sondagens)</summary>
             <p class="gnote" id="perfNote" style="margin:6px 0"></p><div class="tw"><table class="spt" id="perfT"></table></div></details>
         </section>
+        <section>
+          <h2><span class="n">D</span>Atrito negativo</h2>
+          <div class="g2">
+            <div class="field" style="grid-column:1/-1"><label for="ngModo">Consideração</label><div class="inp"><select id="ngModo" style="flex:1;border:0;padding:5px;font:inherit;background:transparent"><option value="auto">automática: detectar solo compressível ao longo do fuste</option><option value="manual">trecho informado: atrito negativo até o ponto neutro abaixo</option><option value="nao">não considerar (justificar no projeto)</option></select></div></div>
+            <div class="field" id="wNgZn"><label for="ngZn">Ponto neutro (profundidade)</label><div class="inp"><input id="ngZn" type="number" step="1" min="1"><span class="u">m</span></div></div>
+            <div class="field"><label for="ngHat">Aterro novo sobre o terreno, espessura</label><div class="inp"><input id="ngHat" type="number" step="0.1" min="0"><span class="u">m</span></div></div>
+            <div class="field"><label for="ngGat">Peso específico do aterro</label><div class="inp"><input id="ngGat" type="number" step="0.1" min="0"><span class="u">tf/m³</span></div></div>
+            <div class="field"><label for="ngReb">Rebaixamento do nível d'água</label><div class="inp"><input id="ngReb" type="number" step="0.5" min="0"><span class="u">m</span></div></div>
+            <div class="field"><label for="ngBa">β nas argilas</label><div class="inp"><input id="ngBa" type="number" step="0.05" min="0"><span class="u">–</span></div></div>
+            <div class="field"><label for="ngBs">β nos siltes</label><div class="inp"><input id="ngBs" type="number" step="0.05" min="0"><span class="u">–</span></div></div>
+            <div class="field"><label for="ngBr">β nas areias e no aterro</label><div class="inp"><input id="ngBr" type="number" step="0.05" min="0"><span class="u">–</span></div></div>
+            <div class="field"><label for="ngGn">γ do solo acima do NA</label><div class="inp"><input id="ngGn" type="number" step="0.1" min="0"><span class="u">tf/m³</span></div></div>
+            <div class="field"><label for="ngGs">γ′ do solo abaixo do NA</label><div class="inp"><input id="ngGs" type="number" step="0.1" min="0"><span class="u">tf/m³</span></div></div>
+          </div>
+          <p class="gnote" id="ngNote">Automático: o trecho com atrito negativo vai da superfície até a base da camada compressível mais profunda ao longo do fuste (argilas com N ≤ 5 e siltes argilosos com N ≤ 4), que é o ponto neutro adotado. Atrito negativo pelo método β (Bjerrum, Burland): f<sub>n</sub> = β · σ′<sub>v</sub>, com σ′<sub>v</sub> já com o aterro e o NA rebaixado. Usuais: β = 0,20 a 0,25 nas argilas, 0,25 a 0,30 nos siltes, 0,30 a 0,35 nas areias e aterros.</p>
+        </section>
         <section class="modelos">
-          <h2><span class="n">D</span>Modelos</h2>
+          <h2><span class="n">E</span>Modelos</h2>
           <div class="btnrow">
             <button class="btn sm primary" type="button" id="salvaLocal">Salvar no programa</button>
             <select id="listaLocal" aria-label="Modelos salvos"></select>
@@ -543,6 +559,9 @@ function combinar() {
   st.spt = out; st.NA = nas.length ? Math.min(...nas) : null;
   st.sondagem = Fs.map(F => nomeFuro(F, st.furos.indexOf(F))).join(", ") + (st.nmode === "min" ? " (menor N)" : " (N médio)");
 }
+const NEG0 = { modo: "auto", zn: "", hAt: 0, gAt: 1.8, reb: 0, bA: 0.20, bS: 0.25, bR: 0.35, gN: 1.8, gS: 0.8 };
+function garantirNeg(o) { o.neg = Object.assign(clone(NEG0), o.neg || {}); return o; }
+garantirNeg(st);
 garantirFuros(st);
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(Object.assign({}, st, { _excl: excl }))); } catch (e) { } };
 
@@ -553,6 +572,21 @@ const avg = a => a.length ? a.reduce((s, x) => s + x, 0) / a.length : 0;
 function geom(s) {
   const D = (+s.D_mm || 0) / 1000, q = s.secao === "quadrada";
   return { D, U: q ? 4 * D : Math.PI * D, Ap: q ? D * D : Math.PI * D * D / 4, q };
+}
+// Atrito negativo: trecho do fuste acima do ponto neutro em que o solo recalca mais que a estaca.
+const compressivel = l => (l.s.g === "argila" && l.N <= 5) || ((l.s.c === "SAG" || l.s.c === "SAGA") && l.N <= 4);
+function negCalc(s, lay, t, G) {
+  const ng = Object.assign(clone(NEG0), s.neg || {}), det = [];
+  for (let i = 0; i < t; i++) if (compressivel(lay[i])) det.push(i);
+  const zDet = det.length ? det[det.length - 1] + 1 : 0;
+  let zn = 0;
+  if (ng.modo === "auto") zn = zDet; else if (ng.modo === "manual") zn = Math.max(0, Math.min(t, Math.round(+ng.zn || 0)));
+  const NA0 = s.NA != null && isFinite(s.NA) ? +s.NA : Infinity, NAf = NA0 + (+ng.reb || 0), qat = (+ng.hAt || 0) * (+ng.gAt || 0);
+  const gN = +ng.gN || 1.8, gS = +ng.gS || 0.8, sv = z => qat + gN * Math.min(z, NAf) + (z > NAf ? gS * (z - NAf) : 0);
+  const bet = l => l.s.g === "argila" ? +ng.bA : l.s.g === "silte" ? +ng.bS : +ng.bR;
+  const rows = []; let acc = 0;
+  for (let i = 0; i < zn; i++) { const l = lay[i], z = i + 0.5, svz = sv(z), b = bet(l) || 0, fn = b * svz, q = G.U * fn * 1; acc += q; rows.push({ i, z: l.z, l, sv: svz, b, fn, q, acc }); }
+  return { ng, det, zDet, zn, ativo: zn > 0 && ng.modo !== "nao", rows, Qneg: zn > 0 && ng.modo !== "nao" ? acc : 0, NAf, qat };
 }
 function calc(s, Lp) {
   const G = geom(s), T = tipoE(s.tipo), tr = s.carga === "tracao", n = s.spt.length, t = Lp - 1;
@@ -597,10 +631,20 @@ function calc(s, Lp) {
     const A = { ppc: [q => q / 2.5, "Qp/2,5"], aoki: [q => q / 2, "Qp/2"], dec: [q => q / 4, "Qp/4"], teix: T.cr ? [q => q / 2, "Qp/2"] : [q => q / 4, "Qp/4"], alo: [q => q / 2, "Qp/2"] };
     METODOS.forEach(([k]) => { const o = out[k]; o.Ql = 0; o.Qu = o.Qp; o.aut = A[k][0](o.Qp); o.autT = A[k][1]; });
   }
-  METODOS.forEach(([k]) => { out[k].nor = out[k].Qu / FS; });
+  // Atrito negativo: tira o atrito positivo do trecho acima do ponto neutro e desconta Qneg da carga admissível
+  // (Qadm = Qu+/FSg − Qneg: o atrito negativo entra como carga, sem fator de segurança).
+  const neg = tr ? { ativo: false, det: [], rows: [], Qneg: 0, zn: 0, ng: s.neg || NEG0 } : negCalc(s, lay, t, G);
+  if (neg.ativo) {
+    const W = { ppc: l => out.ppc.fl(l), aoki: l => out.aoki.ak(l) * out.aoki.Nc(l), dec: l => out.dec.rl(l), teix: l => out.teix.Nc(l), alo: l => out.alo.Nc(l) };
+    METODOS.forEach(([k]) => { const o = out[k], ws = atr.map(W[k]), tot = ws.reduce((a, x) => a + x, 0), up = ws.slice(0, neg.zn).reduce((a, x) => a + x, 0);
+      o.fNeg = tot > 0 ? up / tot : 0; o.QlRem = o.Ql * o.fNeg; o.Ql -= o.QlRem; o.Qu = o.Ql + o.Qp;
+      const crv = T.cr; o.aut = (k === "ppc" ? o.Qu / 2.5 : k === "aoki" ? o.Qu / 2 : k === "dec" ? o.Ql / 1.3 + o.Qp / 4 : k === "teix" ? (crv ? o.Qu / 2 : o.Ql / 1.5 + o.Qp / 4) : (o.Ql > 0 ? Math.min(o.Qu / 2, o.Ql / 0.8) : o.Qu / 2)) - neg.Qneg;
+      o.autT = o.autT.replace(/Ql/g, "Ql+").replace(/Qu/g, "Qu+") + " − Qneg"; });
+  }
+  METODOS.forEach(([k]) => { out[k].nor = out[k].Qu / FS - neg.Qneg; });
   const inc = METODOS.filter(([k]) => !excl[k]).map(([k]) => out[k]);
   const med = {}; ["Ql", "Qp", "Qu", "aut", "nor"].forEach(q => med[q] = avg(inc.map(o => o[q])));
-  return { G, T, tr, lay, t, Lp, out, med, FS, ninc: inc.length, soPonta };
+  return { G, T, tr, lay, t, Lp, out, med, FS, ninc: inc.length, soPonta, neg };
 }
 
 /* ---------- interface: dados ---------- */
@@ -609,6 +653,7 @@ function fillForm() {
   $("tipo").innerHTML = CO.tipos.map(t => `<option value="${t.id}">${esc(t.n)}</option>`).join("");
   FIELDS.forEach(k => { $(k).value = st[k] == null ? "" : st[k]; });
   $("tipo").value = st.tipo; $("secao").value = st.secao || "circular"; $("carga").value = st.carga || "compressao";
+  garantirNeg(st); Object.entries({ ngModo: "modo", ngZn: "zn", ngHat: "hAt", ngGat: "gAt", ngReb: "reb", ngBa: "bA", ngBs: "bS", ngBr: "bR", ngGn: "gN", ngGs: "gS" }).forEach(([id, k]) => { $(id).value = st.neg[k]; });
   $("sondagem").value = ed().nome || ""; $("NA").value = ed().NA == null ? "" : ed().NA; $("nmode").value = st.nmode; $("soPonta").checked = !!st.soPonta;
 }
 function renderFuros() {
@@ -654,6 +699,13 @@ function update() {
   const avisos = [];
   if (R.t + 1 >= st.spt.length) avisos.push("Não há sondagem abaixo da ponta: os métodos que usam camadas abaixo da ponta ficam incompletos.");
   if (R.tr) avisos.push("Tração: só o atrito lateral resiste (Qp = 0); em P.P.C. Velloso o atrito é reduzido por λ = 0,7." + (st.soPonta ? " A opção \"só a resistência de ponta\" não se aplica à tração e foi ignorada." : ""));
+  { const N = R.neg; $("wNgZn").hidden = N.ng.modo !== "manual";
+    if (N.det.length && N.ng.modo === "nao") avisos.push(`Solo compressível ao longo do fuste (${N.det.map(i => R.lay[i].z).join(", ")} m) e atrito negativo desligado: justifique no projeto (sem aterro, rebaixamento ou adensamento previsto).`);
+    if (N.ativo) avisos.push(`Atrito negativo até ${N.zn} m (ponto neutro${N.ng.modo === "auto" ? ", base do solo compressível detectado" : ", informado"}): Qneg = ${f(N.Qneg)} tf. O atrito positivo acima do ponto neutro foi retirado e Qadm = Qu+/FSg − Qneg. Carga máxima no ponto neutro (verificação estrutural): Qadm + Qneg = ${f(R.med.nor + N.Qneg)} tf.`);
+    if (N.ng.modo === "auto" && !N.det.length) avisos.push("Atrito negativo (automático): nenhum solo compressível ao longo do fuste; não considerado.");
+    if (N.ativo && R.med.nor <= 0) avisos.push("Com o atrito negativo, a carga admissível ficou nula ou negativa: aumente o comprimento ou o diâmetro, ou trate o solo compressível.");
+    if (N.ativo && !(+N.ng.hAt > 0) && !(+N.ng.reb > 0)) avisos.push("Atrito negativo calculado sem aterro novo nem rebaixamento: confirme se a camada compressível ainda vai adensar (por exemplo, aterro recente ou argila não adensada).");
+  }
   if (R.soPonta) avisos.push(`Só a resistência de ponta: o atrito lateral calculado (média ${f(avg(METODOS.filter(([k]) => !excl[k]).map(([k]) => R.out[k].Ql0)))} tf) foi desprezado; Qu = Qp.`);
   if (st.NA != null && isFinite(st.NA)) avisos.push(`Nível d'água a ${f(st.NA)} m: os métodos semiempíricos já consideram o efeito da água pelo N_SPT; registrado só no memorial.`);
   const tip = R.lay[R.t]; if (tip && tip.N < 5) avisos.push(`Ponta em solo com N = ${tip.N} (fraco). Avalie um comprimento maior.`);
@@ -662,7 +714,7 @@ function update() {
   $("cards").innerHTML = [
     ["Qadm (norma) – média", f(m.nor) + " tf", `Qu/FSg, FSg = ${f(R.FS, 1)}${R.soPonta ? " · só ponta" : ""}`, "info"],
     ["Menor Qadm (norma)", f(Math.min(...METODOS.filter(([k]) => !excl[k]).map(([k]) => R.out[k].nor))) + " tf", "entre os métodos na média", "warn"],
-    ["Qu médio", f(m.Qu) + " tf", `Ql ${f(m.Ql)} + Qp ${f(m.Qp)}`, "info"],
+    R.neg.ativo ? ["Atrito negativo", f(R.neg.Qneg) + " tf", `até ${R.neg.zn} m · N máx. = ${f(m.nor + R.neg.Qneg)} tf`, "warn"] : ["Qu médio", f(m.Qu) + " tf", `Ql ${f(m.Ql)} + Qp ${f(m.Qp)}`, "info"],
     ["Estaca", `${R.T.n}`, `${R.G.q ? "b" : "Ø"} ${f(st.D_mm, 0)} mm · L = ${st.L} m · ${R.tr ? "tração" : "compressão"}`, "info"]
   ].map(([t, v, s, c]) => `<div class="card ${c}"><span class="t">${t}</span><span class="v" style="${v.length > 14 ? "font-size:17px" : ""}">${esc(v)}</span><span class="t">${esc(s)}</span></div>`).join("");
   $("tabRes").innerHTML = `<thead><tr><th>Na média</th><th>Método</th><th>Ql (tf)</th><th>Qp (tf)</th><th>Qu (tf)</th><th>Qadm autor (tf)</th><th class="sel">Qadm norma (tf)</th></tr></thead><tbody>` +
@@ -670,6 +722,7 @@ function update() {
     `<tr class="media"><td></td><td class="l">Média (${R.ninc} métodos)</td><td class="num">${f(m.Ql)}</td><td class="num">${f(m.Qp)}</td><td class="num">${f(m.Qu)}</td><td class="num">${f(m.aut)}</td><td class="num sel">${f(m.nor)}</td></tr></tbody>`;
   $("graf").innerHTML = `<figure class="larga"><figcaption>Ruptura por método: atrito + ponta, e Qadm da norma</figcaption>${svgBarras(R)}<div class="leg"><span><i style="background:#2b6cb0"></i>atrito lateral Ql</span><span><i style="background:#d9902f"></i>ponta Qp</span><span><i style="background:#2e7d50"></i>Qadm (FSg da norma)</span></div></figure>` +
     `<figure class="larga"><figcaption>Perfil de sondagem e estaca</figcaption><div style="max-width:380px;margin:0 auto">${svgPerfil(R)}</div></figure>` +
+    (R.neg.ativo ? `<figure class="larga"><figcaption>Carga axial ao longo da estaca com atrito negativo (carga no topo = Qadm média)</figcaption><div style="max-width:420px;margin:0 auto">${svgNeg(R)}</div></figure>` : "") +
     `<figure class="larga"><figcaption>Qadm (norma) × comprimento</figcaption>${svgCurvas(R)}<div class="leg">${METODOS.map(([k, nm], i) => `<span><i style="background:${CURC[i]}"></i>${nm}</span>`).join("")}<span><i style="background:#1f2b37"></i>média</span></div></figure>`;
   updateCrav();
   if (memoModo === "cap") renderMemo(); save(); if (window.__recOk) { updateRec(); if (ar.modoSolo !== "unico") updateArm(); }
@@ -701,6 +754,26 @@ function svgPerfil(R) {
   const gs = [...new Set(R.lay.map(l => l.s.g))];
   gs.forEach((g, i) => { s += `<rect x="${x0 + i * 70}" y="${H - 9}" width="9" height="9" fill="${COR[g]}"/><text x="${x0 + 12 + i * 70}" y="${H - 1}" fill="#5e6b78">${g}</text>`; });
   return s + `<text x="10" y="${Y(n / 2)}" transform="rotate(-90 10 ${Y(n / 2)})" text-anchor="middle" fill="#5e6b78">cota (m)</text></svg>`;
+}
+function negAxial(R) {
+  const N = R.neg, P = Math.max(0, R.med.nor), ak = R.out.aoki, atr = R.lay.slice(0, R.t), w = atr.map((l, i) => i < N.zn ? 0 : ak.ak(l) * ak.Nc(l)), sw = w.reduce((a, x) => a + x, 0);
+  const pts = [{ z: 0, N: P }]; let v = P;
+  for (let i = 0; i < R.t; i++) { if (i < N.zn) v += N.rows[i].q; else v -= sw > 0 ? R.med.Ql * w[i] / sw * Math.min(1, (P + N.Qneg) / Math.max(R.med.Qu, 1e-9)) : 0; pts.push({ z: i + 1, N: v }); }
+  if (R.Lp > R.t) pts.push({ z: R.Lp, N: v });
+  return { pts, P, Nmax: P + N.Qneg, Pponta: Math.max(0, v) };
+}
+function svgNeg(R) {
+  const A = negAxial(R), W = 380, H = 330, x0 = 52, x1 = 360, y0 = 30, y1 = 310, zm = R.Lp, nm = Math.max(...A.pts.map(p => p.N), 1) * 1.15;
+  const X = v => x0 + (x1 - x0) * v / nm, Y = z => y0 + (y1 - y0) * z / zm;
+  let g = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Carga axial na estaca ao longo da profundidade" style="width:100%;height:auto;font-family:inherit">`;
+  g += `<rect x="${x0}" y="${Y(0)}" width="${x1 - x0}" height="${Y(R.neg.zn) - Y(0)}" fill="#fde2e2" opacity=".7"/>`;
+  for (let z = 0; z <= zm; z += zm > 12 ? 2 : 1) g += `<line x1="${x0}" x2="${x1}" y1="${Y(z)}" y2="${Y(z)}" stroke="#e2e8f0"/><text x="${x0 - 6}" y="${Y(z) + 4}" font-size="10" text-anchor="end" fill="#5e6b78">${z}</text>`;
+  const st5 = nm > 100 ? 25 : nm > 40 ? 10 : 5; for (let n = 0; n <= nm; n += st5) g += `<line x1="${X(n)}" x2="${X(n)}" y1="${y0}" y2="${y1}" stroke="#e2e8f0"/><text x="${X(n)}" y="${y0 - 8}" font-size="10" text-anchor="middle" fill="#5e6b78">${n}</text>`;
+  g += `<text x="${(x0 + x1) / 2}" y="12" font-size="10.5" text-anchor="middle" fill="#5e6b78">carga axial (tf)</text><text x="14" y="${(y0 + y1) / 2}" font-size="10.5" text-anchor="middle" fill="#5e6b78" transform="rotate(-90 14 ${(y0 + y1) / 2})">profundidade (m)</text>`;
+  g += `<polyline points="${A.pts.map(p => X(p.N).toFixed(1) + "," + Y(p.z).toFixed(1)).join(" ")}" fill="none" stroke="#2b6cb0" stroke-width="2.4"/>`;
+  g += `<line x1="${x0}" x2="${x1}" y1="${Y(R.neg.zn)}" y2="${Y(R.neg.zn)}" stroke="#c0392b" stroke-dasharray="6 4" stroke-width="1.5"/><text x="${x1 - 4}" y="${Y(R.neg.zn) - 5}" font-size="11" text-anchor="end" fill="#c0392b" font-weight="600">ponto neutro ${R.neg.zn} m · N = ${f(A.Nmax)} tf</text>`;
+  g += `<text x="${X(A.P) + 6}" y="${Y(0) + 14}" font-size="11" fill="#1f2b37">Qadm = ${f(A.P)} tf</text><text x="${X(A.Pponta) + 6}" y="${Y(zm) - 6}" font-size="11" fill="#1f2b37">ponta ≈ ${f(A.Pponta)} tf</text>`;
+  return g + `</svg>`;
 }
 function svgCurvas(R) {
   const C = R.curvas, W = 520, H = 300, x0 = 46, x1 = 505, y0 = 266, y1 = 14;
@@ -783,15 +856,32 @@ function memoBlocks(R) {
       `Qp = ½·(${f(m.qa)} + ${f(m.qb)})·${f(G.Ap, 4)}${tr ? " → 0 (tração)" : ""} = **${f(m.Qp)} tf**`,
       `Qu = **${f(m.Qu)} tf**    Qadm (autor) = ${m.autT} = **${f(m.aut)} tf**    Qadm (norma) = **${f(m.nor)} tf**`] }); }
   // 7 resumo
-  B.push({ t: "h", v: "7. Resumo" });
+  let hn = 7;
+  if (R.neg && R.neg.ativo) { const N = R.neg, ng = N.ng;
+    B.push({ t: "h", v: `${hn++}. Atrito negativo` });
+    B.push({ t: "p", v: `O atrito negativo ocorre quando o solo ao redor do fuste recalca mais que a estaca (adensamento de argila mole, aterro novo, rebaixamento do nível d'água) e, em vez de resistir, passa a carregar a estaca para baixo. ${ng.modo === "auto" ? `Solo compressível detectado ao longo do fuste nas cotas ${N.det.map(i => R.lay[i].z).join(", ")} m (argilas com N ≤ 5 e siltes argilosos com N ≤ 4); ponto neutro adotado na base da camada compressível mais profunda` : "Ponto neutro informado pelo projetista"}: z<sub>n</sub> = ${N.zn} m. Acima dele o atrito é negativo; abaixo, positivo.`.replace(/<\/?sub>/g, "") });
+    B.push({ t: "p", v: `Método β (Bjerrum, Burland): f_n = β · σ′_v, com σ′_v no meio de cada metro, já com o aterro novo (${f(+ng.hAt, 2)} m × ${f(+ng.gAt, 2)} tf/m³ = ${f(N.qat, 2)} tf/m²) e o nível d'água final ${isFinite(N.NAf) ? `a ${f(N.NAf, 2)} m (rebaixamento de ${f(+ng.reb, 2)} m)` : "não encontrado"}. γ = ${f(+ng.gN, 2)} tf/m³ acima do NA e γ′ = ${f(+ng.gS, 2)} tf/m³ abaixo. β = ${f(+ng.bA, 2)} (argilas), ${f(+ng.bS, 2)} (siltes), ${f(+ng.bR, 2)} (areias e aterro).` });
+    B.push({ t: "tab", head: ["Cota (m)", "Solo", "N", "σ′v (tf/m²)", "β", "fn = β·σ′v (tf/m²)", "U·fn·1 m (tf)", "Acumulado (tf)"], al: ["r", "l", "r", "r", "r", "r", "r", "r"],
+      rows: N.rows.map(r => [r.z, r.l.s.n, r.l.N, f(r.sv), f(r.b, 2), f(r.fn, 3), f(r.q), f(r.acc)]) });
+    B.push({ t: "eq", v: [`Qneg = U·Σ(fn·Δz) = ${f(R.G.U, 3)} · ${f(N.Qneg / R.G.U, 3)} = **${f(N.Qneg)} tf**`] });
+    B.push({ t: "p", v: "Em cada método, o atrito positivo do trecho acima do ponto neutro é retirado (na proporção da contribuição de cada metro no próprio método) e o atrito negativo entra como carga, sem fator de segurança: Qu+ = Ql+ + Qp e Qadm = Qu+/FSg − Qneg." });
+    B.push({ t: "tab", head: ["Método", "Ql calc. (tf)", "Ql retirado (tf)", "Ql+ (tf)", "Qp (tf)", "Qu+ (tf)", "Qu+/FSg (tf)", "Qneg (tf)", "Qadm (tf)"], al: ["l", "r", "r", "r", "r", "r", "r", "r", "r"],
+      rows: METODOS.map(([k, nm]) => { const o = R.out[k]; return [nm + (excl[k] ? " (fora da média)" : ""), f(o.Ql + o.QlRem), f(o.QlRem), f(o.Ql), f(o.Qp), f(o.Qu), f(o.Qu / R.FS), f(N.Qneg), "**" + f(o.nor) + "**"]; })
+        .concat([["**Média**", "", "", f(R.med.Ql), f(R.med.Qp), f(R.med.Qu), f(R.med.Qu / R.FS), f(N.Qneg), "**" + f(R.med.nor) + "**"]]) });
+    const A = negAxial(R);
+    B.push({ t: "eq", v: [`Verificação estrutural: carga máxima no ponto neutro Nmáx = Qadm + Qneg = ${f(A.P)} + ${f(N.Qneg)} = **${f(A.Nmax)} tf** (comparar com a capacidade estrutural da estaca)`] });
+    B.push({ t: "fig", v: svgNeg(R), cap: "Carga axial ao longo da estaca: cresce até o ponto neutro (atrito negativo, faixa vermelha) e diminui abaixo dele (atrito positivo).", w: 0.6 });
+    B.push({ t: "p", v: "Os valores de Qu e Qadm das seções dos métodos (itens 2 a 6) e do resumo já descontam o atrito negativo." });
+  }
+  B.push({ t: "h", v: `${hn++}. Resumo` });
   B.push({ t: "tab", head: ["Método", "Ql (tf)", "Qp (tf)", "Qu (tf)", "Qadm autor (tf)", `Qadm norma, FSg ${f(R.FS, 1)} (tf)`], al: ["l", "r", "r", "r", "r", "r"],
     rows: METODOS.map(([k, nm]) => [nm + (excl[k] ? " (fora da média)" : ""), f(o[k].Ql), f(o[k].Qp), f(o[k].Qu), f(o[k].aut), "**" + f(o[k].nor) + "**"]).concat([[`**Média dos processos (${R.ninc})**`, f(R.med.Ql), f(R.med.Qp), f(R.med.Qu), f(R.med.aut), "**" + f(R.med.nor) + "**"]]) });
-  B.push({ t: "h", v: "8. Gráficos" });
+  B.push({ t: "h", v: `${hn++}. Gráficos` });
   B.push({ t: "fig", v: svgBarras(R), cap: "Ruptura por método: atrito (azul) + ponta (laranja); traço verde = Qadm da norma.", w: 1 });
   B.push({ t: "fig", v: svgPerfil(R), cap: "Perfil de sondagem e estaca.", w: 0.5 });
   B.push({ t: "fig", v: svgCurvas(R), cap: "Qadm (norma) × comprimento: " + METODOS.map(([, nm], i) => `${nm} (${["roxo", "azul", "verde", "marrom", "vermelho"][i]})`).join(", ") + "; média tracejada.", w: 0.9 });
   if (R.T.cr && !R.tr && typeof cv !== "undefined" && cv) { const cr = R.curvas && R.curvas.find(c => c.L === R.Lp), Q = cr ? cr.m : R.med.nor, n = negaCalc(R.Lp, Q), m10 = e => e > 0 ? f(e * 10000, 0) + " mm" : "não atingida";
-    B.push({ t: "h", v: "9. Controle de cravação (nega e repique)" });
+    B.push({ t: "h", v: `${hn++}. Controle de cravação (nega e repique)` });
     B.push({ t: "p", v: `Critério de paralisação para L = ${R.Lp} m e Qadm = ${f(Q)} tf. Martelo W = ${f(+cv.W, 2)} tf, queda h = ${f(+cv.h, 2)} m, peso da estaca P = ${f(n.P, 2)} tf (${f(n.Pm, 3)} tf/m), E = ${f(+cv.E, 0)} GPa. Nega é a penetração permanente por golpe; em campo, mede-se nos últimos 10 golpes e a cravação para quando a medida for igual ou menor que a de projeto.` });
     B.push({ t: "tab", head: ["Fórmula", "Expressão", "R (tf)", "Nega (mm/golpe)", "Nega (10 golpes)"], al: ["l", "l", "r", "r", "r"], rows: [
       ["Brix", "R = W²·P·h / [e·(W+P)²]", f(n.Rb), n.eB > 0 ? f(n.eB * 1000, 2) : "—", m10(n.eB)],
@@ -916,7 +1006,7 @@ async function gerarWord() {
 
 /* ---------- modelos ---------- */
 const sayM = t => { $("modStatus").textContent = t; };
-const modeloObj = () => ({ obra: st.obra, cidade: st.cidade, edificacao: st.edificacao, sondagem: st.sondagem, tipo: st.tipo, D_mm: st.D_mm, L: st.L, Vbase_L: 0, NA: st.NA, CS: st.CS, secao: st.secao, carga: st.carga, spt: st.spt.map(r => ({ N: +r.N, solo: r.solo })), furos: clone(st.furos), cur: st.cur, nmode: st.nmode, soPonta: !!st.soPonta, armadura: armObj(), recalque: clone(rc) });
+const modeloObj = () => ({ obra: st.obra, cidade: st.cidade, edificacao: st.edificacao, sondagem: st.sondagem, tipo: st.tipo, D_mm: st.D_mm, L: st.L, Vbase_L: 0, NA: st.NA, CS: st.CS, secao: st.secao, carga: st.carga, spt: st.spt.map(r => ({ N: +r.N, solo: r.solo })), furos: clone(st.furos), cur: st.cur, nmode: st.nmode, soPonta: !!st.soPonta, neg: clone(st.neg), armadura: armObj(), recalque: clone(rc) });
 const modeloJSON = () => JSON.stringify(modeloObj(), null, 1);
 function aplicarModelo(txt, origem) {
   let o; try { o = JSON.parse(String(txt).replace(/^﻿/, "")); } catch (e) { sayM("O conteúdo não é um modelo válido (JSON com erro)."); return false; }
@@ -929,7 +1019,7 @@ function aplicarModelo(txt, origem) {
   n.tipo = CO.tipos.some(t => t.id === +o.tipo) ? +o.tipo : 4; n.NA = o.NA == null || o.NA === "" ? null : +o.NA;
   const okS = r => ({ N: r.N === "" ? "" : Math.max(0, +r.N || 0), solo: CO.solos.some(s => s.c === r.solo) ? r.solo : (soloDeTexto(r.solo) || "ARGI") });
   const fs = Array.isArray(o.furos) ? o.furos.filter(F => F && Array.isArray(F.spt) && F.spt.length).map(F => ({ nome: String(F.nome || ""), NA: F.NA == null || F.NA === "" ? null : +F.NA, spt: F.spt.map(okS) })) : [];
-  if (fs.length) n.furos = fs; else delete n.furos; garantirFuros(n); n.soPonta = !!o.soPonta;
+  if (fs.length) n.furos = fs; else delete n.furos; garantirFuros(n); n.soPonta = !!o.soPonta; n.neg = o.neg; garantirNeg(n);
   st = n; fillForm(); update(); sayM(`Modelo ${st.obra ? `“${st.obra}” ` : ""}aberto${origem ? ` (${origem})` : ""}.`); return true;
 }
 const KEYM = KEY + "-modelos";
@@ -1001,6 +1091,8 @@ document.querySelectorAll("[role=tab]").forEach(b => b.addEventListener("click",
 ["obra", "cidade", "edificacao", "sondagem", "D_mm", "CS", "NA"].forEach(k => $(k).addEventListener("input", () => { lerForm(); update(); }));
 $("nmode").addEventListener("change", () => { lerForm(); update(); });
 $("soPonta").addEventListener("change", e => { st.soPonta = e.target.checked; update(); });
+const NGF = { ngModo: "modo", ngZn: "zn", ngHat: "hAt", ngGat: "gAt", ngReb: "reb", ngBa: "bA", ngBs: "bS", ngBr: "bR", ngGn: "gN", ngGs: "gS" };
+Object.entries(NGF).forEach(([id, k]) => $(id).addEventListener(id === "ngModo" ? "change" : "input", () => { st.neg[k] = $(id).value; update(); }));
 $("furos").addEventListener("click", e => { const b = e.target.closest("button[data-k]"); if (!b) return; lerForm(); st.cur = +b.dataset.k; fillForm(); update(); });
 $("furoAdd").addEventListener("click", () => { lerForm(); const base = ed().spt; st.furos.push({ nome: "SP-" + String(st.furos.length + 1).padStart(2, "0"), NA: null, spt: base.map(r => ({ N: "", solo: r.solo })) }); st.cur = st.furos.length - 1; fillForm(); update(); $("sonStatus").className = "status"; $("sonStatus").textContent = "Nova sondagem criada com os mesmos metros e solos da anterior e N em branco: preencha os N, cole do Excel ou leia o laudo. Metros sem N não entram na média."; });
 $("furoDel").addEventListener("click", () => { if (st.furos.length < 2) return; const nm = nomeFuro(ed(), st.cur); if (!confirm(`Excluir a sondagem “${nm}”?`)) return; st.furos.splice(st.cur, 1); st.cur = Math.max(0, st.cur - 1); fillForm(); update(); });
@@ -1016,7 +1108,7 @@ $("fileImg").addEventListener("change", e => { const fl = e.target.files && e.ta
 $("tabRes").addEventListener("change", e => { const k = e.target.dataset.m; if (!k) return; if (e.target.checked) delete excl[k]; else excl[k] = 1; if (METODOS.every(([m]) => excl[m])) { delete excl[k]; e.target.checked = true; } update(); });
 $("btnWord").addEventListener("click", gerarWord);
 $("btnPrint").addEventListener("click", () => window.print());
-$("exemplo").addEventListener("click", () => { st = garantirFuros(clone(EXEMPLO)); excl = {}; fillForm(); update(); sayM("Exemplo restaurado."); });
+$("exemplo").addEventListener("click", () => { st = garantirNeg(garantirFuros(clone(EXEMPLO))); excl = {}; fillForm(); update(); sayM("Exemplo restaurado."); });
 $("coefReset").addEventListener("click", () => { CO = { solos: clone(SOLOS_DEF), teix: clone(TEIX_DEF), tipos: clone(TIPOS_DEF), tab4: clone(TAB4_DEF), soloH: clone(SOLOH_DEF), rec: clone(REC_DEF) }; saveCoef(); renderCoef(); fillForm(); update(); fillArm(); updateArm(); $("coefStatus").textContent = "Coeficientes padrão restaurados."; });
 $("salvaLocal").addEventListener("click", () => {
   const nome = [st.obra, st.edificacao, st.sondagem, `L${st.L}`].filter(Boolean).join(" · ") || "modelo", a = lerLocais(), i = a.findIndex(m => m.nome === nome), item = { nome, quando: Date.now(), txt: modeloJSON() };
