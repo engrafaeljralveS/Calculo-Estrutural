@@ -245,6 +245,10 @@ textarea.cola{width:100%;min-height:80px;font:12px var(--f-mono);border:1px soli
           <h2><span class="n">1</span>Resumo por método</h2>
           <div class="tw"><table class="res" id="tabRes"></table></div>
           <p class="gnote">Desmarque um método para tirá-lo da média. Qadm autor: critério de segurança de cada autor. Qadm norma: Qu/FSg.</p>
+          <label class="opt" style="display:flex;gap:8px;align-items:flex-start;margin-top:8px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;cursor:pointer">
+            <input type="checkbox" id="soPonta" style="margin-top:3px">
+            <span><b>Considerar só a resistência de ponta</b> (desprezar o atrito lateral)<br><span class="gnote">Qu = Qp em todos os métodos. Use quando o atrito não for confiável: trecho em solo mole com atrito negativo, escavação futura ao redor da estaca, camada que pode ser erodida ou estaca embutida em rocha só pela ponta. Qadm do autor passa a ser Qp/2,5 (P.P.C.), Qp/2 (Aoki-Velloso, Alonso, Teixeira em cravada) ou Qp/4 (Décourt, Teixeira em escavada).</span></span>
+          </label>
         </div>
         <div class="panel">
           <h2><span class="n">2</span>Gráficos</h2>
@@ -586,10 +590,17 @@ function calc(s, Lp) {
     const Ql = T.aA * 0.662 * SN * G.U, Qp = tr ? 0 : 0.5 * (qa + qb) * G.Ap, Qu = Ql + Qp;
     out.alo = { Ql, Qp, Qu, aut: tr ? Qu / 2 : Math.min(Qu / 2, Ql / 0.8), autT: tr ? "Qu/2" : "mín(Qu/2; Ql/0,8)", SN, qa, qb, nA, nB, w, qp, Nc };
   }
+  // Só ponta: despreza o atrito lateral (Ql = 0) e refaz Qu e Qadm do autor com a ponta apenas.
+  const soPonta = !!s.soPonta && !tr;
+  METODOS.forEach(([k]) => { out[k].Ql0 = out[k].Ql; });
+  if (soPonta) {
+    const A = { ppc: [q => q / 2.5, "Qp/2,5"], aoki: [q => q / 2, "Qp/2"], dec: [q => q / 4, "Qp/4"], teix: T.cr ? [q => q / 2, "Qp/2"] : [q => q / 4, "Qp/4"], alo: [q => q / 2, "Qp/2"] };
+    METODOS.forEach(([k]) => { const o = out[k]; o.Ql = 0; o.Qu = o.Qp; o.aut = A[k][0](o.Qp); o.autT = A[k][1]; });
+  }
   METODOS.forEach(([k]) => { out[k].nor = out[k].Qu / FS; });
   const inc = METODOS.filter(([k]) => !excl[k]).map(([k]) => out[k]);
   const med = {}; ["Ql", "Qp", "Qu", "aut", "nor"].forEach(q => med[q] = avg(inc.map(o => o[q])));
-  return { G, T, tr, lay, t, Lp, out, med, FS, ninc: inc.length };
+  return { G, T, tr, lay, t, Lp, out, med, FS, ninc: inc.length, soPonta };
 }
 
 /* ---------- interface: dados ---------- */
@@ -598,7 +609,7 @@ function fillForm() {
   $("tipo").innerHTML = CO.tipos.map(t => `<option value="${t.id}">${esc(t.n)}</option>`).join("");
   FIELDS.forEach(k => { $(k).value = st[k] == null ? "" : st[k]; });
   $("tipo").value = st.tipo; $("secao").value = st.secao || "circular"; $("carga").value = st.carga || "compressao";
-  $("sondagem").value = ed().nome || ""; $("NA").value = ed().NA == null ? "" : ed().NA; $("nmode").value = st.nmode;
+  $("sondagem").value = ed().nome || ""; $("NA").value = ed().NA == null ? "" : ed().NA; $("nmode").value = st.nmode; $("soPonta").checked = !!st.soPonta;
 }
 function renderFuros() {
   $("furos").innerHTML = st.furos.map((F, k) => `<button type="button" role="tab" data-k="${k}" aria-selected="${k === st.cur}">${esc(nomeFuro(F, k))}</button>`).join("");
@@ -642,13 +653,14 @@ function update() {
   R.curvas = curvas;
   const avisos = [];
   if (R.t + 1 >= st.spt.length) avisos.push("Não há sondagem abaixo da ponta: os métodos que usam camadas abaixo da ponta ficam incompletos.");
-  if (R.tr) avisos.push("Tração: só o atrito lateral resiste (Qp = 0); em P.P.C. Velloso o atrito é reduzido por λ = 0,7.");
+  if (R.tr) avisos.push("Tração: só o atrito lateral resiste (Qp = 0); em P.P.C. Velloso o atrito é reduzido por λ = 0,7." + (st.soPonta ? " A opção \"só a resistência de ponta\" não se aplica à tração e foi ignorada." : ""));
+  if (R.soPonta) avisos.push(`Só a resistência de ponta: o atrito lateral calculado (média ${f(avg(METODOS.filter(([k]) => !excl[k]).map(([k]) => R.out[k].Ql0)))} tf) foi desprezado; Qu = Qp.`);
   if (st.NA != null && isFinite(st.NA)) avisos.push(`Nível d'água a ${f(st.NA)} m: os métodos semiempíricos já consideram o efeito da água pelo N_SPT; registrado só no memorial.`);
   const tip = R.lay[R.t]; if (tip && tip.N < 5) avisos.push(`Ponta em solo com N = ${tip.N} (fraco). Avalie um comprimento maior.`);
   $("warns").innerHTML = avisos.map(x => `<p>${esc(x)}</p>`).join("");
   const m = R.med;
   $("cards").innerHTML = [
-    ["Qadm (norma) – média", f(m.nor) + " tf", `Qu/FSg, FSg = ${f(R.FS, 1)}`, "info"],
+    ["Qadm (norma) – média", f(m.nor) + " tf", `Qu/FSg, FSg = ${f(R.FS, 1)}${R.soPonta ? " · só ponta" : ""}`, "info"],
     ["Menor Qadm (norma)", f(Math.min(...METODOS.filter(([k]) => !excl[k]).map(([k]) => R.out[k].nor))) + " tf", "entre os métodos na média", "warn"],
     ["Qu médio", f(m.Qu) + " tf", `Ql ${f(m.Ql)} + Qp ${f(m.Qp)}`, "info"],
     ["Estaca", `${R.T.n}`, `${R.G.q ? "b" : "Ø"} ${f(st.D_mm, 0)} mm · L = ${st.L} m · ${R.tr ? "tração" : "compressão"}`, "info"]
@@ -714,6 +726,7 @@ function memoBlocks(R) {
   B.push({ t: "p", v: `Estaca ${T.n.toLowerCase()}, seção ${G.q ? "quadrada, lado" : "circular, Ø"} ${f(st.D_mm, 0)} mm, comprimento L = ${R.Lp} m, solicitação de ${tr ? "tração" : "compressão"}.` });
   B.push({ t: "eq", v: [`U = ${G.q ? "4·b" : "π·D"} = ${f(G.U, 3)} m    Ap = ${f(G.Ap, 4)} m²    D considerado = ${f(G.D, 3)} m`] });
   B.push({ t: "p", v: `Sondagem em camadas de 1 m; a cota indica o fim de cada metro. O metro da cota L é o da ponta. Fator de segurança global da norma: FSg = ${f(R.FS, 1)} (NBR 6122:2022, item 6.2.1.2.1, método semiempírico).` });
+  if (R.soPonta) B.push({ t: "p", v: "**Hipótese adotada: só a resistência de ponta.** O atrito lateral é calculado em cada método, para registro, mas desprezado: Ql = 0 e Qu = Qp. Qadm do autor com a ponta: Qp/2,5 (P.P.C. Velloso), Qp/2 (Aoki-Velloso, Alonso e Teixeira em estaca cravada) e Qp/4 (Décourt-Quaresma e Teixeira em estaca escavada)." });
   B.push({ t: "p", v: `Nível d'água: ${st.NA != null && isFinite(st.NA) ? f(st.NA) + " m" : "não encontrado na sondagem (ou não informado)"}.` });
   { const Fs = st.furos.filter(F => F.spt && F.spt.length);
     if (Fs.length > 1) { B.push({ t: "p", v: `Perfil de cálculo a partir de ${Fs.length} sondagens: em cada metro, N_SPT ${st.nmode === "min" ? "igual ao menor valor" : "igual à média arredondada"} das sondagens que têm o metro e solo mais frequente; nível d'água de cálculo, o mais alto das sondagens.` });
@@ -728,7 +741,7 @@ function memoBlocks(R) {
     B.push({ t: "p", v: `N limitado a 40. Coeficientes a′ (atrito) e a (ponta) por solo, com expoentes iguais a 1. Fator de execução X = ${f(T.X)} (atrito e ponta). λ = ${f(m.lam)} no atrito e ${f(m.lamp)} na ponta (${tr ? "tração" : "compressão"}). Ponta: ${m.nA} m acima (8D) e ${m.nB} m a partir da cota da ponta (3,5D).` });
     B.push({ t: "tab", head: ["Cota", "N", "Solo", "N cons.", "a′·N (tf/m²)", "a·N acima (tf/m²)", "a·N abaixo (tf/m²)"], sel, al: ["r", "r", "l", "r", "r", "r", "r"],
       rows: Ld.map((l, i) => [l.z, l.N, l.s.n, Math.min(l.N, 40), ATR(i) ? f(m.fl(l)) : "", inW(m.w, i, "ac") ? f(m.qp(l)) : "", inW(m.w, i, "ab") ? f(m.qp(l)) : ""]) });
-    B.push({ t: "eq", v: [`Ql = X·λ·U·Σ(a′·N) = ${f(T.X)}·${f(m.lam)}·${f(G.U, 3)}·${f(m.S)} = **${f(m.Ql)} tf**`,
+    B.push({ t: "eq", v: [`Ql = X·λ·U·Σ(a′·N) = ${f(T.X)}·${f(m.lam)}·${f(G.U, 3)}·${f(m.S)} = **${f(m.Ql0)} tf**${R.soPonta ? " → desprezado (só ponta): Ql = 0" : ""}`,
       `β = 1,016 − 0,016·(D/3,6 cm) = 1,016 − 0,016·(${f(G.D * 100, 1)}/3,6) = ${f(m.beta, 3)}`,
       `q̄p acima = ${f(m.qa)} tf/m²    q̄p abaixo = ${f(m.qb)} tf/m²`,
       `Qp = X·λp·β·Ap·½(q̄p acima + q̄p abaixo) = ${f(T.X)}·${f(m.lamp)}·${f(m.beta, 3)}·${f(G.Ap, 4)}·½·(${f(m.qa)} + ${f(m.qb)}) = **${f(m.Qp)} tf**`,
@@ -739,7 +752,7 @@ function memoBlocks(R) {
     B.push({ t: "p", v: `N limitado a 40. K e α por tipo de solo; F1 = ${f(T.F1, 3)} e F2 = ${f(T.F2, 3)} para ${T.n.toLowerCase()}. Atrito somado até o metro anterior ao da ponta; ponta com o N do metro da ponta.` });
     B.push({ t: "tab", head: ["Cota", "N", "Solo", "N cons.", "α·K (tf/m²)", "α·K·N (tf/m²)", "K·N ponta (tf/m²)"], sel, al: ["r", "r", "l", "r", "r", "r", "r"],
       rows: Ld.map((l, i) => [l.z, l.N, l.s.n, m.Nc(l), f(m.ak(l), 3), ATR(i) ? f(m.ak(l) * m.Nc(l)) : "", i === R.t ? f(l.s.K * m.Nc(l)) : ""]) });
-    B.push({ t: "eq", v: [`Ql = (U/F2)·Σ(α·K·N·Δl) = (${f(G.U, 3)}/${f(T.F2, 3)})·${f(m.S)}·1 m = **${f(m.Ql)} tf**`,
+    B.push({ t: "eq", v: [`Ql = (U/F2)·Σ(α·K·N·Δl) = (${f(G.U, 3)}/${f(T.F2, 3)})·${f(m.S)}·1 m = **${f(m.Ql0)} tf**${R.soPonta ? " → desprezado (só ponta): Ql = 0" : ""}`,
       `Qp = (Ap/F1)·K·N = (${f(G.Ap, 4)}/${f(T.F1, 3)})·${f(m.KN)}${tr ? " → 0 (tração)" : ""} = **${f(m.Qp)} tf**`,
       `Qu = **${f(m.Qu)} tf**    Qadm (autor) = ${m.autT} = **${f(m.aut)} tf**    Qadm (norma) = **${f(m.nor)} tf**`] }); }
   // 4 Décourt
@@ -748,7 +761,7 @@ function memoBlocks(R) {
     B.push({ t: "p", v: `N limitado entre 3 e 50. rℓ = β·(N/3 + 1) nas ${R.t} camadas acima da ponta; atrito médio aplicado em todo o comprimento L. Ponta com a média de α·C·N no metro da ponta, no anterior e no seguinte. β (atrito) = ${T.dB.map(x => f(x)).join(" / ")} e α (ponta) = ${T.dA.map(x => f(x)).join(" / ")} para argila / intermediário / areia (Décourt, 1996).` });
     B.push({ t: "tab", head: ["Cota", "N", "Solo", "N cons.", "β·(N/3+1) (tf/m²)", "α·C·N (tf/m²)"], sel, al: ["r", "r", "l", "r", "r", "r"],
       rows: Ld.map((l, i) => [l.z, l.N, l.s.n, m.Nc(l), ATR(i) ? f(m.rl(l)) : "", m.pw.includes(l) ? f(m.qp(l)) : ""]) });
-    B.push({ t: "eq", v: [`r̄ℓ = Σ/${R.t} = ${f(m.S)}/${R.t} = ${f(m.rm)} tf/m²`, `Ql = r̄ℓ·L·U = ${f(m.rm)}·${R.Lp}·${f(G.U, 3)} = **${f(m.Ql)} tf**`,
+    B.push({ t: "eq", v: [`r̄ℓ = Σ/${R.t} = ${f(m.S)}/${R.t} = ${f(m.rm)} tf/m²`, `Ql = r̄ℓ·L·U = ${f(m.rm)}·${R.Lp}·${f(G.U, 3)} = **${f(m.Ql0)} tf**${R.soPonta ? " → desprezado (só ponta): Ql = 0" : ""}`,
       `Qp = (Σα·C·N/${m.np})·Ap = (${f(m.Sp)}/${m.np})·${f(G.Ap, 4)}${tr ? " → 0 (tração)" : ""} = **${f(m.Qp)} tf**`,
       `Qu = **${f(m.Qu)} tf**    Qadm (autor) = ${m.autT} = **${f(m.aut)} tf**    Qadm (norma) = **${f(m.nor)} tf**`] }); }
   // 5 Teixeira
@@ -757,7 +770,7 @@ function memoBlocks(R) {
     B.push({ t: "p", v: `N entre 4 e 40. β = ${f(T.tb)} tf/m² para o tipo de estaca; α da coluna "${TEIX_COL[T.tc]}". Ponta: média de α·N em ${m.nA} m acima da ponta (4D) e em ${m.nB} m a partir da cota da ponta (1D), no mínimo uma camada de cada lado.` });
     B.push({ t: "tab", head: ["Cota", "N", "Solo", "N cons.", "N no atrito", "α·N acima (tf/m²)", "α·N abaixo (tf/m²)"], sel, al: ["r", "r", "l", "r", "r", "r", "r"],
       rows: Ld.map((l, i) => [l.z, l.N, l.s.n, m.Nc(l), ATR(i) ? f(m.Nc(l)) : "", inW(m.w, i, "ac") ? f(m.qp(l)) : "", inW(m.w, i, "ab") ? f(m.qp(l)) : ""]) });
-    B.push({ t: "eq", v: [`Ql = β·ΣN·U = ${f(T.tb)}·${f(m.SN, 0)}·${f(G.U, 3)} = **${f(m.Ql)} tf**`,
+    B.push({ t: "eq", v: [`Ql = β·ΣN·U = ${f(T.tb)}·${f(m.SN, 0)}·${f(G.U, 3)} = **${f(m.Ql0)} tf**${R.soPonta ? " → desprezado (só ponta): Ql = 0" : ""}`,
       `Qp = Ap·½·(média acima + média abaixo) = ${f(G.Ap, 4)}·½·(${f(m.qa)} + ${f(m.qb)})${tr ? " → 0 (tração)" : ""} = **${f(m.Qp)} tf**`,
       `Qu = **${f(m.Qu)} tf**    Qadm (autor) = ${m.autT} = **${f(m.aut)} tf**    Qadm (norma) = **${f(m.nor)} tf**`] }); }
   // 6 Alonso
@@ -766,7 +779,7 @@ function memoBlocks(R) {
     B.push({ t: "p", v: `N limitado a 40. Atrito rℓ = α·0,662·N com α = ${f(T.aA)}. Ponta: média de β·N em ${m.nA} m acima (8D) e ${m.nB} m a partir da cota da ponta (3D); β = 20 / 15 / 10 tf/m² para areias / siltes / argilas.` });
     B.push({ t: "tab", head: ["Cota", "N", "Solo", "N cons.", "N no atrito", "β·N acima (tf/m²)", "β·N abaixo (tf/m²)"], sel, al: ["r", "r", "l", "r", "r", "r", "r"],
       rows: Ld.map((l, i) => [l.z, l.N, l.s.n, m.Nc(l), ATR(i) ? f(m.Nc(l)) : "", inW(m.w, i, "ac") ? f(m.qp(l)) : "", inW(m.w, i, "ab") ? f(m.qp(l)) : ""]) });
-    B.push({ t: "eq", v: [`Ql = α·0,662·ΣN·U = ${f(T.aA)}·0,662·${f(m.SN, 0)}·${f(G.U, 3)} = **${f(m.Ql)} tf**`,
+    B.push({ t: "eq", v: [`Ql = α·0,662·ΣN·U = ${f(T.aA)}·0,662·${f(m.SN, 0)}·${f(G.U, 3)} = **${f(m.Ql0)} tf**${R.soPonta ? " → desprezado (só ponta): Ql = 0" : ""}`,
       `Qp = ½·(${f(m.qa)} + ${f(m.qb)})·${f(G.Ap, 4)}${tr ? " → 0 (tração)" : ""} = **${f(m.Qp)} tf**`,
       `Qu = **${f(m.Qu)} tf**    Qadm (autor) = ${m.autT} = **${f(m.aut)} tf**    Qadm (norma) = **${f(m.nor)} tf**`] }); }
   // 7 resumo
@@ -903,7 +916,7 @@ async function gerarWord() {
 
 /* ---------- modelos ---------- */
 const sayM = t => { $("modStatus").textContent = t; };
-const modeloObj = () => ({ obra: st.obra, cidade: st.cidade, edificacao: st.edificacao, sondagem: st.sondagem, tipo: st.tipo, D_mm: st.D_mm, L: st.L, Vbase_L: 0, NA: st.NA, CS: st.CS, secao: st.secao, carga: st.carga, spt: st.spt.map(r => ({ N: +r.N, solo: r.solo })), furos: clone(st.furos), cur: st.cur, nmode: st.nmode, armadura: armObj(), recalque: clone(rc) });
+const modeloObj = () => ({ obra: st.obra, cidade: st.cidade, edificacao: st.edificacao, sondagem: st.sondagem, tipo: st.tipo, D_mm: st.D_mm, L: st.L, Vbase_L: 0, NA: st.NA, CS: st.CS, secao: st.secao, carga: st.carga, spt: st.spt.map(r => ({ N: +r.N, solo: r.solo })), furos: clone(st.furos), cur: st.cur, nmode: st.nmode, soPonta: !!st.soPonta, armadura: armObj(), recalque: clone(rc) });
 const modeloJSON = () => JSON.stringify(modeloObj(), null, 1);
 function aplicarModelo(txt, origem) {
   let o; try { o = JSON.parse(String(txt).replace(/^﻿/, "")); } catch (e) { sayM("O conteúdo não é um modelo válido (JSON com erro)."); return false; }
@@ -916,7 +929,7 @@ function aplicarModelo(txt, origem) {
   n.tipo = CO.tipos.some(t => t.id === +o.tipo) ? +o.tipo : 4; n.NA = o.NA == null || o.NA === "" ? null : +o.NA;
   const okS = r => ({ N: r.N === "" ? "" : Math.max(0, +r.N || 0), solo: CO.solos.some(s => s.c === r.solo) ? r.solo : (soloDeTexto(r.solo) || "ARGI") });
   const fs = Array.isArray(o.furos) ? o.furos.filter(F => F && Array.isArray(F.spt) && F.spt.length).map(F => ({ nome: String(F.nome || ""), NA: F.NA == null || F.NA === "" ? null : +F.NA, spt: F.spt.map(okS) })) : [];
-  if (fs.length) n.furos = fs; else delete n.furos; garantirFuros(n);
+  if (fs.length) n.furos = fs; else delete n.furos; garantirFuros(n); n.soPonta = !!o.soPonta;
   st = n; fillForm(); update(); sayM(`Modelo ${st.obra ? `“${st.obra}” ` : ""}aberto${origem ? ` (${origem})` : ""}.`); return true;
 }
 const KEYM = KEY + "-modelos";
@@ -987,6 +1000,7 @@ document.querySelectorAll("[role=tab]").forEach(b => b.addEventListener("click",
 }));
 ["obra", "cidade", "edificacao", "sondagem", "D_mm", "CS", "NA"].forEach(k => $(k).addEventListener("input", () => { lerForm(); update(); }));
 $("nmode").addEventListener("change", () => { lerForm(); update(); });
+$("soPonta").addEventListener("change", e => { st.soPonta = e.target.checked; update(); });
 $("furos").addEventListener("click", e => { const b = e.target.closest("button[data-k]"); if (!b) return; lerForm(); st.cur = +b.dataset.k; fillForm(); update(); });
 $("furoAdd").addEventListener("click", () => { lerForm(); const base = ed().spt; st.furos.push({ nome: "SP-" + String(st.furos.length + 1).padStart(2, "0"), NA: null, spt: base.map(r => ({ N: "", solo: r.solo })) }); st.cur = st.furos.length - 1; fillForm(); update(); $("sonStatus").className = "status"; $("sonStatus").textContent = "Nova sondagem criada com os mesmos metros e solos da anterior e N em branco: preencha os N, cole do Excel ou leia o laudo. Metros sem N não entram na média."; });
 $("furoDel").addEventListener("click", () => { if (st.furos.length < 2) return; const nm = nomeFuro(ed(), st.cur); if (!confirm(`Excluir a sondagem “${nm}”?`)) return; st.furos.splice(st.cur, 1); st.cur = Math.max(0, st.cur - 1); fillForm(); update(); });
