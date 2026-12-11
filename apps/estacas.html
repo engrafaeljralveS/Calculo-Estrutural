@@ -725,7 +725,7 @@ function update() {
     METODOS.map(([k, nm]) => { const o = R.out[k]; return `<tr class="${excl[k] ? "off" : ""}"><td class="chk"><input type="checkbox" data-m="${k}"${excl[k] ? "" : " checked"} aria-label="Incluir ${nm} na média"></td><td class="l">${nm}</td><td class="num">${f(o.Ql)}</td><td class="num">${f(o.Qp)}</td><td class="num">${f(o.Qu)}</td><td class="num" title="${o.autT}">${f(o.aut)}</td><td class="num sel">${f(o.nor)}</td></tr>`; }).join("") +
     `<tr class="media"><td></td><td class="l">Média (${R.ninc} métodos)</td><td class="num">${f(m.Ql)}</td><td class="num">${f(m.Qp)}</td><td class="num">${f(m.Qu)}</td><td class="num">${f(m.aut)}</td><td class="num sel">${f(m.nor)}</td></tr></tbody>`;
   $("graf").innerHTML = `<figure class="larga"><figcaption>Ruptura por método: atrito + ponta, e Qadm da norma</figcaption>${svgBarras(R)}<div class="leg"><span><i style="background:#2b6cb0"></i>atrito lateral Ql</span><span><i style="background:#d9902f"></i>ponta Qp</span><span><i style="background:#2e7d50"></i>Qadm (FSg da norma)</span></div></figure>` +
-    `<figure class="larga"><figcaption>Perfil de sondagem e estaca</figcaption><div style="max-width:380px;margin:0 auto">${svgPerfil(R)}</div></figure>` +
+    `<figure class="larga"><figcaption>Perfil de sondagem e estaca</figcaption><div style="max-width:520px;margin:0 auto">${svgPerfil(R)}</div></figure>` +
     (R.neg.ativo ? `<figure class="larga"><figcaption>Carga axial ao longo da estaca com atrito negativo (carga no topo = Qadm média)</figcaption><div style="max-width:420px;margin:0 auto">${svgNeg(R)}</div></figure>` : "") +
     `<figure class="larga"><figcaption>Qadm (norma) × comprimento</figcaption>${svgCurvas(R)}<div class="leg">${METODOS.map(([k, nm], i) => `<span><i style="background:${CURC[i]}"></i>${nm}</span>`).join("")}<span><i style="background:#1f2b37"></i>média</span></div></figure>`;
   updateCrav();
@@ -748,13 +748,25 @@ function svgBarras(R) {
   return s + `<text x="${(x0 + x1) / 2}" y="${H}" text-anchor="middle" fill="#5e6b78">tf</text></svg>`;
 }
 function svgPerfil(R) {
-  const n = R.lay.length, hz = Math.min(24, Math.max(12, 360 / n)), W = 300, H = 34 + n * hz + 10, x0 = 70, x1 = 260, mxN = Math.max(40, ...R.lay.map(l => l.N)), X = N => x0 + (x1 - x0) * Math.min(N, mxN) / mxN, Y = z => 26 + z * hz;
+  const n = R.lay.length, hz = Math.min(24, Math.max(12, 360 / n)), W = 420, H = 34 + n * hz + 10, x0 = 70, x1 = 260, mxN = Math.max(40, ...R.lay.map(l => l.N)), X = N => x0 + (x1 - x0) * Math.min(N, mxN) / mxN, Y = z => 26 + z * hz;
   let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Perfil de sondagem com a estaca" font-family="Arial" font-size="10">`;
   for (let v = 0; v <= mxN; v += 10) s += `<line x1="${X(v)}" x2="${X(v)}" y1="${Y(0)}" y2="${Y(n)}" stroke="#d9e0e7"/><text x="${X(v)}" y="20" text-anchor="middle" fill="#5e6b78">${v}</text>`;
   s += `<text x="${x1 + 4}" y="10" text-anchor="end" fill="#5e6b78">N_SPT</text>`;
   R.lay.forEach(l => { s += `<rect x="${x0}" y="${Y(l.z - 1) + 1}" width="${Math.max(1, X(l.N) - x0)}" height="${hz - 2}" fill="${COR[l.s.g]}"/><text x="${X(l.N) + 3}" y="${Y(l.z) - hz / 2 + 4}" fill="#1f2b37">${l.N}</text><text x="${x0 - 6}" y="${Y(l.z) - hz / 2 + 4}" text-anchor="end" fill="#5e6b78">${l.z}</text>`; });
-  s += `<rect x="24" y="${Y(0)}" width="14" height="${Y(R.Lp) - Y(0)}" fill="#2b6cb0" opacity=".85"/><line x1="18" x2="${x1}" y1="${Y(R.Lp)}" y2="${Y(R.Lp)}" stroke="#2b6cb0" stroke-dasharray="4 3"/><text x="${x1}" y="${Y(R.Lp) - 4}" text-anchor="end" fill="#2b6cb0">ponta L = ${R.Lp} m</text>`;
-  if (st.NA != null && isFinite(st.NA)) s += `<line x1="18" x2="${x1}" y1="${Y(st.NA)}" y2="${Y(st.NA)}" stroke="#2f7fc4" stroke-width="1.5"/><text x="20" y="${Y(st.NA) - 3}" fill="#2f7fc4">NA ${f(st.NA)} m</text>`;
+  // estaca desenhada à direita do perfil: do arrasamento até a ponta, com cotas
+  { const ca = R.ca || 0, px = 318, pw = 18, cx = px + pw / 2, yT = Y(ca), yP = Y(R.Lp), cor = "#6b7785";
+    s += `<line x1="${px - 22}" x2="${px + pw + 22}" y1="${Y(0)}" y2="${Y(0)}" stroke="#1f2b37" stroke-width="1.5"/><text x="${px + pw + 22}" y="${Y(0) - 4}" text-anchor="end" fill="#5e6b78">terreno 0,00</text>`;
+    if (ca > 0) s += `<rect x="${px - 4}" y="${Y(0)}" width="${pw + 8}" height="${yT - Y(0)}" fill="none" stroke="#9aa5b1" stroke-dasharray="3 2"/>`;
+    if (R.neg && R.neg.ativo && R.neg.zn > ca) s += `<rect x="${px - 5}" y="${yT}" width="${pw + 10}" height="${Y(R.neg.zn) - yT}" fill="#fde2e2"/>`;
+    s += `<rect x="${px}" y="${yT}" width="${pw}" height="${yP - yT}" fill="${cor}" stroke="#1f2b37" stroke-width="1"/>`;
+    s += R.T.cr ? `<polygon points="${px},${yP} ${px + pw},${yP} ${cx},${yP + 7}" fill="${cor}" stroke="#1f2b37"/>` : "";
+    s += `<line x1="${px - 8}" x2="${px + pw + 8}" y1="${yT}" y2="${yT}" stroke="#1f2b37" stroke-width="1.5"/><text x="${px - 10}" y="${yT + (ca > 0 ? 4 : 13)}" text-anchor="end" fill="#1f2b37" font-weight="700">${ca > 0 ? "arrasamento " + f(ca) + " m" : "topo 0,00"}</text>`;
+    s += `<line x1="${px - 8}" x2="${px + pw + 8}" y1="${yP}" y2="${yP}" stroke="#c05621" stroke-width="1.5"/><text x="${px - 10}" y="${yP + 4}" text-anchor="end" fill="#c05621" font-weight="700">ponta ${R.Lp} m</text>`;
+    const dx = px + pw + 18; s += `<line x1="${dx}" x2="${dx}" y1="${yT}" y2="${yP}" stroke="#1f2b37"/><line x1="${dx - 4}" x2="${dx + 4}" y1="${yT}" y2="${yT}" stroke="#1f2b37"/><line x1="${dx - 4}" x2="${dx + 4}" y1="${yP}" y2="${yP}" stroke="#1f2b37"/>`;
+    s += `<text x="${dx + 5}" y="${(yT + yP) / 2}" fill="#1f2b37" font-weight="700" transform="rotate(-90 ${dx + 5} ${(yT + yP) / 2})" text-anchor="middle" dy="9">estaca ${f(R.Lp - ca)} m</text>`;
+    s += `<text x="${cx}" y="${Math.min(H - 14, yP + 20)}" text-anchor="middle" fill="#5e6b78">${R.G.q ? "□" : "Ø"} ${f(st.D_mm, 0)} mm</text>`;
+    s += `<line x1="${x0}" x2="${x1}" y1="${yP}" y2="${yP}" stroke="#c05621" stroke-dasharray="4 3"/>`; }
+  if (st.NA != null && isFinite(st.NA)) s += `<line x1="18" x2="${W - 8}" y1="${Y(st.NA)}" y2="${Y(st.NA)}" stroke="#2f7fc4" stroke-width="1.5"/><text x="20" y="${Y(st.NA) - 3}" fill="#2f7fc4">NA ${f(st.NA)} m</text>`;
   const gs = [...new Set(R.lay.map(l => l.s.g))];
   gs.forEach((g, i) => { s += `<rect x="${x0 + i * 70}" y="${H - 9}" width="9" height="9" fill="${COR[g]}"/><text x="${x0 + 12 + i * 70}" y="${H - 1}" fill="#5e6b78">${g}</text>`; });
   return s + `<text x="10" y="${Y(n / 2)}" transform="rotate(-90 10 ${Y(n / 2)})" text-anchor="middle" fill="#5e6b78">cota (m)</text></svg>`;
@@ -762,7 +774,7 @@ function svgPerfil(R) {
 function negAxial(R) {
   const N = R.neg, P = Math.max(0, R.med.nor), ak = R.out.aoki, atr = R.lay.slice(0, R.t), w = atr.map((l, i) => i < N.zn ? 0 : ak.ak(l) * ak.Nc(l)), sw = w.reduce((a, x) => a + x, 0);
   const pts = [{ z: R.ca || 0, N: P }]; let v = P;
-  for (let i = 0; i < R.t; i++) { if (i + 1 <= (R.ca || 0)) continue; if (i < N.zn) v += N.rows[i].q; else v -= R.fa(i) *  sw > 0 ? R.med.Ql * w[i] / sw * Math.min(1, (P + N.Qneg) / Math.max(R.med.Qu, 1e-9)) : 0; pts.push({ z: i + 1, N: v }); }
+  for (let i = 0; i < R.t; i++) { if (i + 1 <= (R.ca || 0)) continue; if (i < N.zn) v += N.rows[i].q; else v -= R.fa(i) * (sw > 0 ? R.med.Ql * w[i] / sw * Math.min(1, (P + N.Qneg) / Math.max(R.med.Qu, 1e-9)) : 0); pts.push({ z: i + 1, N: v }); }
   if (R.Lp > R.t) pts.push({ z: R.Lp, N: v });
   return { pts, P, Nmax: P + N.Qneg, Pponta: Math.max(0, v) };
 }
