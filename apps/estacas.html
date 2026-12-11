@@ -579,7 +579,7 @@ const compressivel = l => (l.s.g === "argila" && l.N <= 5) || ((l.s.c === "SAG" 
 function negCalc(s, lay, t, G, fa) {
   fa = fa || (() => 1);
   const ng = Object.assign(clone(NEG0), s.neg || {}), det = [];
-  for (let i = 0; i < t; i++) if (compressivel(lay[i])) det.push(i);
+  for (let i = 0; i < t; i++) if (compressivel(lay[i]) && fa(i) > 0) det.push(i); // só o que está ao lado da estaca (abaixo do arrasamento)
   const zDet = det.length ? det[det.length - 1] + 1 : 0;
   let zn = 0;
   if (ng.modo === "auto") zn = zDet; else if (ng.modo === "manual") zn = Math.max(0, Math.min(t, Math.round(+ng.zn || 0)));
@@ -588,7 +588,8 @@ function negCalc(s, lay, t, G, fa) {
   const bet = l => l.s.g === "argila" ? +ng.bA : l.s.g === "silte" ? +ng.bS : +ng.bR;
   const rows = []; let acc = 0;
   for (let i = 0; i < zn; i++) { const l = lay[i], z = i + 0.5, svz = sv(z), b = bet(l) || 0, fn = b * svz, q = G.U * fn * fa(i); acc += q; rows.push({ i, z: l.z, l, sv: svz, b, fn, q, acc }); }
-  return { ng, det, zDet, zn, ativo: zn > 0 && ng.modo !== "nao", rows, Qneg: zn > 0 && ng.modo !== "nao" ? acc : 0, NAf, qat };
+  const ativo = zn > 0 && ng.modo !== "nao" && acc > 0;
+  return { ng, det, zDet, zn, ativo, rows, Qneg: ativo ? acc : 0, NAf, qat };
 }
 function calc(s, Lp) {
   const G = geom(s), T = tipoE(s.tipo), tr = s.carga === "tracao", n = s.spt.length, t = Lp - 1;
