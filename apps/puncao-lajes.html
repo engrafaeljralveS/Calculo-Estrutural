@@ -152,6 +152,7 @@ svg text{font-family:Arial,sans-serif}
       </div>
       <div id="sug"></div>
     </div>
+    <div id="out-det"></div>
     <div class="card"><h2>Colapso progressivo (19.5.4)</h2>
       <div class="f2">
         <label>Φ das barras inferiores (mm)<select id="phic"></select></label>
@@ -181,7 +182,7 @@ svg text{font-family:Arial,sans-serif}
   </div>
   <details id="bib"><summary>Bibliografia</summary><div class="body"><ol id="bibl" style="margin:0;padding-left:20px"></ol></div></details>
 </section>
-<p class="msg" style="margin-top:20px"><b>Versão 1.0.</b> Ferramenta de apoio ao cálculo. A interpretação e a validação dos resultados são de responsabilidade do engenheiro.</p>
+<p class="msg" style="margin-top:20px"><b>Versão 1.1.</b> Ferramenta de apoio ao cálculo. A interpretação e a validação dos resultados são de responsabilidade do engenheiro.</p>
 </div>
 <script>
   var Docx = (function () {
@@ -602,8 +603,21 @@ svg text{font-family:Arial,sans-serif}
       : '<div class="ban bad">τSd > τRd1: há necessidade de armadura de punção. Dimensione na aba 3.</div>';
     $('out-c1').innerHTML = k;
   }
+  function detalhe(R) {
+    var A = R.A, h = '';
+    if (!A.ok) return '<div class="card"><h2>Detalhamento</h2><p class="hint">Informe Φ, Nc, Nbc, s0 e sr.</p></div>';
+    h += '<div class="card"><h2>Detalhamento</h2><table><tbody>';
+    var L = [['Asw adotada ≥ ' + (A.amin && A.min > A.nec ? 'Asw,mín' : 'Asw,nec'), f(A.ef, 2) + ' ≥ ' + f(A.req, 2) + ' cm²', A.chk.asw],
+      ['s0 ≤ 0,5d', cmU(A.s0) + ' ≤ ' + cmU(A.s0max), A.chk.s0], ['sr ≤ 0,75d', cmU(A.sr) + ' ≤ ' + cmU(A.srmax), A.chk.sr],
+      ['Espaçamento tangencial na 1ª linha ≤ 2d', cmU(A.stang) + ' ≤ ' + cmU(2 * R.d), A.chk.stang], ['Três ou mais linhas (recomendação 19.5.3.3)', A.Nc + ' linhas', A.chk.nc]];
+    L.forEach(function (q) { h += '<tr><td>' + q[0] + '</td><td>' + (q[2] ? q[1] : q[1].replace(' ≤ ', ' > ').replace(' ≥ ', ' < ')) + '</td><td style="white-space:nowrap">' + pill(q[2]) + '</td></tr>'; });
+    h += '</tbody></table>';
+    if (A.tipo === 'est') h += '<p class="hint">Estribos devem envolver a armadura de flexão (19.5.3.3); conectores tipo pino com extremidades alargadas são a solução preferencial.</p>';
+    h += '</div>';
+    return h;
+  }
   function renderArm(R) {
-    if (R.erros.length) { $('out-arm').innerHTML = '<div class="ban bad">Corrija os dados na aba 1.</div>'; $('fig2').innerHTML = ''; $('sug').innerHTML = ''; return; }
+    if (R.erros.length) { $('out-arm').innerHTML = '<div class="ban bad">Corrija os dados na aba 1.</div>'; $('fig2').innerHTML = ''; $('sug').innerHTML = ''; $('out-det').innerHTML = ''; return; }
     var A = R.A, p = svgPlano(R, true);
     $('fig2').innerHTML = p.svg + p.leg;
     var s = '<p class="hint">Limites: s0 ≤ 0,5d = ' + cmU(A.s0max) + ' · sr ≤ 0,75d = ' + cmU(A.srmax) + ' · espaçamento tangencial na 1ª linha ≤ 2d = ' + cmU(2 * R.d) + '.</p>';
@@ -620,6 +634,7 @@ svg text{font-family:Arial,sans-serif}
     h += '</div></div>';
     if (A.ok) h += '<div class="card"><h2>Distribuição</h2><div class="res">' + row('Extensão p = s0 + (Nc − 1)·sr', cmU(A.p)) + row('Contorno C″ a p + 2d da face', cmU(A.p + 2 * R.d)) + row('Total de barras', String(A.Nc * A.Nbc)) + '</div></div>';
     $('out-arm').innerHTML = h;
+    $('out-det').innerHTML = detalhe(R);
   }
   function renderVer2(R) {
     if (R.erros.length) { $('out-v2a').innerHTML = $('out-v2b').innerHTML = '<div class="ban bad">Corrija os dados na aba 1.</div>'; return; }
@@ -632,14 +647,6 @@ svg text{font-family:Arial,sans-serif}
     h += row('τRd3', MPa(A.tRd3));
     h += row('τSd (C′) ≤ τRd3', MPa(R.C1.tMPa) + ' ≤ ' + MPa(A.tRd3), 'main' + (A.chk.tRd3 ? '' : ' bad'));
     h += '</div></div>';
-    h += '<div class="card"><h2>Detalhamento</h2><table><tbody>';
-    var L = [['Asw adotada ≥ ' + (A.amin && A.min > A.nec ? 'Asw,mín' : 'Asw,nec'), f(A.ef, 2) + ' ≥ ' + f(A.req, 2) + ' cm²', A.chk.asw],
-      ['s0 ≤ 0,5d', cmU(A.s0) + ' ≤ ' + cmU(A.s0max), A.chk.s0], ['sr ≤ 0,75d', cmU(A.sr) + ' ≤ ' + cmU(A.srmax), A.chk.sr],
-      ['Espaçamento tangencial na 1ª linha ≤ 2d', cmU(A.stang) + ' ≤ ' + cmU(2 * R.d), A.chk.stang], ['Três ou mais linhas (recomendação 19.5.3.3)', A.Nc + ' linhas', A.chk.nc]];
-    L.forEach(function (q) { h += '<tr><td>' + q[0] + '</td><td>' + (q[2] ? q[1] : q[1].replace(' ≤ ', ' > ')) + '</td><td>' + pill(q[2]) + '</td></tr>'; });
-    h += '</tbody></table>';
-    if (A.tipo === 'est') h += '<p class="hint">Estribos devem envolver a armadura de flexão (19.5.3.3); conectores tipo pino com extremidades alargadas são a solução preferencial.</p>';
-    h += '</div>';
     $('out-v2a').innerHTML = h;
     var k = '<div class="card"><h2>Contorno C″ a 2d da última linha (19.5.3.4)</h2><div class="res">';
     k += termos(R.C2, R);
