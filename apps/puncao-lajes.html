@@ -50,7 +50,7 @@ details .body{padding:0 18px 14px}
 .fig svg{width:100%;height:auto;max-height:560px;display:block;margin:0 auto}
 .fig .cap{font-size:13px;font-weight:700;margin:0 0 6px}
 .pill{display:inline-block;padding:1px 8px;border-radius:10px;font-size:12px;font-weight:700}
-.pill.ok{background:var(--okbg);color:var(--ok)}.pill.bad{background:var(--badbg);color:var(--bad)}.pill.na{background:var(--soft);color:var(--muted)}
+.pill.ok{background:var(--okbg);color:var(--ok)}.pill.bad{background:var(--badbg);color:var(--bad)}.pill.na{background:var(--soft);color:var(--muted)}.pill.warn{background:var(--warnbg);color:var(--warn)}
 svg text{font-family:Arial,sans-serif}
 </style></head><body><div class="app">
 <div class="eyebrow">Concreto armado · NBR 6118:2026</div>
@@ -182,7 +182,7 @@ svg text{font-family:Arial,sans-serif}
   </div>
   <details id="bib"><summary>Bibliografia</summary><div class="body"><ol id="bibl" style="margin:0;padding-left:20px"></ol></div></details>
 </section>
-<p class="msg" style="margin-top:20px"><b>Versão 1.1.</b> Ferramenta de apoio ao cálculo. A interpretação e a validação dos resultados são de responsabilidade do engenheiro.</p>
+<p class="msg" style="margin-top:20px"><b>Versão 1.2.</b> Ferramenta de apoio ao cálculo. A interpretação e a validação dos resultados são de responsabilidade do engenheiro.</p>
 </div>
 <script>
   var Docx = (function () {
@@ -528,7 +528,7 @@ svg text{font-family:Arial,sans-serif}
   function row(k, v, cls) { if (cls && / bad/.test(cls)) v = String(v).replace(' ≤ ', ' > '); return '<div class="row' + (cls ? ' ' + cls : '') + '"><span>' + k + '</span><b>' + v + '</b></div>'; }
   var MPa = function (v) { return f(v, 3) + ' MPa'; };
   var cmU = function (v, n) { return f(v, n == null ? 1 : n) + ' cm'; };
-  function pill(ok, na) { return na ? '<span class="pill na">n/a</span>' : ok ? '<span class="pill ok">OK</span>' : '<span class="pill bad">Não OK</span>'; }
+  function pill(ok, na) { return na === 'arm' ? '<span class="pill warn">Armadura necessária</span>' : na ? '<span class="pill na">n/a</span>' : ok ? '<span class="pill ok">OK</span>' : '<span class="pill bad">Não OK</span>'; }
   function posTxt(g) { return g.pos === 'int' ? 'interno' : g.pos === 'borda' ? 'de borda' : 'de canto'; }
   function tipoTxt(t) { return t === 'con' ? 'conectores tipo pino (studs)' : t === 'est' ? 'estribos' : 'grampos'; }
   function termos(c, R) {
@@ -664,8 +664,9 @@ svg text{font-family:Arial,sans-serif}
   function itens(R) {
     var A = R.A, L = [];
     L.push(['Contorno C: τSd ≤ τRd2', MPa(R.C.tMPa) + ' ≤ ' + MPa(R.tRd2), R.okC, false]);
-    L.push(['Contorno C′ sem armadura: τSd ≤ τRd1', MPa(R.C1.tMPa) + ' ≤ ' + MPa(R.tRd1), R.okC1, false]);
+    L.push(['Contorno C′ sem armadura: τSd ≤ τRd1', MPa(R.C1.tMPa) + ' ≤ ' + MPa(R.tRd1), R.okC1, R.okC1 ? false : 'arm']);
     var na = !A.usa;
+    if (!A.ok && A.usa) L.push(['Armadura de punção', 'não informada (aba 3)', false, false]);
     if (A.ok) {
       L.push(['Contorno C′ com armadura: τSd ≤ τRd3', MPa(R.C1.tMPa) + ' ≤ ' + MPa(A.tRd3), A.chk.tRd3, na]);
       L.push(['Asw adotada ≥ Asw necessária', f(A.ef, 2) + ' ≥ ' + f(A.req, 2) + ' cm²', A.chk.asw, na]);
@@ -788,7 +789,7 @@ svg text{font-family:Arial,sans-serif}
     b += D.tabelaMem([['1,5·FSd', f(CP.req, 1), 'kN'], ['Barras inferiores que atravessam o pilar', CP.n + ' Φ ' + ph(CP.phi), ''], ['As,ccp', f(CP.as, 2), 'cm²'],
       ['fyd', f(CP.fyd, 1), 'MPa'], ['As,ccp·fyd', f(CP.res, 1), 'kN'], ['Número mínimo de barras', String(CP.nmin), ''], ['Situação', CP.ok ? 'atende' : 'não atende', '']]);
     b += H1('Resumo');
-    b += D.tabelaGrade(['Verificação', 'Valores', 'Situação'], itens(R).map(function (q) { return [q[0], q[2] ? q[1] : q[1].replace(' ≤ ', ' > ').replace(' ≥ ', ' < '), q[3] ? 'n/a' : q[2] ? 'atende' : 'não atende']; }), [4800, 3300, 1538]);
+    b += D.tabelaGrade(['Verificação', 'Valores', 'Situação'], itens(R).map(function (q) { return [q[0], q[2] ? q[1] : q[1].replace(' ≤ ', ' > ').replace(' ≥ ', ' < '), q[3] === 'arm' ? 'armadura de punção necessária' : q[3] ? 'n/a' : q[2] ? 'atende' : 'não atende']; }), [4800, 3300, 1538]);
     var obs = R.avisos.slice();
     obs.push('A força de punção FSd não foi reduzida da carga distribuída aplicada dentro dos contornos, o que é a favor da segurança.');
     obs.push('Wp é calculado numericamente como ∫|e|dℓ em relação ao eixo que divide o perímetro em duas metades (eixo neutro plástico), o que coincide com o eixo do pilar nos casos simétricos.');
