@@ -122,6 +122,23 @@ svg text{font-family:Arial,sans-serif}
         <label class="full">Limitar (1 + √(20/d)) ≤ 2 e ρ ≤ 2 % (critério do Eurocode 2, mais conservador)<select id="lim"><option value="sim">Sim</option><option value="nao">Não, NBR 6118 sem limites</option></select></label>
       </div>
     </div>
+    <div class="card"><h2>Salvar, exportar e importar o cálculo</h2>
+      <div class="f2">
+        <label class="full">Nome do cálculo<input id="nomeMod" placeholder="Ex.: Edifício X – P12"></label>
+      </div>
+      <div style="margin-top:10px"><button type="button" class="btn sm pri" id="salvaLocal">Salvar no programa</button></div>
+      <label style="margin-top:12px">Cálculos salvos<select id="listaLocal"></select></label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+        <button type="button" class="btn sm" id="abreLocal">Abrir</button>
+        <button type="button" class="btn sm" id="delLocal">Excluir</button>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+        <button type="button" class="btn sm" id="expJson">Exportar arquivo (.json)</button>
+        <button type="button" class="btn sm" id="impJsonBtn">Importar arquivo (.json)</button><input type="file" id="impJson" accept=".json,application/json,text/plain" hidden>
+      </div>
+      <p class="hint">"Salvar no programa" guarda o cálculo neste navegador. O arquivo .json leva todos os dados (aba 1, armadura e colapso progressivo) e pode ser aberto em outro computador pelo botão Importar.</p>
+      <p class="msg" id="modStatus" role="status" aria-live="polite"></p>
+    </div>
   </aside>
   <main>
     <div class="fig"><p class="cap">Planta esquemática da ligação e dos contornos críticos</p><div id="fig1"></div></div>
@@ -182,7 +199,7 @@ svg text{font-family:Arial,sans-serif}
   </div>
   <details id="bib"><summary>Bibliografia</summary><div class="body"><ol id="bibl" style="margin:0;padding-left:20px"></ol></div></details>
 </section>
-<p class="msg" style="margin-top:20px"><b>Versão 1.2.</b> Ferramenta de apoio ao cálculo. A interpretação e a validação dos resultados são de responsabilidade do engenheiro.</p>
+<p class="msg" style="margin-top:20px"><b>Versão 1.3.</b> Ferramenta de apoio ao cálculo. A interpretação e a validação dos resultados são de responsabilidade do engenheiro.</p>
 </div>
 <script>
   var Docx = (function () {
@@ -832,6 +849,69 @@ svg text{font-family:Arial,sans-serif}
     });
   }
 
+
+  /* ---------- salvar / exportar / importar ---------- */
+  var KMOD = 'puncao-lajes-modelos';
+  function lerMods() { try { var m = JSON.parse(localStorage.getItem(KMOD) || '{}'); return m && typeof m === 'object' ? m : {}; } catch (e) { return {}; } }
+  function gravarMods(m) { try { localStorage.setItem(KMOD, JSON.stringify(m)); return true; } catch (e) { return false; } }
+  function sayM(t) { $('modStatus').textContent = t; }
+  function listar(sel) {
+    var m = lerMods(), ks = Object.keys(m).sort(function (a, b) { return a.localeCompare(b, 'pt-BR'); });
+    $('listaLocal').innerHTML = ks.length ? ks.map(function (k) { return '<option value="' + esc(k) + '">' + esc(k) + '</option>'; }).join('') : '<option value="">Nenhum cálculo salvo</option>';
+    if (sel && m[sel]) $('listaLocal').value = sel;
+  }
+  function dadosAtuais() { var o = {}; FIELDS.forEach(function (k) { o[k] = st[k]; }); return o; }
+  function nomeAtual() { return ($('nomeMod').value || '').trim() || [st.obra, st.elem].filter(Boolean).join(' – ') || 'Cálculo de punção'; }
+  function aplicar(dados, nome) {
+    if (!dados || typeof dados !== 'object') return false;
+    var n = 0;
+    FIELDS.forEach(function (k) { if (typeof dados[k] === 'string' || typeof dados[k] === 'number') { st[k] = String(dados[k]); n++; } });
+    if (!n) return false;
+    fill(); if (nome) $('nomeMod').value = nome; refresh(); return true;
+  }
+  function initModelos() {
+    listar();
+    $('salvaLocal').addEventListener('click', function () {
+      var nome = nomeAtual(), m = lerMods(), existia = !!m[nome];
+      m[nome] = { salvoEm: new Date().toISOString(), dados: dadosAtuais() };
+      $('nomeMod').value = nome;
+      sayM(gravarMods(m) ? (existia ? 'Cálculo "' + nome + '" atualizado.' : 'Cálculo "' + nome + '" salvo.') : 'Não foi possível salvar neste navegador.');
+      listar(nome);
+    });
+    $('abreLocal').addEventListener('click', function () {
+      var k = $('listaLocal').value, m = lerMods();
+      if (!k || !m[k]) { sayM('Escolha um cálculo salvo.'); return; }
+      sayM(aplicar(m[k].dados, k) ? 'Cálculo "' + k + '" aberto.' : 'Cálculo salvo inválido.');
+    });
+    $('delLocal').addEventListener('click', function () {
+      var k = $('listaLocal').value, m = lerMods();
+      if (!k || !m[k]) { sayM('Escolha um cálculo salvo.'); return; }
+      delete m[k]; gravarMods(m); listar(); sayM('Cálculo "' + k + '" excluído.');
+    });
+    $('expJson').addEventListener('click', function () {
+      var nome = nomeAtual();
+      var obj = { app: 'puncao-lajes', programa: 'Punção em Lajes', versao: '1.3', nome: nome, salvoEm: new Date().toISOString(), dados: dadosAtuais() };
+      var blob = new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' });
+      var arq = 'Puncao_' + nome.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w-]+/g, '_').replace(/^_+|_+$/g, '') + '.json';
+      function fallback() { var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = arq; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500); return 'Arquivo ' + arq + ' exportado.'; }
+      var cl = window.claude && window.claude.use ? window.claude.use('downloads') : Promise.resolve(null);
+      cl.then(function (dl) { if (!dl) return fallback(); return dl.save({ filename: arq, data: blob }).then(function () { return 'Arquivo ' + arq + ' exportado.'; }, function (e) { return e && e.code === 'declined' ? 'Exportação cancelada.' : fallback(); }); })
+        .then(sayM, function () { sayM(fallback()); });
+    });
+    $('impJsonBtn').addEventListener('click', function () { $('impJson').value = ''; $('impJson').click(); });
+    $('impJson').addEventListener('change', function (e) {
+      var fl = e.target.files && e.target.files[0]; if (!fl) return;
+      var r = new FileReader();
+      r.onload = function () {
+        var o; try { o = JSON.parse(r.result); } catch (er) { sayM('Arquivo inválido: não é um .json.'); return; }
+        if (!o || (o.app && o.app !== 'puncao-lajes')) { sayM('Este arquivo não é de um cálculo de punção.'); return; }
+        var nome = (o.nome || fl.name.replace(/\.json$/i, '')).toString().slice(0, 120);
+        sayM(aplicar(o.dados || o, nome) ? 'Cálculo "' + nome + '" importado. Use "Salvar no programa" para guardá-lo na lista.' : 'O arquivo não tem dados reconhecíveis.');
+      };
+      r.onerror = function () { sayM('Não foi possível ler o arquivo.'); };
+      r.readAsText(fl);
+    });
+  }
   function init() {
     var opts = BARS.map(function (b) { return '<option value="' + b + '">' + ph(b) + '</option>'; }).join('');
     ['phix', 'phiy', 'phic'].forEach(function (k) { $(k).innerHTML = opts; });
@@ -842,6 +922,7 @@ svg text{font-family:Arial,sans-serif}
     Array.prototype.forEach.call(document.querySelectorAll('.tabs button'), function (b) { b.addEventListener('click', function () { setTab(b.dataset.tab); }); });
     $('reset').addEventListener('click', function () { Object.keys(DEF).forEach(function (k) { if (k !== 'tab') st[k] = DEF[k]; }); fill(); refresh(); });
     $('memo').addEventListener('click', gerar); $('memo2').addEventListener('click', gerar);
+    initModelos();
     setTab(['dados', 'ver1', 'arm', 'ver2', 'memo'].indexOf(st.tab) >= 0 ? st.tab : 'dados');
     refresh();
   }
