@@ -1,0 +1,843 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Punção em Lajes</title>
+<style>
+:root{--bg:#f3f6f8;--panel:#fff;--ink:#14263a;--muted:#5b6b7a;--line:#dbe3ea;--soft:#eef3f7;--accent:#1f3a5f;--ok:#1f7a4d;--okbg:#e5f4ec;--bad:#b3261e;--badbg:#fbe9e7;--warn:#8a5a00;--warnbg:#fff4dc;color-scheme:light}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;padding:20px 16px 40px}
+.app{max-width:1240px;margin:0 auto}
+.eyebrow{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:700}
+h1{font-size:30px;margin:4px 0 6px}
+.lead{color:var(--muted);max-width:820px;margin:0 0 14px}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.btn{border:1px solid var(--line);background:#fff;border-radius:6px;padding:8px 14px;font:inherit;font-weight:600;cursor:pointer;color:var(--ink)}
+.btn.pri{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn.sm{padding:4px 10px;font-size:13px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:16px;overflow-x:auto}
+.tabs button{border:0;background:none;padding:10px 14px;font:inherit;font-weight:700;color:var(--muted);cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap}
+.tabs button[aria-selected="true"]{color:var(--accent);border-bottom-color:var(--accent)}
+.grid{display:grid;grid-template-columns:minmax(0,430px) minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin-bottom:16px}
+.card h2{font-size:16px;margin:0 0 12px}
+.f2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.f3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600}
+label.full{grid-column:1/-1}
+select,input{width:100%;min-width:0;font:inherit;font-weight:400;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink)}
+input:disabled,select:disabled{background:var(--soft);color:var(--muted)}
+.hint{font-size:13px;color:var(--muted);margin:10px 0 0}
+.res{display:flex;flex-direction:column;gap:6px}
+.row{display:flex;justify-content:space-between;gap:12px;background:var(--soft);border-radius:6px;padding:8px 12px;font-size:14px}
+.row b{white-space:nowrap}
+.row.main{background:var(--okbg);font-size:16px}
+.row.main.bad{background:var(--badbg)}
+.row.sub{background:none;border-bottom:1px solid var(--line);border-radius:0}
+.ban{border-left:4px solid var(--ok);background:var(--okbg);padding:10px 14px;border-radius:6px;margin-bottom:10px;font-size:14px}
+.ban.warn{border-color:var(--warn);background:var(--warnbg)}.ban.bad{border-color:var(--bad);background:var(--badbg)}.ban.info{border-color:var(--accent);background:#e8eef6}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right}
+th{background:var(--soft);font-weight:700}
+th:first-child,td:first-child{text-align:left}
+td.ok{color:var(--ok);font-weight:700}td.bad{color:var(--bad);font-weight:700}td.na{color:var(--muted)}
+details{background:var(--panel);border:1px solid var(--line);border-radius:10px;margin-bottom:12px}
+summary{cursor:pointer;padding:12px 18px;font-weight:700}
+details .body{padding:0 18px 14px}
+.mem td{text-align:left}.mem td:nth-child(2){text-align:right;white-space:nowrap}
+.mem tr.h td{background:var(--soft);font-weight:700}
+.msg{font-size:13px;color:var(--muted)}
+.scale{overflow-x:auto}
+.fig{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:16px}
+.fig svg{width:100%;height:auto;max-height:560px;display:block;margin:0 auto}
+.fig .cap{font-size:13px;font-weight:700;margin:0 0 6px}
+.pill{display:inline-block;padding:1px 8px;border-radius:10px;font-size:12px;font-weight:700}
+.pill.ok{background:var(--okbg);color:var(--ok)}.pill.bad{background:var(--badbg);color:var(--bad)}.pill.na{background:var(--soft);color:var(--muted)}
+svg text{font-family:Arial,sans-serif}
+</style></head><body><div class="app">
+<div class="eyebrow">Concreto armado · NBR 6118:2026</div>
+<h1>Punção em Lajes</h1>
+<p class="lead">Verificação da ligação laje-pilar à punção (pilares internos, de borda e de canto) nos contornos C, C′ e C″, armadura de punção e armadura contra colapso progressivo, conforme a NBR 6118:2026, item 19.5.</p>
+<div class="tools">
+  <button type="button" class="btn pri" id="memo">Gerar memorial de cálculo (Word)</button>
+  <button type="button" class="btn" id="reset">Restaurar exemplo</button>
+  <span class="msg" id="msg" role="status" aria-live="polite"></span>
+</div>
+<nav class="tabs" role="tablist">
+  <button type="button" role="tab" data-tab="dados" aria-selected="true">1 Dados</button>
+  <button type="button" role="tab" data-tab="ver1" aria-selected="false">2 Verificação sem armadura</button>
+  <button type="button" role="tab" data-tab="arm" aria-selected="false">3 Armadura de punção</button>
+  <button type="button" role="tab" data-tab="ver2" aria-selected="false">4 Verificação com armadura</button>
+  <button type="button" role="tab" data-tab="memo" aria-selected="false">5 Memorial</button>
+</nav>
+
+<section data-pane="dados">
+<div class="grid">
+  <aside>
+    <div class="card"><h2>Identificação</h2>
+      <div class="f2">
+        <label>Obra / projeto<input id="obra"></label>
+        <label>Elemento<input id="elem"></label>
+      </div>
+    </div>
+    <div class="card"><h2>Pilar</h2>
+      <div class="f2">
+        <label>Posição<select id="pos"><option value="int">Interno</option><option value="borda">De borda</option><option value="canto">De canto</option></select></label>
+        <label>Seção<select id="sec"><option value="ret">Retangular</option><option value="circ">Circular</option></select></label>
+        <label id="l-hx">hx (cm)<input id="hx" inputmode="decimal"></label>
+        <label id="l-hy">hy (cm)<input id="hy" inputmode="decimal"></label>
+        <label id="l-D">Diâmetro D (cm)<input id="D" inputmode="decimal"></label>
+      </div>
+      <p class="hint" id="h-pos"></p>
+    </div>
+    <div class="card"><h2>Laje e armadura de flexão (negativa, sobre o pilar)</h2>
+      <div class="f2">
+        <label>Espessura h (cm)<input id="h" inputmode="decimal"></label>
+        <label>Cobrimento c (cm)<input id="cob" inputmode="decimal"></label>
+        <label>Φx (mm)<select id="phix"></select></label>
+        <label>Espaçamento sx (cm)<input id="sx" inputmode="decimal"></label>
+        <label>Φy (mm)<select id="phiy"></select></label>
+        <label>Espaçamento sy (cm)<input id="sy" inputmode="decimal"></label>
+      </div>
+      <p class="hint">Barras na direção x por baixo (camada externa), barras em y logo abaixo delas. ρx e ρy são tomados com a armadura uniforme numa faixa de largura igual à dimensão do pilar mais 3d para cada lado (19.5.3.2).</p>
+    </div>
+    <div class="card"><h2>Concreto</h2>
+      <div class="f2">
+        <label>fck (MPa)<select id="fck"><option>20</option><option>25</option><option>30</option><option>35</option><option>40</option><option>45</option><option>50</option></select></label>
+        <label>γc<input value="1,4" disabled></label>
+      </div>
+    </div>
+    <div class="card"><h2>Esforços característicos no pilar</h2>
+      <div class="f2">
+        <label>Reação Nk (kN)<input id="Nk" inputmode="decimal"></label>
+        <label>γf<input id="gf" inputmode="decimal"></label>
+        <label>Mkx, em torno de x (kN·m)<input id="Mkx" inputmode="decimal"></label>
+        <label>Mky, em torno de y (kN·m)<input id="Mky" inputmode="decimal"></label>
+        <label class="full">σcp, compressão média de protensão ou força normal no plano da laje (MPa)<input id="scp" inputmode="decimal"></label>
+      </div>
+      <p class="hint">Mkx gira em torno do eixo x (excentricidade na direção de hy); Mky gira em torno do eixo y (excentricidade na direção de hx). São os momentos desbalanceados transferidos da laje ao pilar.</p>
+    </div>
+    <div class="card"><h2>Opções</h2>
+      <div class="f2">
+        <label class="full">Ampliar τRd2 em 20 % (pilar interno, vãos que não diferem mais de 50 % e sem aberturas junto ao pilar)<select id="ampl"><option value="nao">Não</option><option value="sim">Sim</option></select></label>
+        <label class="full">Momento no contorno C<select id="mc"><option value="beta">Ampliar a força como em C′: β = τSd,C′ / (FSd/u·d) (Eurocode 2, 6.4.5)</option><option value="face">Parcela K·MSd/(Wp·d) com Wp na face do pilar (mais conservador)</option><option value="forca">Só a força FSd/(u0·d) (como a planilha de origem)</option></select></label>
+        <label class="full">Limitar (1 + √(20/d)) ≤ 2 e ρ ≤ 2 % (critério do Eurocode 2, mais conservador)<select id="lim"><option value="sim">Sim</option><option value="nao">Não, NBR 6118 sem limites</option></select></label>
+      </div>
+    </div>
+  </aside>
+  <main>
+    <div class="fig"><p class="cap">Planta esquemática da ligação e dos contornos críticos</p><div id="fig1"></div></div>
+    <div id="out-dados"></div>
+  </main>
+</div>
+</section>
+
+<section data-pane="ver1" hidden>
+<div class="grid">
+  <aside><div id="out-c"></div></aside>
+  <main><div id="out-c1"></div></main>
+</div>
+</section>
+
+<section data-pane="arm" hidden>
+<div class="grid">
+  <aside>
+    <div class="card"><h2>Armadura de punção</h2>
+      <div class="f2">
+        <label class="full">Tipo<select id="tipo"><option value="con">Conectores tipo pino (studs)</option><option value="est">Estribos (CA-50 ou CA-60)</option><option value="gra">Grampos (critério da planilha: fywd ≤ 200 MPa)</option></select></label>
+        <label>Φ (mm)<select id="phiw"></select></label>
+        <label>Linhas de contorno Nc<input id="Nc" inputmode="numeric"></label>
+        <label>Barras por linha Nbc<input id="Nbc" inputmode="numeric"></label>
+        <label>s0 face → 1ª linha (cm)<input id="s0" inputmode="decimal"></label>
+        <label>sr entre linhas (cm)<input id="sr" inputmode="decimal"></label>
+        <label class="full">A punção é necessária à estabilidade global? (Asw para 50 % de FSd, 19.5.3.5)<select id="amin"><option value="sim">Sim, considerar Asw,mín</option><option value="nao">Não</option></select></label>
+      </div>
+      <div id="sug"></div>
+    </div>
+    <div class="card"><h2>Colapso progressivo (19.5.4)</h2>
+      <div class="f2">
+        <label>Φ das barras inferiores (mm)<select id="phic"></select></label>
+        <label>Nº de barras que atravessam o pilar<input id="nccp" inputmode="numeric"></label>
+        <label class="full">Aço<select id="acoc"><option value="50">CA-50 (fyd = 435 MPa)</option><option value="60">CA-60 (fyd = 522 MPa)</option></select></label>
+      </div>
+      <p class="hint">Soma das barras inferiores das duas direções que passam por dentro do pilar, ancoradas além do contorno C′.</p>
+    </div>
+  </aside>
+  <main>
+    <div class="fig"><p class="cap">Planta esquemática da armadura de punção</p><div id="fig2"></div></div>
+    <div id="out-arm"></div>
+  </main>
+</div>
+</section>
+
+<section data-pane="ver2" hidden>
+<div class="grid">
+  <aside><div id="out-v2a"></div></aside>
+  <main><div id="out-v2b"></div></main>
+</div>
+</section>
+
+<section data-pane="memo" hidden>
+  <div class="card"><h2>Resumo das verificações</h2><div id="out-resumo"></div>
+    <p style="margin:14px 0 0"><button type="button" class="btn pri" id="memo2">Gerar memorial de cálculo (Word)</button></p>
+  </div>
+  <details id="bib"><summary>Bibliografia</summary><div class="body"><ol id="bibl" style="margin:0;padding-left:20px"></ol></div></details>
+</section>
+<p class="msg" style="margin-top:20px"><b>Versão 1.0.</b> Ferramenta de apoio ao cálculo. A interpretação e a validação dos resultados são de responsabilidade do engenheiro.</p>
+</div>
+<script>
+  var Docx = (function () {
+    var enc = new TextEncoder();
+    var CRC = (function () { var t = [], n, k, c; for (n = 0; n < 256; n++) { c = n; for (k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+    function crc32(b) { var c = 0xFFFFFFFF; for (var i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+    function zip(files) { // armazenamento sem compressão
+      var parts = [], cen = [], off = 0;
+      function u16(v) { return [v & 255, (v >>> 8) & 255]; }
+      function u32(v) { return [v & 255, (v >>> 8) & 255, (v >>> 16) & 255, (v >>> 24) & 255]; }
+      files.forEach(function (fl) {
+        var nm = enc.encode(fl.name), data = typeof fl.data === 'string' ? enc.encode(fl.data) : fl.data, crc = crc32(data);
+        var hdr = [0x50, 0x4b, 3, 4].concat(u16(20), u16(0x0800), u16(0), u16(0), u16(0x21), u32(crc), u32(data.length), u32(data.length), u16(nm.length), u16(0));
+        parts.push(new Uint8Array(hdr), nm, data);
+        cen.push({ nm: nm, crc: crc, len: data.length, off: off });
+        off += hdr.length + nm.length + data.length;
+      });
+      var cs = off, cparts = [];
+      cen.forEach(function (e) {
+        var h = [0x50, 0x4b, 1, 2].concat(u16(20), u16(20), u16(0x0800), u16(0), u16(0), u16(0x21), u32(e.crc), u32(e.len), u32(e.len), u16(e.nm.length), u16(0), u16(0), u16(0), u16(0), u32(0), u32(e.off));
+        cparts.push(new Uint8Array(h), e.nm); off += h.length + e.nm.length;
+      });
+      var end = new Uint8Array([0x50, 0x4b, 5, 6].concat(u16(0), u16(0), u16(files.length), u16(files.length), u32(off - cs), u32(cs), u16(0)));
+      return new Blob(parts.concat(cparts, [end]), { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+    }
+    function x(s) { return String(s).replace(/[&<>]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]; }); }
+    function run(t, o) {
+      o = o || {};
+      return '<w:r><w:rPr>' + (o.b ? '<w:b/>' : '') + (o.i ? '<w:i/>' : '') + (o.sz ? '<w:sz w:val="' + o.sz + '"/>' : '') + (o.color ? '<w:color w:val="' + o.color + '"/>' : '') +
+        '</w:rPr><w:t xml:space="preserve">' + x(t) + '</w:t></w:r>';
+    }
+    function p(t, o) {
+      o = o || {};
+      return '<w:p><w:pPr>' + (o.style ? '<w:pStyle w:val="' + o.style + '"/>' : '') + (o.keep ? '<w:keepNext/>' : '') +
+        (o.jc ? '<w:jc w:val="' + o.jc + '"/>' : '') + '</w:pPr>' + (t === '' ? '' : run(t, o)) + '</w:p>';
+    }
+    function cell(t, w, o) {
+      o = o || {};
+      return '<w:tc><w:tcPr><w:tcW w:w="' + w + '" w:type="dxa"/>' + (o.span ? '<w:gridSpan w:val="' + o.span + '"/>' : '') +
+        (o.fill ? '<w:shd w:val="clear" w:color="auto" w:fill="' + o.fill + '"/>' : '') + '</w:tcPr>' +
+        '<w:p><w:pPr><w:spacing w:before="20" w:after="20"/>' + (o.jc ? '<w:jc w:val="' + o.jc + '"/>' : '') + '</w:pPr>' + run(t, { b: o.b, sz: 20 }) + '</w:p></w:tc>';
+    }
+    // rows: [titulo] = subtítulo; [rótulo, valor, unidade]
+    function tabelaMem(rows) {
+      var W = [5300, 2300, 2038], out = '<w:tbl><w:tblPr><w:tblStyle w:val="TableGrid"/><w:tblW w:w="9638" w:type="dxa"/><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid>' +
+        W.map(function (w) { return '<w:gridCol w:w="' + w + '"/>'; }).join('') + '</w:tblGrid>';
+      rows.forEach(function (r) {
+        if (r.length === 1) out += '<w:tr><w:trPr><w:cantSplit/></w:trPr>' + cell(r[0], 9638, { span: 3, fill: 'E7ECF3', b: true }) + '</w:tr>';
+        else out += '<w:tr><w:trPr><w:cantSplit/></w:trPr>' + cell(r[0], W[0]) + cell(r[1], W[1], { jc: 'right' }) + cell(r[2] || '', W[2]) + '</w:tr>';
+      });
+      return out + '</w:tbl>' + p('');
+    }
+    function tabelaGrade(head, rows, W) {
+      var tot = W.reduce(function (a, b) { return a + b; }, 0);
+      var out = '<w:tbl><w:tblPr><w:tblStyle w:val="TableGrid"/><w:tblW w:w="' + tot + '" w:type="dxa"/><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid>' +
+        W.map(function (w) { return '<w:gridCol w:w="' + w + '"/>'; }).join('') + '</w:tblGrid>';
+      if (head) out += '<w:tr><w:trPr><w:tblHeader/></w:trPr>' + head.map(function (h, i) { return cell(h, W[i], { fill: 'E7ECF3', b: true }); }).join('') + '</w:tr>';
+      rows.forEach(function (r) { out += '<w:tr><w:trPr><w:cantSplit/></w:trPr>' + r.map(function (v, i) { return cell(v, W[i], { jc: i ? 'right' : '' }); }).join('') + '</w:tr>'; });
+      return out + '</w:tbl>' + p('');
+    }
+    var NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"';
+    function build(body, rodape, imgs) {
+      imgs = imgs || [];
+      var doc = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ' + NS + '><w:body>' + body +
+        '<w:sectPr><w:footerReference w:type="default" r:id="rId2"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr></w:body></w:document>';
+      var styles = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles ' + NS + '>' +
+        '<w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Calibri"/><w:sz w:val="24"/><w:lang w:val="pt-BR"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="100" w:line="264" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>' +
+        '<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style>' +
+        '<w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:after="60"/></w:pPr><w:rPr><w:b/><w:sz w:val="24"/><w:color w:val="000000"/></w:rPr></w:style>' +
+        '<w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:pPr><w:keepNext/><w:pBdr><w:bottom w:val="single" w:sz="6" w:space="2" w:color="000000"/></w:pBdr><w:spacing w:before="320" w:after="120"/><w:outlineLvl w:val="0"/></w:pPr><w:rPr><w:b/><w:sz w:val="24"/><w:color w:val="000000"/></w:rPr></w:style>' +
+        '<w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:pPr><w:keepNext/><w:spacing w:before="200" w:after="80"/><w:outlineLvl w:val="1"/></w:pPr><w:rPr><w:b/><w:sz w:val="24"/><w:color w:val="000000"/></w:rPr></w:style>' +
+        '<w:style w:type="table" w:default="1" w:styleId="TableNormal"><w:name w:val="Normal Table"/><w:tblPr><w:tblCellMar><w:left w:w="100" w:type="dxa"/><w:right w:w="100" w:type="dxa"/></w:tblCellMar></w:tblPr></w:style>' +
+        '<w:style w:type="table" w:styleId="TableGrid"><w:name w:val="Table Grid"/><w:basedOn w:val="TableNormal"/><w:tblPr><w:tblBorders>' +
+        ['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map(function (b) { return '<w:' + b + ' w:val="single" w:sz="4" w:space="0" w:color="B8C0CC"/>'; }).join('') + '</w:tblBorders></w:tblPr></w:style></w:styles>';
+      var foot = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:ftr ' + NS + '><w:p><w:pPr><w:pBdr><w:top w:val="single" w:sz="4" w:space="4" w:color="B8C0CC"/></w:pBdr><w:tabs><w:tab w:val="right" w:pos="9638"/></w:tabs></w:pPr>' +
+        run(rodape, { sz: 16, color: '000000' }) + '<w:r><w:rPr><w:sz w:val="16"/><w:color w:val="000000"/></w:rPr><w:tab/><w:t xml:space="preserve">Página </w:t></w:r>' +
+        '<w:r><w:rPr><w:sz w:val="16"/><w:color w:val="000000"/></w:rPr><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:rPr><w:sz w:val="16"/><w:color w:val="000000"/></w:rPr><w:instrText xml:space="preserve"> PAGE </w:instrText></w:r><w:r><w:rPr><w:sz w:val="16"/><w:color w:val="000000"/></w:rPr><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:rPr><w:sz w:val="16"/><w:color w:val="000000"/></w:rPr><w:t>1</w:t></w:r><w:r><w:rPr><w:sz w:val="16"/><w:color w:val="000000"/></w:rPr><w:fldChar w:fldCharType="end"/></w:r></w:p></w:ftr>';
+      var H = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+      var R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+      return zip([
+        { name: '[Content_Types].xml', data: H + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/>' +
+          '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/></Types>' },
+        { name: '_rels/.rels', data: H + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="' + R + '/officeDocument" Target="word/document.xml"/></Relationships>' },
+        { name: 'word/_rels/document.xml.rels', data: H + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="' + R + '/styles" Target="styles.xml"/><Relationship Id="rId2" Type="' + R + '/footer" Target="footer1.xml"/>' + imgs.map(function (m, i) { return '<Relationship Id="rIdImg' + (i + 1) + '" Type="' + R + '/image" Target="media/' + m.name + '"/>'; }).join('') + '</Relationships>' },
+        { name: 'word/document.xml', data: doc }, { name: 'word/styles.xml', data: styles }, { name: 'word/footer1.xml', data: foot }
+      ].concat(imgs.map(function (m) { return { name: 'word/media/' + m.name, data: m.bytes }; })));
+    }
+    function img(m, leg) {
+      return p(leg, { jc: 'center', sz: 20, keep: true }) + '<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="20" w:after="120"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="' + m.cx + '" cy="' + m.cy + '"/><wp:docPr id="' + m.n + '" name="Figura ' + m.n + '"/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="' + m.n + '" name="' + m.name + '"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rIdImg' + m.n + '"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="' + m.cx + '" cy="' + m.cy + '"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>';
+    }
+    return { img: img, p: p, h1: function (t) { return p(t, { style: 'Heading1' }); }, h2: function (t) { return p(t, { style: 'Heading2' }); }, tabelaMem: tabelaMem, tabelaGrade: tabelaGrade, build: build };
+  })();
+
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var KEY = 'puncao-lajes-v1';
+  var PI = Math.PI;
+  var BARS = [5, 6.3, 8, 10, 12.5, 16, 20, 25, 32];
+  var DEF = { obra: '', elem: 'P1', pos: 'int', sec: 'circ', hx: '50', hy: '40', D: '50', h: '40', cob: '5', phix: '16', sx: '20', phiy: '16', sy: '20', fck: '40',
+    Nk: '1000', gf: '1,4', Mkx: '0', Mky: '0', scp: '0', ampl: 'nao', lim: 'sim',
+    tipo: 'gra', phiw: '8', Nc: '4', Nbc: '30', s0: '16', sr: '25', amin: 'sim', mc: 'beta', phic: '16', nccp: '25', acoc: '50', tab: 'dados' };
+  var FIELDS = Object.keys(DEF).filter(function (k) { return k !== 'tab'; });
+  var BIBLIO = [
+    'ABNT. NBR 6118:2023 Emenda 1:2026 (NBR 6118:2026) – Projeto de estruturas de concreto. Rio de Janeiro: ABNT, 2026. Item 19.5 – Dimensionamento de lajes à punção.',
+    'CARVALHO, R. C.; PINHEIRO, L. M. Cálculo e detalhamento de estruturas usuais de concreto armado, v. 2. São Paulo: Pini, 2009. Capítulo de punção em lajes.',
+    'IBRACON. Comentários técnicos e exemplos de aplicação da NB-1 (NBR 6118). São Paulo: IBRACON, 2007.',
+    'CEN. EN 1992-1-1: Eurocode 2 – Design of concrete structures – Part 1-1. Bruxelas: CEN, 2004. Item 6.4 (limites k ≤ 2 e ρl ≤ 0,02).'
+  ];
+  var st = {};
+  function load() { var s = null; try { s = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { s = null; } Object.keys(DEF).forEach(function (k) { st[k] = s && typeof s[k] === 'string' ? s[k] : DEF[k]; }); }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { /* sem armazenamento */ } }
+  function num(v) { var n = parseFloat(String(v).replace(',', '.')); return isFinite(n) ? n : NaN; }
+  function f(v, n) { return isFinite(v) ? v.toLocaleString('pt-BR', { minimumFractionDigits: n, maximumFractionDigits: n }) : '–'; }
+  function ph(p) { return String(p).replace('.', ','); }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function abar(phi) { return PI * phi * phi / 400; } // cm²
+
+  /* ---------- geometria dos contornos ----------
+     Pilar centrado na origem; hx ao longo de x, hy ao longo de y.
+     Borda: borda livre em x = +hx/2 (hx perpendicular à borda).
+     Canto: bordas livres em x = +hx/2 e y = +hy/2. */
+  function contorno(g, r, red) {
+    var P = [], hx = g.hx / 2, hy = g.hy / 2;
+    function arc(cx, cy, R, t0, t1) { if (R <= 0) { P.push([cx, cy]); return; } var n = Math.max(8, Math.ceil(Math.abs(t1 - t0) / (PI / 2) * 64)); for (var i = 0; i <= n; i++) { var t = t0 + (t1 - t0) * i / n; P.push([cx + R * Math.cos(t), cy + R * Math.sin(t)]); } }
+    if (g.sec === 'circ') { arc(0, 0, g.D / 2 + r, 0, 2 * PI); return { pts: P, closed: true }; }
+    if (g.pos === 'int') {
+      arc(hx, hy, r, 0, PI / 2); arc(-hx, hy, r, PI / 2, PI); arc(-hx, -hy, r, PI, 1.5 * PI); arc(hx, -hy, r, 1.5 * PI, 2 * PI);
+      P.push(P[0].slice()); return { pts: P, closed: true };
+    }
+    if (g.pos === 'borda') {
+      var xe = red ? -hx + g.a1 : hx;
+      P.push([xe, hy + r]); arc(-hx, hy, r, PI / 2, PI); arc(-hx, -hy, r, PI, 1.5 * PI); P.push([xe, -hy - r]);
+      return { pts: P, closed: false };
+    }
+    var xe2 = red ? -hx + g.a1 : hx, ye2 = red ? -hy + g.a2 : hy;
+    P.push([-hx - r, ye2]); arc(-hx, -hy, r, PI, 1.5 * PI); P.push([xe2, -hy - r]);
+    return { pts: P, closed: false };
+  }
+  function segs(c) { var S = []; for (var i = 1; i < c.pts.length; i++) { var a = c.pts[i - 1], b = c.pts[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l > 1e-9) { var m = Math.max(1, Math.ceil(l / 0.25)); for (var j = 0; j < m; j++) { var t = (j + 0.5) / m; S.push({ x: a[0] + (b[0] - a[0]) * t, y: a[1] + (b[1] - a[1]) * t, l: l / m }); } } } return S; }
+  function comp(S) { var L = 0, sx = 0, sy = 0; S.forEach(function (s) { L += s.l; sx += s.x * s.l; sy += s.y * s.l; }); return { L: L, cx: sx / L, cy: sy / L }; }
+  // módulo plástico Wp = ∫|e| dl em relação ao eixo que divide o perímetro em duas metades (eixo neutro plástico)
+  function wp(S, k) {
+    var A = S.map(function (s) { return { c: s[k], l: s.l }; }).sort(function (a, b) { return a.c - b.c; });
+    var L = 0; A.forEach(function (a) { L += a.l; });
+    var acc = 0, m = A[0].c; for (var i = 0; i < A.length; i++) { acc += A[i].l; if (acc >= L / 2) { m = A[i].c; break; } }
+    var w = 0; A.forEach(function (a) { w += Math.abs(a.c - m) * a.l; });
+    return { W: w, m: m };
+  }
+  function Ktab(r) {
+    var T = [[0.5, 0.45], [1, 0.6], [2, 0.7], [3, 0.8]];
+    if (!(r > 0.5)) return 0.45; if (r >= 3) return 0.8;
+    for (var i = 1; i < T.length; i++) if (r <= T[i][0]) return T[i - 1][1] + (T[i][1] - T[i - 1][1]) * (r - T[i - 1][0]) / (T[i][0] - T[i - 1][0]);
+    return 0.8;
+  }
+  // tensão atuante num contorno de afastamento r da face do pilar
+  function tensao(g, r, F, Mx, My, d) {
+    var full = segs(contorno(g, r, false)), redS = segs(contorno(g, r, true));
+    var cr = comp(redS), u = cr.L;
+    var o = { r: r, u: u, termos: [] };
+    var wx = wp(full, 'x'), wy = wp(full, 'y');
+    o.Wpx = wx.W; o.Wpy = wy.W;   // Wpx: distâncias medidas em x (momento Mky); Wpy: distâncias em y (momento Mkx)
+    o.tN = F / (u * d);
+    if (g.sec === 'circ') {
+      o.K1 = o.K2 = 0.6;
+      o.tMy = My > 0 ? 0.6 * My / (o.Wpx * d) : 0; o.tMx = Mx > 0 ? 0.6 * Mx / (o.Wpy * d) : 0;
+      o.t = o.tN + o.tMx + o.tMy; return o;
+    }
+    if (g.pos === 'int') {
+      o.Ky = Ktab(g.hx / g.hy); o.Kx = Ktab(g.hy / g.hx);
+      o.tMy = My > 0 ? o.Ky * My / (o.Wpx * d) : 0; o.tMx = Mx > 0 ? o.Kx * Mx / (o.Wpy * d) : 0;
+      o.t = o.tN + o.tMx + o.tMy; return o;
+    }
+    if (g.pos === 'borda') {
+      o.ex = -cr.cx; o.Mstar = F * o.ex; o.My1 = Math.max(0, My - o.Mstar);
+      o.Ky = Ktab(g.hx / g.hy); o.Kx = Ktab(g.hy / (2 * g.hx));
+      o.tMy = o.Ky * o.My1 / (o.Wpx * d); o.tMx = Mx > 0 ? o.Kx * Mx / (o.Wpy * d) : 0;
+      o.t = o.tN + o.tMx + o.tMy; return o;
+    }
+    o.ex = -cr.cx; o.ey = -cr.cy;
+    o.MstarX = F * o.ey; o.MstarY = F * o.ex;
+    o.My1 = Math.max(0, My - o.MstarY); o.Mx1 = Math.max(0, Mx - o.MstarX);
+    o.Ky = Ktab(g.hx / g.hy); o.Kx = Ktab(g.hy / g.hx);
+    o.tMy = o.Ky * o.My1 / (o.Wpx * d); o.tMx = o.Kx * o.Mx1 / (o.Wpy * d);
+    o.t = o.tN + Math.max(o.tMx, o.tMy); o.borda = o.tMy >= o.tMx ? 'y' : 'x';
+    return o;
+  }
+
+  function fywdCalc(tipo, h) {
+    var ini = tipo === 'con' ? 300 : tipo === 'est' ? 250 : 200, max = tipo === 'gra' ? 200 : 435;
+    if (h <= 15) return ini;
+    return Math.min(max, ini + (435 - ini) * Math.min(1, (h - 15) / 20));
+  }
+
+  function calc() {
+    var R = { erros: [], avisos: [] };
+    var g = { pos: st.pos, sec: st.sec, hx: num(st.hx), hy: num(st.hy), D: num(st.D) };
+    if (g.sec === 'circ') { g.hx = g.hy = g.D; }
+    var h = num(st.h), cob = num(st.cob), fx = num(st.phix), fy = num(st.phiy), sx = num(st.sx), sy = num(st.sy), fck = num(st.fck);
+    var Nk = num(st.Nk), gf = num(st.gf), Mkx = Math.abs(num(st.Mkx)) || 0, Mky = Math.abs(num(st.Mky)) || 0, scp = num(st.scp) || 0;
+    if (g.sec === 'circ' && g.pos !== 'int') R.erros.push('Pilar circular só é tratado como pilar interno. Para pilar circular de borda ou de canto, use uma seção retangular equivalente.');
+    [['hx', g.hx], ['hy', g.hy], ['h', h], ['cobrimento', cob], ['sx', sx], ['sy', sy], ['Nk', Nk], ['γf', gf]].forEach(function (q) { if (!(q[1] > 0)) R.erros.push('Informe ' + q[0] + ' maior que zero.'); });
+    if (R.erros.length) return R;
+    R.g = g; R.h = h; R.cob = cob; R.fck = fck; R.gf = gf; R.scp = scp; R.Nk = Nk; R.Mkx = Mkx; R.Mky = Mky;
+    R.dx = h - cob - fx / 20; R.dy = h - cob - fx / 10 - fy / 20; R.d = (R.dx + R.dy) / 2;
+    if (!(R.d > 0)) { R.erros.push('Altura útil não positiva: revise h, cobrimento e bitolas.'); return R; }
+    var d = R.d;
+    R.Asx = abar(fx) * 100 / sx; R.Asy = abar(fy) * 100 / sy;
+    R.rhox = R.Asx / (100 * R.dx); R.rhoy = R.Asy / (100 * R.dy);
+    R.rho = Math.sqrt(R.rhox * R.rhoy);
+    R.lim = st.lim === 'sim';
+    R.rhoU = R.lim ? Math.min(0.02, R.rho) : R.rho;
+    R.k = 1 + Math.sqrt(20 / d); R.kU = R.lim ? Math.min(2, R.k) : R.k;
+    g.a1 = Math.min(1.5 * d, g.hx / 2); g.a2 = Math.min(1.5 * d, g.hy / 2);
+    // esforços de cálculo (kN, kN·cm)
+    R.F = gf * Nk; R.Mx = gf * Mkx * 100; R.My = gf * Mky * 100;
+    // materiais
+    R.fcd = fck / 1.4; R.av = 1 - fck / 250;
+    R.ampl = st.ampl === 'sim' && g.pos === 'int';
+    if (st.ampl === 'sim' && g.pos !== 'int') R.avisos.push('A ampliação de 20 % de τRd2 vale só para pilar interno; não foi aplicada.');
+    R.tRd2 = (R.ampl ? 1.2 : 1) * 0.27 * R.av * R.fcd;
+    R.tc = 0.13 * R.kU * Math.pow(100 * R.rhoU * fck, 1 / 3);
+    R.tRd1 = R.tc + 0.10 * scp;
+    R.tc3 = R.tc / 1.3 + 0.10 * scp; // 0,10·k·(100ρfck)^(1/3) + 0,10σcp (parcela do concreto em τRd3)
+    // contornos C e C′ (tensões em MPa = 10 × kN/cm²)
+    R.C1 = tensao(g, 2 * d, R.F, R.Mx, R.My, d); R.C1.tMPa = 10 * R.C1.t;
+    R.C = tensao(g, 0, R.F, R.Mx, R.My, d); R.mc = st.mc || 'beta';
+    R.C.beta = R.C1.t / R.C1.tN;
+    if (R.mc === 'beta') R.C.t = R.C.tN * R.C.beta; else if (R.mc === 'forca') R.C.t = R.C.tN;
+    R.C.tMPa = 10 * R.C.t;
+    R.okC = R.C.tMPa <= R.tRd2;
+    R.okC1 = R.C1.tMPa <= R.tRd1;
+    R.precisa = !R.okC1;
+    // armadura de punção
+    var A = { tipo: st.tipo, phi: num(st.phiw), Nc: Math.round(num(st.Nc)), Nbc: Math.round(num(st.Nbc)), s0: num(st.s0), sr: num(st.sr), amin: st.amin === 'sim' };
+    R.A = A;
+    A.fywd = fywdCalc(A.tipo, h);
+    A.s0max = 0.5 * d; A.srmax = 0.75 * d;
+    A.usa = R.precisa || A.amin;
+    A.ok = A.Nc > 0 && A.Nbc > 0 && A.s0 > 0 && A.sr > 0 && A.phi > 0;
+    var fyw = A.fywd / 10; // kN/cm²
+    A.nec = R.precisa ? Math.max(0, (R.C1.tMPa - R.tc3)) * R.C1.u * (A.sr > 0 ? A.sr : A.srmax) / (1.5 * A.fywd) : 0;
+    A.min = A.amin ? R.F * (A.sr > 0 ? A.sr : A.srmax) / (3 * d * fyw) : 0;
+    A.req = Math.max(A.nec, A.min);
+    A.ab = abar(A.phi);
+    A.ef = A.ok ? A.Nbc * A.ab : 0;
+    A.NbcSug = A.req > 0 ? Math.ceil(A.req / A.ab) : 0;
+    if (A.ok) {
+      A.tRd3 = R.tc3 + 1.5 * (d / A.sr) * A.ef * A.fywd / (R.C1.u * d);
+      A.p = A.s0 + (A.Nc - 1) * A.sr;
+      R.C2 = tensao(g, A.p + 2 * d, R.F, R.Mx, R.My, d); R.C2.tMPa = 10 * R.C2.t;
+      var first = segs(contorno(g, A.s0, false)), Lf = comp(first).L;
+      A.Lfirst = Lf; A.stang = Lf / A.Nbc;
+      A.chk = {
+        tRd3: R.C1.tMPa <= A.tRd3 + 1e-9,
+        asw: A.ef >= A.req - 1e-9,
+        s0: A.s0 <= A.s0max + 1e-9,
+        sr: A.sr <= A.srmax + 1e-9,
+        stang: A.stang <= 2 * d + 1e-9,
+        nc: A.Nc >= 3,
+        c2: R.C2.tMPa <= R.tRd1 + 1e-9
+      };
+      A.okAll = A.chk.tRd3 && A.chk.asw && A.chk.s0 && A.chk.sr && A.chk.stang && A.chk.c2;
+    }
+    // colapso progressivo
+    var CP = { phi: num(st.phic), n: Math.round(num(st.nccp)), fyd: st.acoc === '60' ? 600 / 1.15 : 500 / 1.15 };
+    CP.req = 1.5 * R.F; CP.as = CP.n > 0 ? CP.n * abar(CP.phi) : 0; CP.res = CP.as * CP.fyd / 10;
+    CP.nmin = Math.ceil(CP.req / (abar(CP.phi) * CP.fyd / 10)); CP.ok = CP.res >= CP.req - 1e-9;
+    R.CP = CP;
+    if (h < 16) R.avisos.push('NBR 6118 (13.2.4.1): lajes lisas devem ter espessura mínima de 16 cm; lajes-cogumelo, 14 cm.');
+    if (R.lim && (R.k > 2 || R.rho > 0.02)) R.avisos.push('Limites do Eurocode 2 aplicados: ' + (R.k > 2 ? '1 + √(20/d) = ' + f(R.k, 3) + ' limitado a 2. ' : '') + (R.rho > 0.02 ? 'ρ = ' + f(100 * R.rho, 2) + ' % limitado a 2 %.' : ''));
+    return R;
+  }
+
+  /* ---------- desenho ---------- */
+  function svgPlano(R, studs) {
+    var g = R.g, d = R.d, A = R.A;
+    var rmax = studs && A.ok && A.usa ? A.p + 2 * d : 2 * d;
+    var ext = Math.max(g.hx, g.hy) / 2 + rmax + 12;
+    var W = 560, Hh = 430, pad = 34;
+    var x0 = -ext, x1 = ext, y0 = -ext, y1 = ext;
+    if (g.pos === 'borda') x1 = g.hx / 2 + 14;
+    if (g.pos === 'canto') { x1 = g.hx / 2 + 14; y1 = g.hy / 2 + 14; }
+    var sc = Math.min((W - 2 * pad) / (x1 - x0), (Hh - 2 * pad) / (y1 - y0));
+    W = Math.round((x1 - x0) * sc + 2 * pad); Hh = Math.round((y1 - y0) * sc + 2 * pad);
+    var X = function (x) { return pad + (x - x0) * sc; }, Y = function (y) { return pad + (y1 - y) * sc; };
+    var path = function (c) { return c.pts.map(function (p, i) { return (i ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1); }).join('') + (c.closed ? 'Z' : ''); };
+    var o = '<svg viewBox="0 0 ' + W + ' ' + Hh + '" role="img" aria-label="Planta esquemática">';
+    // laje
+    var sx0 = x0, sx1 = g.pos === 'int' ? x1 : g.hx / 2, sy0 = y0, sy1 = g.pos === 'canto' ? g.hy / 2 : y1;
+    o += '<rect x="' + X(sx0) + '" y="' + Y(sy1) + '" width="' + (sx1 - sx0) * sc + '" height="' + (sy1 - sy0) * sc + '" fill="#f1f5f9"/>';
+    if (g.pos !== 'int') {
+      o += '<line x1="' + X(g.hx / 2) + '" y1="' + Y(sy1) + '" x2="' + X(g.hx / 2) + '" y2="' + Y(sy0) + '" stroke="#14263a" stroke-width="2.5"/>';
+      o += '<text x="' + (X(g.hx / 2) + 6) + '" y="' + (Y(sy0) - 6) + '" font-size="11" fill="#14263a" transform="rotate(-90 ' + (X(g.hx / 2) + 6) + ' ' + (Y(sy0) - 6) + ')">borda livre</text>';
+    }
+    if (g.pos === 'canto') {
+      o += '<line x1="' + X(sx0) + '" y1="' + Y(g.hy / 2) + '" x2="' + X(sx1) + '" y2="' + Y(g.hy / 2) + '" stroke="#14263a" stroke-width="2.5"/>';
+      o += '<text x="' + (X(sx0) + 4) + '" y="' + (Y(g.hy / 2) - 6) + '" font-size="11" fill="#14263a">borda livre</text>';
+    }
+    // contornos
+    var lab = function (c, txt, col) { var p = c.pts[Math.floor(c.pts.length * (c.closed ? 0.30 : 0.55))]; return '<text x="' + (X(p[0]) - 4) + '" y="' + (Y(p[1]) - 5) + '" font-size="12" font-weight="700" fill="' + col + '" text-anchor="end">' + txt + '</text>'; };
+    var c1f = contorno(g, 2 * d, false), c1r = contorno(g, 2 * d, true);
+    o += '<path d="' + path(c1f) + '" fill="none" stroke="#1f3a5f" stroke-width="1.2" stroke-dasharray="6 4"/>';
+    if (g.pos !== 'int') o += '<path d="' + path(c1r) + '" fill="none" stroke="#1f3a5f" stroke-width="2.6"/>';
+    o += lab(c1f, 'C′', '#1f3a5f');
+    if (studs && A.ok && A.usa) {
+      var c2f = contorno(g, A.p + 2 * d, false), c2r = contorno(g, A.p + 2 * d, true);
+      o += '<path d="' + path(c2f) + '" fill="none" stroke="#8a5a00" stroke-width="1.2" stroke-dasharray="6 4"/>';
+      if (g.pos !== 'int') o += '<path d="' + path(c2r) + '" fill="none" stroke="#8a5a00" stroke-width="2.6"/>';
+      o += lab(c2f, 'C″', '#8a5a00');
+      for (var i = 0; i < A.Nc; i++) {
+        var cl = contorno(g, A.s0 + i * A.sr, false), S = segs(cl), L = comp(S).L, step = L / A.Nbc, acc = 0, next = step / 2, k = 0;
+        o += '<path d="' + path(cl) + '" fill="none" stroke="#b3261e" stroke-width=".6" stroke-opacity=".45"/>';
+        for (var j = 1; j < cl.pts.length && k < A.Nbc; j++) {
+          var a = cl.pts[j - 1], b = cl.pts[j], l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+          while (next <= acc + l && k < A.Nbc) { var t = (next - acc) / l, px = a[0] + (b[0] - a[0]) * t, py = a[1] + (b[1] - a[1]) * t; o += '<circle cx="' + X(px).toFixed(1) + '" cy="' + Y(py).toFixed(1) + '" r="2.6" fill="#b3261e"/>'; k++; next += step; }
+          acc += l;
+        }
+      }
+    }
+    // pilar
+    var cc = contorno(g, 0, false);
+    if (g.sec === 'circ') o += '<circle cx="' + X(0) + '" cy="' + Y(0) + '" r="' + g.D / 2 * sc + '" fill="#9aa7b4" stroke="#14263a" stroke-width="1.5"/>';
+    else o += '<rect x="' + X(-g.hx / 2) + '" y="' + Y(g.hy / 2) + '" width="' + g.hx * sc + '" height="' + g.hy * sc + '" fill="#9aa7b4" stroke="#14263a" stroke-width="1.5"/>';
+    if (g.pos !== 'int' && g.sec !== 'circ') o += '<path d="' + path(contorno(g, 0, true)) + '" fill="none" stroke="#1f7a4d" stroke-width="3"/>';
+    o += '<text x="' + X(0) + '" y="' + (Y(0) + 4) + '" font-size="12" font-weight="700" fill="#14263a" text-anchor="middle">C</text>';
+    // eixos
+    o += '<g stroke="#5b6b7a" stroke-width="1"><line x1="' + (pad - 4) + '" y1="' + (Hh - 14) + '" x2="' + (pad + 30) + '" y2="' + (Hh - 14) + '"/><line x1="' + (pad - 4) + '" y1="' + (Hh - 14) + '" x2="' + (pad - 4) + '" y2="' + (Hh - 48) + '"/></g>';
+    o += '<text x="' + (pad + 34) + '" y="' + (Hh - 10) + '" font-size="11" fill="#5b6b7a">x</text><text x="' + (pad - 8) + '" y="' + (Hh - 52) + '" font-size="11" fill="#5b6b7a">y</text>';
+    // cota 2d
+    var yy = g.sec === 'circ' ? 0 : -g.hy / 2 - 2 * d - 6;
+    if (g.sec !== 'circ') {
+      var xa = -g.hx / 2 - 2 * d, xb = -g.hx / 2;
+      o += '<g stroke="#14263a" stroke-width=".8"><line x1="' + X(xa) + '" y1="' + Y(0) + '" x2="' + X(xb) + '" y2="' + Y(0) + '"/><line x1="' + X(xa) + '" y1="' + (Y(0) - 4) + '" x2="' + X(xa) + '" y2="' + (Y(0) + 4) + '"/></g>';
+      o += '<text x="' + X((xa + xb) / 2) + '" y="' + (Y(0) - 4) + '" font-size="11" fill="#14263a" text-anchor="middle">2d</text>';
+    }
+    o += '</svg>';
+    var leg = '<div class="msg" style="margin-top:6px">Linha cheia verde: contorno C considerado' + (g.pos !== 'int' ? ' (perímetro reduzido)' : '') + '. Tracejado: perímetro completo u; linha cheia azul' + (studs ? '/marrom' : '') + ': perímetro crítico reduzido u* de C′' + (studs ? ' e C″' : '') + '.' + (studs ? ' Pontos vermelhos: barras da armadura de punção (distribuição esquemática).' : '') + ' Medidas em cm.</div>';
+    return { svg: o, leg: g.pos === 'int' ? leg.replace(/; linha cheia[^.]*\./, '.') : leg };
+  }
+
+  /* ---------- telas ---------- */
+  function row(k, v, cls) { if (cls && / bad/.test(cls)) v = String(v).replace(' ≤ ', ' > '); return '<div class="row' + (cls ? ' ' + cls : '') + '"><span>' + k + '</span><b>' + v + '</b></div>'; }
+  var MPa = function (v) { return f(v, 3) + ' MPa'; };
+  var cmU = function (v, n) { return f(v, n == null ? 1 : n) + ' cm'; };
+  function pill(ok, na) { return na ? '<span class="pill na">n/a</span>' : ok ? '<span class="pill ok">OK</span>' : '<span class="pill bad">Não OK</span>'; }
+  function posTxt(g) { return g.pos === 'int' ? 'interno' : g.pos === 'borda' ? 'de borda' : 'de canto'; }
+  function tipoTxt(t) { return t === 'con' ? 'conectores tipo pino (studs)' : t === 'est' ? 'estribos' : 'grampos'; }
+  function termos(c, R) {
+    var g = R.g, h = '';
+    h += row('Perímetro ' + (g.pos === 'int' ? 'u' : 'reduzido u*'), cmU(c.u, 1));
+    if (g.pos !== 'int') h += row('a = mín(1,5d; c/2)', g.pos === 'canto' ? cmU(g.a1) + ' / ' + cmU(g.a2) : cmU(g.a1));
+    h += row('Parcela da força FSd/(u·d)', MPa(10 * c.tN), 'sub');
+    if (g.pos === 'borda') {
+      h += row('e* (perímetro reduzido)', cmU(c.ex, 2), 'sub');
+      h += row('MSd* = FSd·e*', f(c.Mstar / 100, 2) + ' kN·m', 'sub');
+      h += row('MSd1 = MSd,y − MSd* ≥ 0', f(c.My1 / 100, 2) + ' kN·m', 'sub');
+    }
+    if (g.pos === 'canto') {
+      h += row('e*x / e*y', cmU(c.ex, 2) + ' / ' + cmU(c.ey, 2), 'sub');
+      h += row('MSd,y − FSd·e*x ≥ 0', f(c.My1 / 100, 2) + ' kN·m', 'sub');
+      h += row('MSd,x − FSd·e*y ≥ 0', f(c.Mx1 / 100, 2) + ' kN·m', 'sub');
+    }
+    if (R.My > 0 || R.Mx > 0) {
+      h += row('Wp (dist. em x) / Wp (dist. em y)', f(c.Wpx, 0) + ' / ' + f(c.Wpy, 0) + ' cm²', 'sub');
+      if (g.sec !== 'circ') h += row('K (Mky) / K (Mkx)', f(c.Ky, 3) + ' / ' + f(c.Kx, 3), 'sub');
+      h += row('Parcela de Mky', MPa(10 * c.tMy), 'sub');
+      h += row('Parcela de Mkx', MPa(10 * c.tMx), 'sub');
+      if (g.pos === 'canto') h += row('Borda governante', c.borda === 'y' ? 'momento Mky (borda em x = +hx/2)' : 'momento Mkx (borda em y = +hy/2)', 'sub');
+    }
+    return h;
+  }
+  function termosC(R) {
+    var c = R.C, g = R.g, h = '';
+    if (R.mc === 'face') return termos(c, R);
+    h += row('Perímetro ' + (g.pos === 'int' ? 'u0' : 'reduzido u0*'), cmU(c.u, 1));
+    if (g.pos !== 'int') h += row('a = mín(1,5d; c/2)', g.pos === 'canto' ? cmU(g.a1) + ' / ' + cmU(g.a2) : cmU(g.a1));
+    h += row('Parcela da força FSd/(u0·d)', MPa(10 * c.tN), 'sub');
+    if (R.Mx > 0 || R.My > 0) {
+      if (R.mc === 'beta') h += row('β = τSd,C′ / (FSd/u·d)', f(c.beta, 3), 'sub');
+      else h += row('Momentos', 'desprezados', 'sub');
+    }
+    return h;
+  }
+  function renderDados(R) {
+    var el = $('out-dados');
+    if (R.erros.length) { el.innerHTML = R.erros.map(function (e) { return '<div class="ban bad">' + esc(e) + '</div>'; }).join(''); $('fig1').innerHTML = ''; return; }
+    var p = svgPlano(R, false); $('fig1').innerHTML = p.svg + p.leg;
+    var h = '<div class="card"><h2>Valores derivados</h2><div class="res">';
+    h += row('dx = h − c − Φx/2', cmU(R.dx, 2)) + row('dy = h − c − Φx − Φy/2', cmU(R.dy, 2)) + row('d = (dx + dy)/2', cmU(R.d, 2), 'main');
+    h += row('As,x / As,y', f(R.Asx, 2) + ' / ' + f(R.Asy, 2) + ' cm²/m');
+    h += row('ρx / ρy', f(100 * R.rhox, 3) + ' % / ' + f(100 * R.rhoy, 3) + ' %');
+    h += row('ρ = √(ρx·ρy)', f(100 * R.rho, 3) + ' %' + (R.rhoU < R.rho ? ' → 2 %' : ''));
+    h += row('FSd = γf·Nk', f(R.F, 1) + ' kN');
+    h += row('MSd,x / MSd,y', f(R.Mx / 100, 2) + ' / ' + f(R.My / 100, 2) + ' kN·m');
+    h += row('fcd / αv', MPa(R.fcd).replace(' MPa', '') + ' MPa / ' + f(R.av, 3));
+    h += '</div></div>';
+    R.avisos.forEach(function (a) { h += '<div class="ban warn">' + esc(a) + '</div>'; });
+    el.innerHTML = h;
+  }
+  function renderVer1(R) {
+    if (R.erros.length) { $('out-c').innerHTML = $('out-c1').innerHTML = '<div class="ban bad">Corrija os dados na aba 1.</div>'; return; }
+    var h = '<div class="card"><h2>Contorno C: compressão diagonal (19.5.3.1)</h2><div class="res">';
+    h += row('τRd2 = ' + (R.ampl ? '1,2 × ' : '') + '0,27·αv·fcd', MPa(R.tRd2));
+    h += termosC(R);
+    h += row('τSd (C) ≤ τRd2', MPa(R.C.tMPa) + ' ≤ ' + MPa(R.tRd2), 'main' + (R.okC ? '' : ' bad'));
+    h += '</div></div>';
+    h += R.okC ? '<div class="ban">Não há esmagamento da biela comprimida junto ao pilar.</div>' : '<div class="ban bad">τSd > τRd2: há esmagamento da biela junto ao pilar. A armadura de punção não resolve: aumente a espessura da laje, a seção do pilar, o fck ou use capitel.</div>';
+    h += '<p class="hint">' + (R.mc === 'beta' ? 'Momento em C: a tensão da força é ampliada pelo mesmo fator β obtido em C′ (Eurocode 2, 6.4.5(3)); a NBR 6118 só traz Wp para C′.' : R.mc === 'face' ? 'Momento em C: parcela K·MSd/(Wp·d) com Wp calculado na face do pilar, a favor da segurança.' : 'Momento em C desprezado, como na planilha de origem.') + ' Escolha na aba 1, em Opções.</p>';
+    $('out-c').innerHTML = h;
+    var k = '<div class="card"><h2>Contorno C′ a 2d: tração diagonal sem armadura (19.5.3.2)</h2><div class="res">';
+    k += row('k = 1 + √(20/d)', f(R.k, 3) + (R.kU < R.k ? ' → 2' : ''));
+    k += row('τRd1 = 0,13·k·(100ρ·fck)^(1/3) + 0,10·σcp', MPa(R.tRd1));
+    k += termos(R.C1, R);
+    k += row('τSd (C′) ≤ τRd1', MPa(R.C1.tMPa) + ' ≤ ' + MPa(R.tRd1), 'main' + (R.okC1 ? '' : ' bad'));
+    k += '</div></div>';
+    k += R.okC1 ? '<div class="ban">Não há necessidade de armadura de punção' + (R.A.amin ? ', mas foi indicada armadura mínima para 50 % de FSd (estabilidade global): veja a aba 3.' : '.') + '</div>'
+      : '<div class="ban bad">τSd > τRd1: há necessidade de armadura de punção. Dimensione na aba 3.</div>';
+    $('out-c1').innerHTML = k;
+  }
+  function renderArm(R) {
+    if (R.erros.length) { $('out-arm').innerHTML = '<div class="ban bad">Corrija os dados na aba 1.</div>'; $('fig2').innerHTML = ''; $('sug').innerHTML = ''; return; }
+    var A = R.A, p = svgPlano(R, true);
+    $('fig2').innerHTML = p.svg + p.leg;
+    var s = '<p class="hint">Limites: s0 ≤ 0,5d = ' + cmU(A.s0max) + ' · sr ≤ 0,75d = ' + cmU(A.srmax) + ' · espaçamento tangencial na 1ª linha ≤ 2d = ' + cmU(2 * R.d) + '.</p>';
+    if (A.req > 0) s += '<p class="hint">Para Φ ' + ph(A.phi) + ' mm são necessárias <b>' + A.NbcSug + '</b> barras por linha. <button type="button" class="btn sm" id="usaNbc">Usar ' + A.NbcSug + '</button></p>';
+    $('sug').innerHTML = s;
+    var u = $('usaNbc'); if (u) u.addEventListener('click', function () { $('Nbc').value = String(A.NbcSug); refresh(); });
+    var h = '';
+    if (!A.usa) h += '<div class="ban info">τSd (C′) ≤ τRd1 e a armadura mínima não foi pedida: a armadura de punção não é necessária. Os campos ao lado podem ficar como estão.</div>';
+    h += '<div class="card"><h2>Área de armadura por linha de contorno</h2><div class="res">';
+    h += row('fywd (' + tipoTxt(A.tipo) + ', h = ' + f(R.h, 0) + ' cm)', f(A.fywd, 0) + ' MPa');
+    h += row('Asw,nec = (τSd − τc)·u·sr / (1,5·fywd)', A.nec > 0 ? f(A.nec, 2) + ' cm²' : '0 (não necessária)');
+    h += row('Asw,mín = FSd·sr / (3·d·fywd)', A.amin ? f(A.min, 2) + ' cm²' : 'não considerada');
+    h += row('Asw adotada = Nbc·Φ²π/4', A.ok ? A.Nbc + ' Φ ' + ph(A.phi) + ' = ' + f(A.ef, 2) + ' cm²' : '–', 'main' + (A.ok && A.chk.asw ? '' : ' bad'));
+    h += '</div></div>';
+    if (A.ok) h += '<div class="card"><h2>Distribuição</h2><div class="res">' + row('Extensão p = s0 + (Nc − 1)·sr', cmU(A.p)) + row('Contorno C″ a p + 2d da face', cmU(A.p + 2 * R.d)) + row('Total de barras', String(A.Nc * A.Nbc)) + '</div></div>';
+    $('out-arm').innerHTML = h;
+  }
+  function renderVer2(R) {
+    if (R.erros.length) { $('out-v2a').innerHTML = $('out-v2b').innerHTML = '<div class="ban bad">Corrija os dados na aba 1.</div>'; return; }
+    var A = R.A, h = '';
+    if (!A.usa) h += '<div class="ban info">Armadura de punção não necessária (τSd ≤ τRd1 em C′). As verificações abaixo valem só se ela for adotada.</div>';
+    if (!A.ok) { $('out-v2a').innerHTML = h + '<div class="ban bad">Informe Φ, Nc, Nbc, s0 e sr na aba 3.</div>'; $('out-v2b').innerHTML = ''; return; }
+    h += '<div class="card"><h2>Contorno C′ com armadura (19.5.3.3)</h2><div class="res">';
+    h += row('Parcela do concreto τc = 0,10·k·(100ρ·fck)^(1/3) + 0,10·σcp', MPa(R.tc3));
+    h += row('Parcela da armadura 1,5·(d/sr)·Asw·fywd/(u·d)', MPa(1.5 * (R.d / A.sr) * A.ef * A.fywd / (R.C1.u * R.d)));
+    h += row('τRd3', MPa(A.tRd3));
+    h += row('τSd (C′) ≤ τRd3', MPa(R.C1.tMPa) + ' ≤ ' + MPa(A.tRd3), 'main' + (A.chk.tRd3 ? '' : ' bad'));
+    h += '</div></div>';
+    h += '<div class="card"><h2>Detalhamento</h2><table><tbody>';
+    var L = [['Asw adotada ≥ ' + (A.amin && A.min > A.nec ? 'Asw,mín' : 'Asw,nec'), f(A.ef, 2) + ' ≥ ' + f(A.req, 2) + ' cm²', A.chk.asw],
+      ['s0 ≤ 0,5d', cmU(A.s0) + ' ≤ ' + cmU(A.s0max), A.chk.s0], ['sr ≤ 0,75d', cmU(A.sr) + ' ≤ ' + cmU(A.srmax), A.chk.sr],
+      ['Espaçamento tangencial na 1ª linha ≤ 2d', cmU(A.stang) + ' ≤ ' + cmU(2 * R.d), A.chk.stang], ['Três ou mais linhas (recomendação 19.5.3.3)', A.Nc + ' linhas', A.chk.nc]];
+    L.forEach(function (q) { h += '<tr><td>' + q[0] + '</td><td>' + (q[2] ? q[1] : q[1].replace(' ≤ ', ' > ')) + '</td><td>' + pill(q[2]) + '</td></tr>'; });
+    h += '</tbody></table>';
+    if (A.tipo === 'est') h += '<p class="hint">Estribos devem envolver a armadura de flexão (19.5.3.3); conectores tipo pino com extremidades alargadas são a solução preferencial.</p>';
+    h += '</div>';
+    $('out-v2a').innerHTML = h;
+    var k = '<div class="card"><h2>Contorno C″ a 2d da última linha (19.5.3.4)</h2><div class="res">';
+    k += termos(R.C2, R);
+    k += row('τSd (C″) ≤ τRd1', MPa(R.C2.tMPa) + ' ≤ ' + MPa(R.tRd1), 'main' + (A.chk.c2 ? '' : ' bad'));
+    k += '</div></div>';
+    k += A.chk.c2 ? '<div class="ban">Não há mais necessidade de armadura além do contorno C″.</div>' : '<div class="ban bad">Ainda há necessidade de armadura em C″: aumente o número de linhas Nc ou o espaçamento sr (respeitando 0,75d).</div>';
+    var CP = R.CP;
+    k += '<div class="card"><h2>Colapso progressivo (19.5.4)</h2><div class="res">';
+    k += row('1,5·FSd', f(CP.req, 1) + ' kN') + row('As,ccp = ' + CP.n + ' Φ ' + ph(CP.phi), f(CP.as, 2) + ' cm²');
+    k += row('As,ccp·fyd ≥ 1,5·FSd', f(CP.res, 1) + ' ≥ ' + f(CP.req, 1) + ' kN', 'main' + (CP.ok ? '' : ' bad'));
+    k += row('Mínimo de barras Φ ' + ph(CP.phi), String(CP.nmin));
+    k += '</div></div>';
+    $('out-v2b').innerHTML = k;
+  }
+  function itens(R) {
+    var A = R.A, L = [];
+    L.push(['Contorno C: τSd ≤ τRd2', MPa(R.C.tMPa) + ' ≤ ' + MPa(R.tRd2), R.okC, false]);
+    L.push(['Contorno C′ sem armadura: τSd ≤ τRd1', MPa(R.C1.tMPa) + ' ≤ ' + MPa(R.tRd1), R.okC1, false]);
+    var na = !A.usa;
+    if (A.ok) {
+      L.push(['Contorno C′ com armadura: τSd ≤ τRd3', MPa(R.C1.tMPa) + ' ≤ ' + MPa(A.tRd3), A.chk.tRd3, na]);
+      L.push(['Asw adotada ≥ Asw necessária', f(A.ef, 2) + ' ≥ ' + f(A.req, 2) + ' cm²', A.chk.asw, na]);
+      L.push(['s0 ≤ 0,5d e sr ≤ 0,75d', cmU(A.s0) + ' / ' + cmU(A.sr), A.chk.s0 && A.chk.sr, na]);
+      L.push(['Espaçamento tangencial ≤ 2d', cmU(A.stang), A.chk.stang, na]);
+      L.push(['Contorno C″: τSd ≤ τRd1', MPa(R.C2.tMPa) + ' ≤ ' + MPa(R.tRd1), A.chk.c2, na]);
+    }
+    L.push(['Colapso progressivo: As,ccp·fyd ≥ 1,5·FSd', f(R.CP.res, 1) + ' ≥ ' + f(R.CP.req, 1) + ' kN', R.CP.ok, false]);
+    return L;
+  }
+  function renderResumo(R) {
+    if (R.erros.length) { $('out-resumo').innerHTML = '<div class="ban bad">Corrija os dados na aba 1.</div>'; return; }
+    var L = itens(R), ok = L.every(function (q) { return q[3] || q[2]; });
+    var h = '<div class="ban ' + (ok ? '' : 'bad') + '">' + (ok ? 'Ligação ' + esc(st.elem || '') + ' atende a todas as verificações.' : 'Há verificações não atendidas: revise os itens marcados.') + '</div>';
+    h += '<div class="scale"><table><thead><tr><th>Verificação</th><th>Valores</th><th>Situação</th></tr></thead><tbody>';
+    L.forEach(function (q) { h += '<tr><td>' + q[0] + '</td><td>' + (q[2] ? q[1] : q[1].replace(' ≤ ', ' > ').replace(' ≥ ', ' < ')) + '</td><td>' + pill(q[2], q[3]) + '</td></tr>'; });
+    h += '</tbody></table></div>';
+    $('out-resumo').innerHTML = h;
+  }
+
+  function refresh() {
+    FIELDS.forEach(function (k) { st[k] = $(k).value; });
+    var circ = st.sec === 'circ';
+    $('l-hx').hidden = $('l-hy').hidden = circ; $('l-D').hidden = !circ;
+    $('h-pos').textContent = st.pos === 'borda' ? 'Pilar de borda: hx é o lado perpendicular à borda livre e hy o lado paralelo a ela.' : st.pos === 'canto' ? 'Pilar de canto: as bordas livres passam pelas faces x = +hx/2 e y = +hy/2.' : '';
+    $('ampl').disabled = st.pos !== 'int';
+    var R = calc(); window.__pun.R = R;
+    renderDados(R); renderVer1(R); renderArm(R); renderVer2(R); renderResumo(R);
+    save();
+  }
+  function setTab(t) {
+    st.tab = t;
+    Array.prototype.forEach.call(document.querySelectorAll('.tabs button'), function (b) { b.setAttribute('aria-selected', b.dataset.tab === t ? 'true' : 'false'); });
+    Array.prototype.forEach.call(document.querySelectorAll('section[data-pane]'), function (s) { s.hidden = s.dataset.pane !== t; });
+    save();
+  }
+  function fill() { FIELDS.forEach(function (k) { $(k).value = st[k]; }); }
+
+  /* ---------- memorial (Word) ---------- */
+  function rasterSvg(svg, wCm) {
+    return new Promise(function (ok, no) {
+      var m = svg.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/);
+      if (!m) { no(new Error('viewBox')); return; }
+      var vw = parseFloat(m[1]), vh = parseFloat(m[2]), k = 4;
+      var s2 = svg.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="' + vw * k + '" height="' + vh * k + '" ').replace(/(<svg[^>]*>)/, '$1<style>text{font-family:Arial,sans-serif}</style>');
+      var im = new Image(), url = URL.createObjectURL(new Blob([s2], { type: 'image/svg+xml' }));
+      im.onload = function () {
+        var cv = document.createElement('canvas'); cv.width = Math.round(vw * k); cv.height = Math.round(vh * k);
+        var cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height); cx.drawImage(im, 0, 0, cv.width, cv.height);
+        URL.revokeObjectURL(url);
+        cv.toBlob(function (bl) {
+          if (!bl) { no(new Error('png')); return; }
+          var fr = new FileReader();
+          fr.onload = function () { var emu = Math.round(wCm * 360000); ok({ bytes: new Uint8Array(fr.result), cx: emu, cy: Math.round(emu * vh / vw) }); };
+          fr.readAsArrayBuffer(bl);
+        }, 'image/png');
+      };
+      im.onerror = function () { URL.revokeObjectURL(url); no(new Error('svg')); };
+      im.src = url;
+    });
+  }
+  function memorial(R, fig) {
+    var D = Docx, b = '', g = R.g, A = R.A, n = 0;
+    var H1 = function (t) { n++; return D.h1(n + '. ' + t); };
+    var P = function (t) { return D.p(t, { sz: 24 }); };
+    var O = function (t) { return D.p(t, { sz: 20 }); };
+    var tM = function (v) { return f(v, 3); };
+    b += D.p('Memorial de cálculo', { style: 'Title' });
+    b += D.p('Verificação de punção em lajes · ABNT NBR 6118:2026', { sz: 24, b: true });
+    if (st.obra) b += P('Obra: ' + st.obra);
+    b += P('Elemento: ' + (st.elem || '–') + ' · emitido em ' + new Date().toLocaleDateString('pt-BR'));
+    b += H1('Dados');
+    var geo = g.sec === 'circ' ? [['Seção do pilar', 'circular', ''], ['Diâmetro D', f(g.D, 1), 'cm']] : [['Seção do pilar', 'retangular', ''], ['hx' + (g.pos === 'borda' ? ' (perpendicular à borda livre)' : ''), f(g.hx, 1), 'cm'], ['hy' + (g.pos === 'borda' ? ' (paralelo à borda livre)' : ''), f(g.hy, 1), 'cm']];
+    b += D.tabelaMem([['Geometria'], ['Posição do pilar', posTxt(g), '']].concat(geo).concat([['Espessura da laje h', f(R.h, 1), 'cm'], ['Cobrimento c', f(R.cob, 1), 'cm'],
+      ['Armadura de flexão em x', 'Φ ' + ph(st.phix) + ' c/ ' + f(num(st.sx), 1), 'mm / cm'], ['Armadura de flexão em y', 'Φ ' + ph(st.phiy) + ' c/ ' + f(num(st.sy), 1), 'mm / cm'],
+      ['Materiais'], ['fck', f(R.fck, 0), 'MPa'], ['γc', '1,4', ''], ['fcd = fck/γc', f(R.fcd, 2), 'MPa'],
+      ['Esforços característicos'], ['Reação no pilar Nk', f(R.Nk, 1), 'kN'], ['Mkx (em torno de x)', f(R.Mkx, 2), 'kN·m'], ['Mky (em torno de y)', f(R.Mky, 2), 'kN·m'], ['γf', f(R.gf, 2), ''], ['σcp', f(R.scp, 2), 'MPa']]));
+    if (fig) { b += D.img(fig, 'Figura 1 – Planta esquemática da ligação, dos contornos críticos e da armadura de punção (medidas em cm)'); }
+    b += H1('Altura útil, taxa de armadura e esforços de cálculo');
+    b += P('dx = h − c − Φx/2; dy = h − c − Φx − Φy/2; d = (dx + dy)/2. ρ = √(ρx·ρy), com ρi = As,i/(b·di) na faixa de largura igual à dimensão do pilar mais 3d para cada lado (19.5.3.2). FSd = γf·Nk; MSd = γf·Mk.');
+    b += D.tabelaMem([['dx', f(R.dx, 2), 'cm'], ['dy', f(R.dy, 2), 'cm'], ['d', f(R.d, 2), 'cm'], ['As,x / As,y', f(R.Asx, 2) + ' / ' + f(R.Asy, 2), 'cm²/m'],
+      ['ρx / ρy', f(100 * R.rhox, 3) + ' / ' + f(100 * R.rhoy, 3), '%'], ['ρ', f(100 * R.rho, 3) + (R.rhoU < R.rho ? ' (adotado 2,000)' : ''), '%'],
+      ['FSd', f(R.F, 1), 'kN'], ['MSd,x / MSd,y', f(R.Mx / 100, 2) + ' / ' + f(R.My / 100, 2), 'kN·m']]);
+    var expl = g.pos === 'int'
+      ? 'Pilar interno: τSd = FSd/(u·d) + K·MSd/(Wp·d) em cada direção (19.5.2.2), com K da Tabela 19.2 em função de C1/C2 (C1 paralelo à excentricidade). Wp = ∫|e|dℓ' + (g.sec === 'circ' ? '; para pilar circular K = 0,6 e Wp = (D + 4d)² em C′.' : '; em C′ resulta Wp = C1²/2 + C1·C2 + 4·C2·d + 16·d² + 2π·d·C1.')
+      : g.pos === 'borda'
+        ? 'Pilar de borda (19.5.2.3): τSd = FSd/(u*·d) + K1·MSd1/(Wp1·d) + K2·MSd2/(Wp2·d), com u* o perímetro crítico reduzido (trechos perpendiculares à borda limitados a a ≤ 1,5d e 0,5·hx), MSd1 = MSd − MSd* ≥ 0 e MSd* = FSd·e*, sendo e* a excentricidade de u* em relação ao centro do pilar. K1 da Tabela 19.2 com C1/C2 = hx/hy; K2 com C2/(2C1) = hy/(2hx). Wp1 e Wp2 calculados para o perímetro completo u.'
+        : 'Pilar de canto (19.5.2.4): verifica-se separadamente cada borda livre, considerando apenas o momento cujo plano é perpendicular a ela: τSd = FSd/(u*·d) + K1·MSd1/(Wp1·d), com u* = a1 + a2 + πd em C′, MSd1 = MSd − FSd·e* ≥ 0 e K1 da Tabela 19.2 com C1 sendo o lado perpendicular à borda considerada.';
+    b += H1('Contorno C: compressão diagonal do concreto');
+    b += P('τSd ≤ τRd2 = 0,27·αv·fcd, com αv = 1 − fck/250 (19.5.3.1)' + (R.ampl ? '; τRd2 ampliado em 20 % por se tratar de pilar interno com vãos que não diferem mais de 50 % e sem aberturas junto ao pilar.' : '.') + ' ' + expl + ' ' + (R.mc === 'beta' ? 'No contorno C, para o qual a NBR 6118 não fornece Wp, o efeito do momento é considerado ampliando a tensão da força pelo mesmo fator β = τSd,C′/(FSd/(u·d)) obtido no contorno C′ (Eurocode 2, 6.4.5(3)).' : R.mc === 'face' ? 'No contorno C a parcela de momento é calculada com Wp na face do pilar, a favor da segurança.' : 'No contorno C considerou-se apenas a força FSd.'));
+    b += D.tabelaMem(memContC(R).concat([['αv', f(R.av, 3), ''], ['τRd2', tM(R.tRd2), 'MPa'], ['τSd (C)', tM(R.C.tMPa), 'MPa'], ['Situação', R.okC ? 'τSd ≤ τRd2: atende' : 'τSd > τRd2: não atende', '']]));
+    b += H1('Contorno C′: tração diagonal sem armadura de punção');
+    b += P('τSd ≤ τRd1 = 0,13·(1 + √(20/d))·(100·ρ·fck)^(1/3) + 0,10·σcp, com d em cm (19.5.3.2). O contorno C′ fica a 2d da face do pilar.' + (R.lim ? ' Adotados, a favor da segurança, os limites (1 + √(20/d)) ≤ 2 e ρ ≤ 2 % do Eurocode 2.' : ''));
+    b += D.tabelaMem([['1 + √(20/d)', f(R.k, 3) + (R.kU < R.k ? ' (adotado 2,000)' : ''), '']].concat(memCont(R.C1, R)).concat([['τRd1', tM(R.tRd1), 'MPa'], ['τSd (C′)', tM(R.C1.tMPa), 'MPa'],
+      ['Situação', R.okC1 ? 'τSd ≤ τRd1: armadura de punção dispensada' : 'τSd > τRd1: armadura de punção necessária', '']]));
+    if (A.usa && A.ok) {
+      b += H1('Armadura de punção');
+      b += P('τSd ≤ τRd3 = 0,10·(1 + √(20/d))·(100·ρ·fck)^(1/3) + 0,10·σcp + 1,5·(d/sr)·Asw·fywd·sen α/(u·d), com armadura vertical (α = 90°), sr ≤ 0,75d e s0 ≤ 0,5d (19.5.3.3). ' + (A.tipo === 'gra' ? 'Para grampos adotou-se fywd = 200 MPa, critério conservador sem previsão explícita na norma.' : 'fywd ≤ ' + (A.tipo === 'con' ? '300 MPa para conectores' : '250 MPa para estribos') + ' em lajes de até 15 cm, interpolado linearmente até 435 MPa em lajes com 35 cm ou mais (19.4.2).') +
+        (A.amin ? ' Como a resistência à punção é necessária à estabilidade global, a armadura deve equilibrar no mínimo 50 % de FSd (19.5.3.5): Asw,mín = FSd·sr/(3·d·fywd).' : ''));
+      b += D.tabelaMem([['Tipo', tipoTxt(A.tipo), ''], ['fywd', f(A.fywd, 0), 'MPa'], ['s0 (face do pilar à 1ª linha)', f(A.s0, 1), 'cm'], ['sr (entre linhas)', f(A.sr, 1), 'cm'],
+        ['Linhas de contorno Nc', String(A.Nc), ''], ['Barras por linha Nbc', String(A.Nbc), ''], ['τc = 0,10·(1 + √(20/d))·(100ρ·fck)^(1/3) + 0,10·σcp', f(R.tc3, 3), 'MPa'], ['Asw,nec = (τSd − τc)·u·sr/(1,5·fywd)', f(A.nec, 2), 'cm²'],
+        ['Asw,mín (50 % de FSd)', A.amin ? f(A.min, 2) : 'não considerada', A.amin ? 'cm²' : ''], ['Asw adotada (' + A.Nbc + ' Φ ' + ph(A.phi) + ')', f(A.ef, 2), 'cm²'],
+        ['τRd3', tM(A.tRd3), 'MPa'], ['τSd (C′)', tM(R.C1.tMPa), 'MPa'], ['Situação', A.chk.tRd3 && A.chk.asw ? 'τSd ≤ τRd3 e Asw suficiente: atende' : 'não atende', '']]);
+      b += D.h2('Detalhamento');
+      var le = function (ok) { return ok ? ' ≤ ' : ' > '; };
+      b += D.tabelaMem([['s0 ≤ 0,5d', f(A.s0, 1) + le(A.chk.s0) + f(A.s0max, 1), 'cm'], ['sr ≤ 0,75d', f(A.sr, 1) + le(A.chk.sr) + f(A.srmax, 1), 'cm'],
+        ['Espaçamento tangencial na 1ª linha ≤ 2d', f(A.stang, 1) + le(A.chk.stang) + f(2 * R.d, 1), 'cm'], ['Número de linhas (recomendado ≥ 3)', String(A.Nc), ''],
+        ['Extensão p = s0 + (Nc − 1)·sr', f(A.p, 1), 'cm'], ['Situação', A.chk.s0 && A.chk.sr && A.chk.stang ? 'atende' : 'não atende', '']]);
+      if (A.tipo === 'est') b += O('Observação: os estribos devem envolver a armadura de flexão; recomenda-se preferencialmente o uso de conectores tipo pino com extremidades alargadas (19.5.3.3).');
+      b += H1('Contorno C″: além da armadura de punção');
+      b += P('No contorno C″, afastado 2d da última linha de armadura (distância p + 2d da face do pilar), não deve mais ser necessária armadura: τSd ≤ τRd1 (19.5.3.4).');
+      b += D.tabelaMem(memCont(R.C2, R).concat([['τRd1', tM(R.tRd1), 'MPa'], ['τSd (C″)', tM(R.C2.tMPa), 'MPa'], ['Situação', A.chk.c2 ? 'τSd ≤ τRd1: atende' : 'τSd > τRd1: não atende', '']]));
+    } else if (!A.usa) {
+      b += H1('Armadura de punção');
+      b += P('Como τSd ≤ τRd1 no contorno C′ e a resistência à punção não foi indicada como necessária à estabilidade global, a armadura de punção é dispensada.');
+    }
+    var CP = R.CP;
+    b += H1('Armadura contra colapso progressivo');
+    b += P('A armadura de flexão inferior que atravessa o contorno C, suficientemente ancorada além do contorno C′, deve atender As,ccp·fyd ≥ 1,5·FSd (19.5.4).');
+    b += D.tabelaMem([['1,5·FSd', f(CP.req, 1), 'kN'], ['Barras inferiores que atravessam o pilar', CP.n + ' Φ ' + ph(CP.phi), ''], ['As,ccp', f(CP.as, 2), 'cm²'],
+      ['fyd', f(CP.fyd, 1), 'MPa'], ['As,ccp·fyd', f(CP.res, 1), 'kN'], ['Número mínimo de barras', String(CP.nmin), ''], ['Situação', CP.ok ? 'atende' : 'não atende', '']]);
+    b += H1('Resumo');
+    b += D.tabelaGrade(['Verificação', 'Valores', 'Situação'], itens(R).map(function (q) { return [q[0], q[2] ? q[1] : q[1].replace(' ≤ ', ' > ').replace(' ≥ ', ' < '), q[3] ? 'n/a' : q[2] ? 'atende' : 'não atende']; }), [4800, 3300, 1538]);
+    var obs = R.avisos.slice();
+    obs.push('A força de punção FSd não foi reduzida da carga distribuída aplicada dentro dos contornos, o que é a favor da segurança.');
+    obs.push('Wp é calculado numericamente como ∫|e|dℓ em relação ao eixo que divide o perímetro em duas metades (eixo neutro plástico), o que coincide com o eixo do pilar nos casos simétricos.');
+    b += D.h2('Observações');
+    obs.forEach(function (a) { b += O('• ' + a); });
+    b += H1('Bibliografia');
+    BIBLIO.forEach(function (t, k) { b += O((k + 1) + '. ' + t); });
+    return D.build(b, 'Punção em Lajes · ' + (st.elem || '') + ' · memorial de cálculo', fig ? [{ name: fig.name, bytes: fig.bytes }] : []);
+  }
+  function memCont(c, R) {
+    var g = R.g, L = [[(g.pos === 'int' ? 'Perímetro u' : 'Perímetro reduzido u*'), f(c.u, 2), 'cm'], ['FSd/(u·d)', f(10 * c.tN, 3), 'MPa']];
+    if (g.pos === 'borda') L.push(['e*', f(c.ex, 2), 'cm'], ['MSd* = FSd·e*', f(c.Mstar / 100, 2), 'kN·m'], ['MSd1 = MSd,y − MSd*', f(c.My1 / 100, 2), 'kN·m']);
+    if (g.pos === 'canto') L.push(['e*x / e*y', f(c.ex, 2) + ' / ' + f(c.ey, 2), 'cm'], ['MSd,y − FSd·e*x', f(c.My1 / 100, 2), 'kN·m'], ['MSd,x − FSd·e*y', f(c.Mx1 / 100, 2), 'kN·m']);
+    if (R.Mx > 0 || R.My > 0) {
+      L.push(['Wp (distâncias em x) / Wp (distâncias em y)', f(c.Wpx, 0) + ' / ' + f(c.Wpy, 0), 'cm²']);
+      if (g.sec !== 'circ') L.push(['K (Mky) / K (Mkx)', f(c.Ky, 3) + ' / ' + f(c.Kx, 3), '']);
+      L.push(['Parcela de Mky', f(10 * c.tMy, 3), 'MPa'], ['Parcela de Mkx', f(10 * c.tMx, 3), 'MPa']);
+    }
+    return L;
+  }
+  function memContC(R) {
+    var c = R.C, g = R.g, L;
+    if (R.mc === 'face') return memCont(c, R);
+    L = [[(g.pos === 'int' ? 'Perímetro u0' : 'Perímetro reduzido u0*'), f(c.u, 2), 'cm'], ['FSd/(u0·d)', f(10 * c.tN, 3), 'MPa']];
+    if (R.mc === 'beta' && (R.Mx > 0 || R.My > 0)) L.push(['β (de C′)', f(c.beta, 3), '']);
+    return L;
+  }
+  function gerar() {
+    var msg = $('msg'), R = calc();
+    if (R.erros.length) { msg.textContent = 'Corrija os dados antes de gerar o memorial.'; return; }
+    msg.textContent = 'Gerando…';
+    var nome = 'Memorial_puncao_' + (st.elem || 'laje').replace(/[^\w-]+/g, '_') + '_' + new Date().toISOString().slice(0, 10) + '.docx';
+    rasterSvg(svgPlano(R, true).svg, 10).then(function (r) { return { n: 1, name: 'fig1.png', bytes: r.bytes, cx: r.cx, cy: r.cy }; }, function () { return null; }).then(function (fig) {
+      var blob;
+      try { blob = memorial(R, fig); } catch (e) { msg.textContent = 'Erro ao gerar o memorial.'; return; }
+      function fallback() { var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nome; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500); return 'Memorial gerado.'; }
+      var cl = window.claude && window.claude.use ? window.claude.use('downloads') : Promise.resolve(null);
+      cl.then(function (dl) { if (!dl) return fallback(); return dl.save({ filename: nome, data: blob }).then(function () { return 'Memorial salvo.'; }, function (e) { return e && e.code === 'declined' ? 'Download cancelado.' : fallback(); }); })
+        .then(function (t) { msg.textContent = t; setTimeout(function () { msg.textContent = ''; }, 4000); }, function () { msg.textContent = fallback(); });
+    });
+  }
+
+  function init() {
+    var opts = BARS.map(function (b) { return '<option value="' + b + '">' + ph(b) + '</option>'; }).join('');
+    ['phix', 'phiy', 'phic'].forEach(function (k) { $(k).innerHTML = opts; });
+    $('phiw').innerHTML = [5, 6.3, 8, 10, 12.5, 16].map(function (b) { return '<option value="' + b + '">' + ph(b) + '</option>'; }).join('');
+    load(); fill();
+    $('bibl').innerHTML = BIBLIO.map(function (t) { return '<li style="margin:0 0 6px">' + esc(t) + '</li>'; }).join('');
+    FIELDS.forEach(function (k) { $(k).addEventListener('input', refresh); $(k).addEventListener('change', refresh); });
+    Array.prototype.forEach.call(document.querySelectorAll('.tabs button'), function (b) { b.addEventListener('click', function () { setTab(b.dataset.tab); }); });
+    $('reset').addEventListener('click', function () { Object.keys(DEF).forEach(function (k) { if (k !== 'tab') st[k] = DEF[k]; }); fill(); refresh(); });
+    $('memo').addEventListener('click', gerar); $('memo2').addEventListener('click', gerar);
+    setTab(['dados', 'ver1', 'arm', 'ver2', 'memo'].indexOf(st.tab) >= 0 ? st.tab : 'dados');
+    refresh();
+  }
+  window.__pun = { calc: calc, st: st, contorno: contorno, segs: segs, comp: comp, wp: wp, refresh: refresh };
+  init();
+})();
+</script></body></html>
