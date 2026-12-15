@@ -388,7 +388,7 @@ textarea.cola{width:100%;min-height:80px;font:12px var(--f-mono);border:1px soli
 
   <section class="tabp" id="pMemo" hidden>
     <div class="btnrow noprint" style="justify-content:center;margin-bottom:6px">
-      <div class="tabs" role="group" aria-label="Memorial" style="border:0"><button class="btn sm primary" type="button" data-memo="cap">Capacidade de carga</button><button class="btn sm" type="button" data-memo="arm">Armadura</button><button class="btn sm" type="button" data-memo="rec">Recalque</button></div>
+      <div class="tabs" role="group" aria-label="Memorial" style="border:0"><button class="btn sm primary" type="button" data-memo="cap">Capacidade de carga</button><button class="btn sm" type="button" data-memo="arm">Armadura</button><button class="btn sm" type="button" data-memo="rec">Recalque</button><button class="btn sm" type="button" data-memo="crav">Cravação (nega e repique)</button></div>
     </div>
     <div class="btnrow noprint" style="justify-content:center;margin-bottom:10px">
       <button class="btn primary" type="button" id="btnWord">Gerar memorial Word</button>
@@ -469,6 +469,11 @@ textarea.cola{width:100%;min-height:80px;font:12px var(--f-mono);border:1px soli
       <div class="results">
         <div class="cards" id="cravCards"></div>
         <div class="warns" id="cravWarns"></div>
+        <div class="panel"><h2>Texto para o projeto (notas de cravação)</h2>
+          <p class="gnote" style="margin:0 0 6px">Nega de projeto = a menor entre Brix e Hiley (a mais exigente); repique pela fórmula de Chellis. Copie e cole nas notas da planta de fundações. O memorial completo está na aba Memorial, botão "Cravação (nega e repique)".</p>
+          <pre id="cravNota" style="white-space:pre-wrap;font:13px/1.5 ui-monospace,Consolas,monospace;background:#f7f9fb;border:1px solid var(--line,#d9e0e7);border-radius:6px;padding:10px;margin:0"></pre>
+          <div class="btnrow" style="margin-top:6px"><button class="btn sm" type="button" id="copNota">Copiar texto</button><span class="status" id="notaStatus" style="margin:0"></span></div>
+        </div>
         <div class="panel"><h2>Nega e repique por comprimento</h2>
           <p class="gnote" style="margin:0 0 6px">Nega = penetração permanente da estaca por golpe; em campo mede-se a penetração nos últimos 10 golpes. Pare a cravação quando a penetração medida for igual ou menor que a nega de projeto do comprimento atingido. O repique é o deslocamento elástico (a estaca desce e volta) esperado com a carga de ruptura R = FS<sub>g</sub> · Q<sub>adm</sub>, pela fórmula de Chellis: K = R·L/(A·E) + c₃. A linha destacada é o comprimento da aba Capacidade.</p>
           <div class="tw"><table class="coef" id="cravT"></table></div></div>
@@ -483,7 +488,7 @@ const $ = id => document.getElementById(id);
 const f = (x, d = 2) => (x == null || !isFinite(x)) ? "—" : Number(x).toLocaleString("pt-BR", { minimumFractionDigits: d, maximumFractionDigits: d });
 const esc = s => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const KEY = "estacas-v1";
-const VERSAO = "v1.0";
+const VERSAO = "v1.13";
 
 /* ---------- coeficientes padrão (editáveis na aba Coeficientes) ---------- */
 // g: grupo de Décourt (argila / silte = intermediário / areia); K e C em tf/m²; al = α de Aoki-Velloso em %;
@@ -905,13 +910,13 @@ function memoBlocks(R) {
       ["Brix", "R = W²·P·h / [e·(W+P)²]", f(n.Rb), n.eB > 0 ? f(n.eB * 1000, 2) : "—", m10(n.eB)],
       ["Holandeses", "R = W²·h / [e·(W+P)]", f(n.Rh), n.eH > 0 ? f(n.eH * 1000, 2) : "—", m10(n.eH)],
       ["Hiley", "R·(e + c/2) = η·W·h·(W + n²P)/(W+P)", f(n.Ry), n.eY > 0 ? f(n.eY * 1000, 2) : "—", m10(n.eY)]] });
-    B.push({ t: "p", v: `Fatores de segurança: Brix ${f(+cv.FSb, 1)}, Holandeses ${f(+cv.FSh, 1)}, Hiley ${f(+cv.FSy, 1)} (η = ${f(+cv.eta, 2)}, n = ${f(+cv.n, 2)}, c₁ = ${f(+cv.c1, 1)} mm, c₃ = ${f(+cv.c3, 1)} mm). Repique esperado (Chellis) com R = ${f(n.Rg)} tf: K = R·L/(A·E) + c₃ = **${f(n.K * 1000, 1)} mm**. As fórmulas dinâmicas são indicativas; registrar nega e repique em todas as estacas e calibrar o critério com ensaio de carregamento dinâmico (NBR 13208) ou prova de carga, conforme a NBR 6122:2022.` }); }
+    B.push({ t: "p", v: `Fatores de segurança: Brix ${f(+cv.FSb, 1)}, Holandeses ${f(+cv.FSh, 1)}, Hiley ${f(+cv.FSy, 1)} (η = ${f(+cv.eta, 2)}, n = ${f(+cv.n, 2)}, c₁ = ${f(+cv.c1, 1)} mm, c₃ = ${f(+cv.c3, 1)} mm). Repique esperado (Chellis) com R = ${f(n.Rg)} tf: K = R·L/(A·E) + c₃ = **${f(n.K * 1000, 1)} mm**. ${(() => { const a = negaAdot(n); return a ? `**Nega de projeto adotada (menor entre Brix e Hiley): ${f(a.e * 1000, 1)} mm/golpe = ${f(a.e * 10000, 0)} mm em 10 golpes (${a.nome}).**` : ""; })()} O cálculo completo está no memorial de cravação. As fórmulas dinâmicas são indicativas; registrar nega e repique em todas as estacas e calibrar o critério com ensaio de carregamento dinâmico (NBR 13208) ou prova de carga, conforme a NBR 6122:2022.` }); }
   B.push({ t: "p", v: "Referências: NBR 6122:2022 (item 6.2.1.2.1); Aoki e Velloso (1975); Décourt e Quaresma (1978) e Décourt (1996); Teixeira (1996); P.P.C. Velloso (1981); Alonso (1996). Coeficientes conforme a aba Coeficientes do aplicativo Estacas " + VERSAO + "." });
   return B;
 }
 const bold = s => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/_SPT/g, "<sub>SPT</sub>");
 let memoModo = "cap";
-const blocosAtuais = () => memoModo === "arm" ? (lastA ? memoBlocksArm(lastA) : []) : memoModo === "rec" ? (lastRc ? memoBlocksRec(lastRc) : [{ t: "p", v: "Recalque avaliado só para estaca comprimida (aba Capacidade em tração)." }]) : (last ? memoBlocks(last) : []);
+const blocosAtuais = () => memoModo === "crav" ? (last ? memoBlocksCrav(last) : []) : memoModo === "arm" ? (lastA ? memoBlocksArm(lastA) : []) : memoModo === "rec" ? (lastRc ? memoBlocksRec(lastRc) : [{ t: "p", v: "Recalque avaliado só para estaca comprimida (aba Capacidade em tração)." }]) : (last ? memoBlocks(last) : []);
 function renderMemo() {
   $("memo").innerHTML = blocosAtuais().map(b => {
     if (b.t === "titulo") return `<h2>${esc(b.v)}</h2>`;
@@ -920,7 +925,8 @@ function renderMemo() {
     if (b.t === "p") return `<p>${bold(b.v)}</p>`;
     if (b.t === "eq") return `<div class="eq">${b.v.map(bold).join("\n")}</div>`;
     if (b.t === "tab") return `<div class="tw"><table><thead><tr>${b.head.map((h, j) => `<th style="text-align:${b.al[j] === "l" ? "left" : "center"}">${bold(h)}</th>`).join("")}</tr></thead><tbody>${b.rows.map((r, i) => `<tr class="${b.sel && b.sel(i) ? "sel" : ""}">${r.map((c, j) => `<td style="text-align:${b.al[j] === "l" ? "left" : "right"}">${bold(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
-    if (b.t === "fig") return `<figure style="margin:8px auto;max-width:${Math.round(b.w * 100)}%">${b.v}<figcaption style="font-size:11px;color:var(--muted);text-align:center">${esc(b.cap)}</figcaption></figure>`;
+    if (b.t === "fig") return `<figure style="margin:8px auto;max-width:${Math.round(b.w * 100)}%"><figcaption style="font-size:11px;text-align:center;font-weight:600">${esc(b.cap)}</figcaption>${b.v}</figure>`;
+    if (b.t === "nota") return `<pre class="nota" style="white-space:pre-wrap;font:13px/1.5 ui-monospace,Consolas,monospace;background:#f7f9fb;border:1px solid #d9e0e7;border-radius:6px;padding:10px">${esc(b.v.join("\n"))}</pre><div class="btnrow noprint"><button class="btn sm" type="button" data-copia="1">Copiar texto para o projeto</button></div>`;
     return "";
   }).join("");
 }
@@ -973,19 +979,20 @@ async function buildDocx(blocos) {
   const body = [];
   for (const b of blocos) {
     if (b.t === "titulo") body.push(wPar(run(b.v, { b: true, sz: 24 }), { after: 120 }));
-    else if (b.t === "cab") { const cells = b.v.map(([k, v]) => wCell(3402, wPar(run(`**${k}:** ${v || ""}`, { sz: 18 })), {})); body.push(wTbl([3402, 3402, 3402], [wRow(cells.slice(0, 3)), wRow(cells.slice(3, 6))]) + wPar("", { after: 120 })); }
-    else if (b.t === "h") body.push(wPar(run(b.v, { b: true, sz: 22, color: "2b6cb0" }), { before: 220, after: 80, keep: true }));
-    else if (b.t === "p") body.push(wPar(run(b.v, { sz: 20 }), { after: 80 }));
-    else if (b.t === "eq") b.v.forEach((l, i) => body.push(wPar(run(l, { sz: 18 }), { after: i === b.v.length - 1 ? 120 : 20 })));
+    else if (b.t === "nota") b.v.forEach((l, i) => body.push(wPar(run(l, { sz: 24 }), { after: i === b.v.length - 1 ? 160 : 40 })));
+    else if (b.t === "cab") { const cells = b.v.map(([k, v]) => wCell(3402, wPar(run(`**${k}:** ${v || ""}`, { sz: 20 })), {})); body.push(wTbl([3402, 3402, 3402], [wRow(cells.slice(0, 3)), wRow(cells.slice(3, 6))]) + wPar("", { after: 120 })); }
+    else if (b.t === "h") body.push(wPar(run(b.v, { b: true, sz: 24 }), { before: 220, after: 80, keep: true }));
+    else if (b.t === "p") body.push(wPar(run(b.v, { sz: 24 }), { after: 80 }));
+    else if (b.t === "eq") b.v.forEach((l, i) => body.push(wPar(run(l, { sz: 24 }), { after: i === b.v.length - 1 ? 120 : 20 })));
     else if (b.t === "tab") {
       const nc = b.head.length, wl = b.al.map(a => a === "l" ? 2.2 : 1), sw = wl.reduce((a, x) => a + x, 0), ws = wl.map(x => Math.floor(W0 * x / sw));
-      const cell = (j, c, hd, sel) => wCell(ws[j], wPar(run(c, { sz: 16, b: hd }), { al: hd ? "center" : b.al[j] === "l" ? "left" : "right" }), { bottom: "d9e0e7", fill: hd ? "eef2f5" : sel ? "e7f0f9" : undefined });
+      const cell = (j, c, hd, sel) => wCell(ws[j], wPar(run(c, { sz: 20, b: hd }), { al: hd ? "center" : b.al[j] === "l" ? "left" : "right" }), { bottom: "d9e0e7", fill: hd ? "eef2f5" : sel ? "e7f0f9" : undefined });
       body.push(wTbl(ws, [wRow(b.head.map((h, j) => cell(j, h, true)))].concat(b.rows.map((r, i) => wRow(r.map((c, j) => cell(j, c, false, b.sel && b.sel(i))))))) + wPar("", { after: 100 }));
     } else if (b.t === "fig") {
       const vb = b.v.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/), W = +vb[1], H = +vb[2];
       const svg = b.v.replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" ').replace(/(<svg[^>]*>)/, '$1<rect width="100%" height="100%" fill="#ffffff"/>');
       imgs.push({ png: await svgToPng(svg, W, H, 2), W, H });
-      body.push(wPar(imgRun(imgs.length, Math.round(W0 * 635 * b.w)), { al: "center", keep: true }) + wPar(run(`Figura ${imgs.length} · ${b.cap}`, { sz: 18, i: true, color: "5e6b78" }), { al: "center", after: 160 }));
+      body.push(wPar(run(`Figura ${imgs.length} – ${b.cap}`, { sz: 20 }), { al: "center", keep: true }) + wPar(imgRun(imgs.length, Math.round(W0 * 635 * b.w)), { al: "center", after: 160 }));
     }
   }
   const sect = '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="850" w:right="850" w:bottom="850" w:left="850" w:header="400" w:footer="400" w:gutter="0"/></w:sectPr>';
@@ -1015,7 +1022,7 @@ async function gerarWord() {
   const m = $("memoStatus"), b = $("btnWord"); if (memoModo === "arm" ? !lastA : !last) return;
   b.disabled = true; m.className = "status"; m.textContent = "Gerando o memorial…";
   try {
-    const bytes = await buildDocx(blocosAtuais()), nome = memoModo === "rec" ? `memorial-recalque-estaca-${(st.obra || "obra").replace(/[^\w.-]+/g, "_")}-L${last.Lp}.docx` : memoModo === "arm" ? `memorial-armadura-estaca-${(ar.obra || "obra").replace(/[^\w.-]+/g, "_")}-D${ar.D}.docx` : `memorial-estaca-${(st.obra || "obra").replace(/[^\w.-]+/g, "_")}-${(st.sondagem || "SP").replace(/[^\w.-]+/g, "_")}-L${last.Lp}.docx`;
+    const bytes = await buildDocx(blocosAtuais()), nome = memoModo === "crav" ? `memorial-cravacao-estaca-${(st.obra || "obra").replace(/[^\w.-]+/g, "_")}-L${last.Lp}.docx` : memoModo === "rec" ? `memorial-recalque-estaca-${(st.obra || "obra").replace(/[^\w.-]+/g, "_")}-L${last.Lp}.docx` : memoModo === "arm" ? `memorial-armadura-estaca-${(ar.obra || "obra").replace(/[^\w.-]+/g, "_")}-D${ar.D}.docx` : `memorial-estaca-${(st.obra || "obra").replace(/[^\w.-]+/g, "_")}-${(st.sondagem || "SP").replace(/[^\w.-]+/g, "_")}-L${last.Lp}.docx`;
     const ok = await saveFile(nome, bytes, "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
     m.className = ok ? "status ok" : "status err"; m.textContent = ok ? `Memorial salvo: ${nome} — confira a pasta Downloads.` : `Download indisponível nesta visualização. Use "Imprimir / PDF" ou abra o programa pelo site ${SITE}.`;
   } catch (e) { m.className = "status err"; m.textContent = e && e.code === "declined" ? "Download cancelado." : "Não foi possível gerar o memorial: " + (e && e.message || e); }
@@ -1625,6 +1632,99 @@ function negaCalc(Lp, Qadm) {
   const Rg = (R => R)(last ? last.FS * Qadm : 2 * Qadm), K = Rg * L / (A * E) + (+cv.c3 || 0) / 1000; // repique (Chellis)
   return { P, Pm, eB, eH, eY, K, Rb, Rh, Ry, Rg, A, E };
 }
+function negaAdot(n) {
+  const c = [["Brix", n.eB], ["Hiley", n.eY]].filter(([, e]) => e > 0).sort((a, b) => a[1] - b[1]);
+  return c.length ? { nome: c[0][0], e: c[0][1] } : null;
+}
+function cravAtual() {
+  if (!last || !last.curvas) return null;
+  const cr = last.curvas.find(c => c.L === last.Lp), Q = cr ? cr.m : last.med.nor;
+  return { R: last, Q, n: negaCalc(last.Lp, Q) };
+}
+function notaProjeto(R, Q, n) {
+  const a = negaAdot(n), G = R.G, Lr = Math.max(0.5, R.Lp - Math.max(0, +st.CA || 0)), m1 = v => f(v * 1000, 1), m10 = v => f(v * 10000, 0);
+  const sec = `${G.q ? "seção quadrada " + f(st.D_mm / 10, 0) + " × " + f(st.D_mm / 10, 0) + " cm" : "seção circular Ø " + f(st.D_mm / 10, 0) + " cm"}`;
+  const L = [
+    "CONTROLE DE CRAVAÇÃO DAS ESTACAS",
+    `1. Estaca ${R.T.n.toLowerCase()}, ${sec}, carga admissível ${f(Q)} tf, comprimento previsto ${f(Lr, 2)} m${+st.CA > 0 ? ` abaixo da cota de arrasamento (ponta a ${R.Lp} m do terreno)` : ` (ponta a ${R.Lp} m do terreno)`}.`,
+    `2. Martelo de queda livre com peso W = ${f(+cv.W, 2)} tf e altura de queda h = ${f(+cv.h, 2)} m (energia por golpe W·h = ${f(+cv.W * +cv.h, 2)} tf·m), com capacete e coxim de madeira em bom estado.`,
+    a ? `3. Nega máxima de projeto: ${m10(a.e)} mm para 10 golpes (${m1(a.e)} mm por golpe), medida nos últimos 10 golpes com a altura de queda acima.` : "3. Nega de projeto: não atingida com o martelo e a altura de queda adotados. Rever o martelo, a altura de queda ou o comprimento.",
+    `4. Repique elástico esperado: ${m1(n.K)} mm. Repique muito menor que o esperado indica pouca carga mobilizada: informar o projetista.`,
+    "5. Paralisar a cravação quando a nega medida for igual ou menor que a de projeto e a estaca tiver atingido o comprimento previsto. Se a nega for atingida com comprimento muito inferior ao previsto, ou não for atingida até o comprimento previsto, consultar o projetista antes de cortar ou emendar.",
+    "6. Registrar a nega e o repique de todas as estacas no boletim de cravação (papel fixado à estaca, régua de referência apoiada fora dela e lápis riscando durante o golpe), conforme a ABNT NBR 6122:2022.",
+    "7. Qualquer mudança de martelo, altura de queda ou tipo de coxim exige o recálculo da nega. O critério deve ser confirmado por ensaio de carregamento dinâmico (ABNT NBR 13208) ou prova de carga, conforme a ABNT NBR 6122:2022."
+  ];
+  return L;
+}
+function memoBlocksCrav(R) {
+  const B = [], G = R.G, T = R.T, x = cravAtual();
+  const cab = [["Projeto", st.obra], ["Local", st.cidade], ["Edificação/pilar", st.edificacao], ["Sondagem", st.sondagem], ["Data", new Date().toLocaleDateString("pt-BR")], ["Unidades", "tf, m, mm"]];
+  B.push({ t: "titulo", v: "Memorial de cálculo — controle de cravação de estaca (nega e repique)" }, { t: "cab", v: cab });
+  if (!x) return B;
+  const { Q, n } = x, W = +cv.W, h = +cv.h, P = n.P, A = n.A, E = n.E, Lr = Math.max(0.5, R.Lp - Math.max(0, +st.CA || 0));
+  const F = (v, d) => f(v, d == null ? 2 : d), mm = v => f(v * 1000, 2), a = negaAdot(n);
+  let k = 1;
+  if (!T.cr) B.push({ t: "p", v: `**Atenção:** a estaca da aba Capacidade é "${T.n}", que não é cravada. O controle por nega vale para estacas cravadas (pré-moldada, metálica, Franki); os valores abaixo são só indicativos.` });
+  if (R.tr) B.push({ t: "p", v: "**Atenção:** a aba Capacidade está em tração; a nega é um critério de compressão e os valores abaixo são só indicativos." });
+  B.push({ t: "h", v: `${k++}. Dados` });
+  B.push({ t: "tab", head: ["Grandeza", "Valor"], al: ["l", "r"], rows: [
+    ["Estaca", `${T.n}, ${G.q ? "quadrada, lado" : "circular, Ø"} ${f(st.D_mm, 0)} mm`],
+    ["Ponta da estaca (cota abaixo do terreno)", `${R.Lp} m`],
+    ["Cota de arrasamento", `${f(+st.CA || 0, 2)} m`],
+    ["Comprimento cravado considerado, L", `${F(Lr)} m`],
+    ["Carga admissível, Qadm (média dos métodos, aba Capacidade)", `${F(Q)} tf`],
+    ["Fator de segurança global, FSg", F(R.FS, 1)],
+    ["Área da seção, A", `${f(A, 4)} m²`],
+    ["Módulo de elasticidade do concreto, E", `${f(+cv.E, 0)} GPa = ${f(E, 0)} tf/m²`],
+    ["Peso da estaca, P = p·L", `${f(n.Pm, 3)} × ${F(Lr)} = ${F(P)} tf`],
+    ["Peso do martelo, W", `${F(W)} tf`],
+    ["Altura de queda, h", `${F(h)} m`],
+    ["Energia por golpe, W·h", `${F(W * h)} tf·m`]] });
+  B.push({ t: "p", v: "A nega (e) é a penetração permanente da estaca por golpe no fim da cravação. As fórmulas dinâmicas igualam a energia do golpe ao trabalho da resistência do solo e dão a nega máxima que garante a resistência de ruptura R = FS·Qadm. O repique (K) é o deslocamento elástico da cabeça da estaca durante o golpe." });
+  B.push({ t: "h", v: `${k++}. Nega pela fórmula de Brix` });
+  B.push({ t: "eq", v: [
+    `R = FS · Qadm = ${F(+cv.FSb, 1)} × ${F(Q)} = ${F(n.Rb)} tf`,
+    `R = W²·P·h / [e·(W + P)²]   →   e = W²·P·h / [R·(W + P)²]`,
+    `e = ${F(W)}² × ${F(P)} × ${F(h)} / [${F(n.Rb)} × (${F(W)} + ${F(P)})²] = ${f(n.eB, 5)} m`,
+    `**e = ${mm(n.eB)} mm/golpe → ${f(n.eB * 10000, 0)} mm em 10 golpes**`] });
+  B.push({ t: "h", v: `${k++}. Nega pela fórmula dos Holandeses (referência)` });
+  B.push({ t: "eq", v: [
+    `R = FS · Qadm = ${F(+cv.FSh, 1)} × ${F(Q)} = ${F(n.Rh)} tf`,
+    `e = W²·h / [R·(W + P)] = ${F(W)}² × ${F(h)} / [${F(n.Rh)} × (${F(W)} + ${F(P)})] = ${f(n.eH, 5)} m`,
+    `e = ${mm(n.eH)} mm/golpe → ${f(n.eH * 10000, 0)} mm em 10 golpes`] });
+  const c2 = n.Ry * Lr / (A * E), c = (+cv.c1 || 0) / 1000 + c2 + (+cv.c3 || 0) / 1000, nn = +cv.n || 0;
+  B.push({ t: "h", v: `${k++}. Nega pela fórmula de Hiley` });
+  B.push({ t: "eq", v: [
+    `R = FS · Qadm = ${F(+cv.FSy, 1)} × ${F(Q)} = ${F(n.Ry)} tf`,
+    `R·(e + c/2) = η·W·h·(W + n²·P)/(W + P)   →   e = η·W·h·(W + n²·P) / [(W + P)·R] − c/2`,
+    `c₁ (capacete e coxim) = ${f(+cv.c1 || 0, 1)} mm;  c₂ = R·L/(A·E) = ${F(n.Ry)} × ${F(Lr)} / (${f(A, 4)} × ${f(E, 0)}) = ${mm(c2)} mm;  c₃ (solo) = ${f(+cv.c3 || 0, 1)} mm`,
+    `c = c₁ + c₂ + c₃ = ${mm(c)} mm`,
+    `e = ${F(+cv.eta || 0.75)} × ${F(W)} × ${F(h)} × (${F(W)} + ${F(nn)}² × ${F(P)}) / [(${F(W)} + ${F(P)}) × ${F(n.Ry)}] − ${f(c * 1000, 2)}/2 mm`,
+    n.eY > 0 ? `**e = ${mm(n.eY)} mm/golpe → ${f(n.eY * 10000, 0)} mm em 10 golpes**` : "**e ≤ 0: a energia do martelo não mobiliza a resistência pedida (aumentar W ou h).**"] });
+  B.push({ t: "h", v: `${k++}. Repique esperado (Chellis)` });
+  B.push({ t: "eq", v: [
+    `R = FSg · Qadm = ${F(R.FS, 1)} × ${F(Q)} = ${F(n.Rg)} tf`,
+    `K = R·L/(A·E) + c₃ = ${F(n.Rg)} × ${F(Lr)} / (${f(A, 4)} × ${f(E, 0)}) + ${f((+cv.c3 || 0) / 1000, 4)} = ${f(n.K, 5)} m`,
+    `**K = ${f(n.K * 1000, 1)} mm**`] });
+  B.push({ t: "h", v: `${k++}. Critério de cravação adotado` });
+  B.push({ t: "tab", head: ["Fórmula", "FS", "R (tf)", "Nega (mm/golpe)", "Nega em 10 golpes (mm)"], al: ["l", "r", "r", "r", "r"], rows: [
+    ["Brix", F(+cv.FSb, 1), F(n.Rb), n.eB > 0 ? mm(n.eB) : "—", n.eB > 0 ? f(n.eB * 10000, 0) : "—"],
+    ["Holandeses (referência)", F(+cv.FSh, 1), F(n.Rh), n.eH > 0 ? mm(n.eH) : "—", n.eH > 0 ? f(n.eH * 10000, 0) : "—"],
+    ["Hiley", F(+cv.FSy, 1), F(n.Ry), n.eY > 0 ? mm(n.eY) : "—", n.eY > 0 ? f(n.eY * 10000, 0) : "—"]] });
+  B.push({ t: "p", v: a
+    ? `Adota-se como nega de projeto a menor entre Brix e Hiley, que é a mais exigente: **${a.nome}, ${f(a.e * 1000, 1)} mm/golpe, isto é, ${f(a.e * 10000, 0)} mm em 10 golpes**. Repique esperado: **${f(n.K * 1000, 1)} mm**. A cravação é encerrada quando a nega medida nos últimos 10 golpes for igual ou menor que ${f(a.e * 10000, 0)} mm, com a estaca no comprimento previsto.`
+    : "Nenhuma das fórmulas de Brix e Hiley deu nega positiva: o martelo e a altura de queda adotados não mobilizam a resistência pedida." });
+  B.push({ t: "h", v: `${k++}. Nega e repique por comprimento` });
+  B.push({ t: "tab", head: ["Ponta (m)", "Qadm (tf)", "P (tf)", "Brix (mm/10 golpes)", "Hiley (mm/10 golpes)", "Adotada (mm/10 golpes)", "Repique (mm)"], al: ["r", "r", "r", "r", "r", "r", "r"],
+    sel: i => R.curvas[i] && R.curvas[i].L === R.Lp,
+    rows: R.curvas.map(cv2 => { const r = negaCalc(cv2.L, cv2.m), ad = negaAdot(r), m = e => e > 0 ? f(e * 10000, 0) : "—"; return [cv2.L, F(cv2.m), F(r.P), m(r.eB), m(r.eY), ad ? "**" + f(ad.e * 10000, 0) + "**" : "—", f(r.K * 1000, 1)]; }) });
+  B.push({ t: "h", v: `${k++}. Texto para o projeto` });
+  B.push({ t: "p", v: "Texto pronto para as notas da planta de fundações:" });
+  B.push({ t: "nota", v: notaProjeto(R, Q, n) });
+  B.push({ t: "h", v: `${k++}. Referências` });
+  B.push({ t: "p", v: "ABNT NBR 6122:2022 – Projeto e execução de fundações. ABNT NBR 13208:2007 – Estacas: ensaio de carregamento dinâmico. Velloso, D. A.; Lopes, F. R. Fundações, v. 2. Hachich, W. et al. Fundações: teoria e prática. Chellis, R. D. Pile foundations (1961)." });
+  return B;
+}
 function updateCrav() {
   if (typeof cv === "undefined" || !cv || !last || !last.curvas) return;
   const T = last.T, w = [];
@@ -1645,6 +1745,8 @@ function updateCrav() {
   $("cravWarns").innerHTML = w.map(x => `<p>${esc(x)}</p>`).join("");
   $("cravT").innerHTML = `<thead><tr><th>L (m)</th><th>Qadm (tf)</th><th>Peso da estaca (tf)</th><th>Brix (mm/10 golpes)</th><th>Holandeses (mm/10 golpes)</th><th>Hiley (mm/10 golpes)</th><th>Repique (mm)</th></tr></thead><tbody>` +
     rows.map(r => `<tr class="${r.L === Lc ? "media" : ""}"><td class="num">${r.L}</td><td class="num">${f(r.Q)}</td><td class="num">${f(r.r.P, 2)}</td><td class="num">${m10(r.r.eB)}</td><td class="num">${m10(r.r.eH)}</td><td class="num">${m10(r.r.eY)}</td><td class="num">${f(r.r.K * 1000, 1)}</td></tr>`).join("") + "</tbody>";
+  { const x = cravAtual(); $("cravNota").textContent = x ? notaProjeto(x.R, x.Q, x.n).join("\n") : ""; }
+  if (memoModo === "crav" || memoModo === "cap") renderMemo();
   $("cravTxt").innerHTML = `<p><b>Nega</b> é quanto a estaca afunda, de forma permanente, a cada golpe do martelo no fim da cravação. Em campo, marca-se um traço na estaca com uma régua apoiada fora dela, aplicam-se 10 golpes e mede-se quanto ela desceu: essa é a nega de 10 golpes (em mm).</p>
     <p><b>Por que ela indica a capacidade:</b> cada golpe entrega a energia W·h. Parte vira deformação elástica e perdas; o resto empurra a estaca contra a resistência do solo. Quanto mais o solo resiste, menos a estaca afunda. As fórmulas dinâmicas igualam essa energia ao trabalho da resistência R ao longo da nega e dão a <b>nega de projeto</b>: a penetração máxima que garante a carga de ruptura desejada.</p>
     <p><b>Como usar:</b> crave até o comprimento previsto pela aba Capacidade e meça a nega. Se a nega medida for <b>menor ou igual</b> à de projeto, a estaca atingiu a resistência e a cravação pode parar. Se for maior, continue cravando (ou emende) até atingi-la. Se a nega aparecer muito antes do comprimento previsto, desconfie de matacão ou camada dura isolada e consulte o projetista.</p>
@@ -1652,6 +1754,15 @@ function updateCrav() {
     <p><b>Limitações:</b> as fórmulas dinâmicas são aproximadas e dependem muito do martelo, do coxim e do solo; servem para padronizar e controlar a cravação. A NBR 6122:2022 pede o registro de nega e repique em todas as estacas cravadas e, conforme o porte da obra, ensaios de carregamento dinâmico (PDA, NBR 13208) ou provas de carga estática para calibrar o critério.</p>
     <p><b>Fórmulas usadas</b> (W martelo, P estaca, h queda, e nega, R ruptura):<br>Brix: R = W²·P·h / [e·(W + P)²]<br>Holandeses: R = W²·h / [e·(W + P)]<br>Hiley: R·(e + c/2) = η·W·h·(W + n²·P)/(W + P), com c = c₁ + R·L/(A·E) + c₃<br>Repique (Chellis): K = R·L/(A·E) + c₃</p>`;
 }
+async function copiaTexto(t, el) {
+  let ok = false;
+  try { await navigator.clipboard.writeText(t); ok = true; } catch (e) {
+    try { const ta = document.createElement("textarea"); ta.value = t; ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select(); ok = document.execCommand("copy"); ta.remove(); } catch (e2) { ok = false; }
+  }
+  if (el) { el.textContent = ok ? "Texto copiado." : "Não foi possível copiar: selecione o texto e use Ctrl+C."; setTimeout(() => { el.textContent = ""; }, 4000); }
+}
+$("copNota").addEventListener("click", () => copiaTexto($("cravNota").textContent, $("notaStatus")));
+$("memo").addEventListener("click", e => { const b = e.target.closest("[data-copia]"); if (!b) return; const pre = b.parentElement.previousElementSibling; copiaTexto(pre ? pre.textContent : "", $("memoStatus")); });
 updateCrav();
 /* ---------- catálogo de estacas do mercado ---------- */
 // Dados de páginas e catálogos de fabricantes (consulta em dez/2026). cap em tf (carga de serviço, estrutural).
