@@ -488,7 +488,7 @@ const $ = id => document.getElementById(id);
 const f = (x, d = 2) => (x == null || !isFinite(x)) ? "—" : Number(x).toLocaleString("pt-BR", { minimumFractionDigits: d, maximumFractionDigits: d });
 const esc = s => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const KEY = "estacas-v1";
-const VERSAO = "v1.15";
+const VERSAO = "v1.16";
 
 /* ---------- coeficientes padrão (editáveis na aba Coeficientes) ---------- */
 // g: grupo de Décourt (argila / silte = intermediário / areia); K e C em tf/m²; al = α de Aoki-Velloso em %;
@@ -922,18 +922,18 @@ function memoBlocksTudo() {
   const cab = [["Projeto", st.obra], ["Local", st.cidade], ["Edificação/pilar", st.edificacao], ["Sondagem", st.sondagem], ["Data", new Date().toLocaleDateString("pt-BR")], ["Unidades", "tf, m"]];
   const B = [{ t: "titulo", v: "Memorial de cálculo completo — estaca" }, { t: "cab", v: cab }];
   const partes = [["Capacidade de carga", memoBlocks(last, true)]];
-  if (lastA) partes.push(["Armadura da estaca", memoBlocksArm(lastA)]);
+  const semArm = /pré-moldada|metálica/i.test(last.T && last.T.n || "");
+  if (lastA && !semArm) partes.push(["Armadura da estaca", memoBlocksArm(lastA)]);
   partes.push(["Recalque", lastRc ? memoBlocksRec(lastRc) : [{ t: "p", v: "Recalque avaliado só para estaca comprimida (aba Capacidade em tração)." }]]);
   if (last.T && last.T.cr) partes.push(["Controle de cravação (nega e repique)", memoBlocksCrav(last)]);
   const sum = partes.map(([n], i) => `${"ABCDEFG"[i]}. ${n}`).join("; ");
-  B.push({ t: "p", v: `Este memorial reúne as partes: ${sum}.` + (last.T && !last.T.cr ? " A parte de cravação não se aplica: a estaca não é cravada." : "") });
+  B.push({ t: "p", v: `Este memorial reúne as partes: ${sum}.` + (last.T && !last.T.cr ? " A parte de cravação não se aplica: a estaca não é cravada." : "") + (semArm ? ` A parte de armadura não se aplica: estaca ${last.T.n.toLowerCase()} (elemento industrializado).` : "") });
   partes.forEach(([nome, bl], i) => {
     const L = "ABCDEFG"[i];
     B.push({ t: "parte", v: `Parte ${L} — ${nome}`, pb: i > 0 });
     bl.forEach(b => {
       if (b.t === "titulo" || b.t === "cab") return;
-      if (b.t === "h") B.push(Object.assign({}, b, { v: /^\d+\./.test(b.v) ? `${L}.${b.v}` : `${L}. ${b.v}` }));
-      else B.push(b);
+      B.push(b);
     });
   });
   return B;
