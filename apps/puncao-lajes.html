@@ -165,6 +165,7 @@ svg text{font-family:Arial,sans-serif}
         <label>Barras por linha Nbc<input id="Nbc" inputmode="numeric"></label>
         <label>s0 face → 1ª linha (cm)<input id="s0" inputmode="decimal"></label>
         <label>sr entre linhas (cm)<input id="sr" inputmode="decimal"></label>
+        <label class="full">Tensão de cálculo fywd<select id="fyw"><option value="fixo">Limite do item 19.5.3.3: 250 MPa (estribos) / 300 MPa (conectores)</option><option value="interp">Ampliar para h &gt; 15 cm conforme 19.4.2 (interpolação até 435 MPa em h ≥ 35 cm)</option></select></label>
         <label class="full">A punção é necessária à estabilidade global? (Asw para 50 % de FSd, 19.5.3.5)<select id="amin"><option value="sim">Sim, considerar Asw,mín</option><option value="nao">Não</option></select></label>
       </div>
       <div id="sug"></div>
@@ -199,7 +200,7 @@ svg text{font-family:Arial,sans-serif}
   </div>
   <details id="bib"><summary>Bibliografia</summary><div class="body"><ol id="bibl" style="margin:0;padding-left:20px"></ol></div></details>
 </section>
-<p class="msg" style="margin-top:20px"><b>Versão 1.3.</b> Ferramenta de apoio ao cálculo. A interpretação e a validação dos resultados são de responsabilidade do engenheiro.</p>
+<p class="msg" style="margin-top:20px"><b>Versão 1.4.</b> Ferramenta de apoio ao cálculo. A interpretação e a validação dos resultados são de responsabilidade do engenheiro.</p>
 </div>
 <script>
   var Docx = (function () {
@@ -301,7 +302,7 @@ svg text{font-family:Arial,sans-serif}
   var BARS = [5, 6.3, 8, 10, 12.5, 16, 20, 25, 32];
   var DEF = { obra: '', elem: 'P1', pos: 'int', sec: 'circ', hx: '50', hy: '40', D: '50', h: '40', cob: '5', phix: '16', sx: '20', phiy: '16', sy: '20', fck: '40',
     Nk: '1000', gf: '1,4', Mkx: '0', Mky: '0', scp: '0', ampl: 'nao', lim: 'sim',
-    tipo: 'gra', phiw: '8', Nc: '4', Nbc: '30', s0: '16', sr: '25', amin: 'sim', mc: 'beta', phic: '16', nccp: '25', acoc: '50', tab: 'dados' };
+    tipo: 'gra', phiw: '8', Nc: '4', Nbc: '30', s0: '16', sr: '25', amin: 'sim', fyw: 'fixo', mc: 'beta', phic: '16', nccp: '25', acoc: '50', tab: 'dados' };
   var FIELDS = Object.keys(DEF).filter(function (k) { return k !== 'tab'; });
   var BIBLIO = [
     'ABNT. NBR 6118:2023 Emenda 1:2026 (NBR 6118:2026) – Projeto de estruturas de concreto. Rio de Janeiro: ABNT, 2026. Item 19.5 – Dimensionamento de lajes à punção.',
@@ -388,9 +389,9 @@ svg text{font-family:Arial,sans-serif}
     return o;
   }
 
-  function fywdCalc(tipo, h) {
+  function fywdCalc(tipo, h, modo) {
     var ini = tipo === 'con' ? 300 : tipo === 'est' ? 250 : 200, max = tipo === 'gra' ? 200 : 435;
-    if (h <= 15) return ini;
+    if (h <= 15 || modo !== 'interp') return ini;
     return Math.min(max, ini + (435 - ini) * Math.min(1, (h - 15) / 20));
   }
 
@@ -436,7 +437,8 @@ svg text{font-family:Arial,sans-serif}
     // armadura de punção
     var A = { tipo: st.tipo, phi: num(st.phiw), Nc: Math.round(num(st.Nc)), Nbc: Math.round(num(st.Nbc)), s0: num(st.s0), sr: num(st.sr), amin: st.amin === 'sim' };
     R.A = A;
-    A.fywd = fywdCalc(A.tipo, h);
+    A.fywyModo = st.fyw === 'interp' ? 'interp' : 'fixo';
+    A.fywd = fywdCalc(A.tipo, h, A.fywyModo);
     A.s0max = 0.5 * d; A.srmax = 0.75 * d;
     A.usa = R.precisa || A.amin;
     A.ok = A.Nc > 0 && A.Nbc > 0 && A.s0 > 0 && A.sr > 0 && A.phi > 0;
@@ -781,7 +783,7 @@ svg text{font-family:Arial,sans-serif}
       ['Situação', R.okC1 ? 'τSd ≤ τRd1: armadura de punção dispensada' : 'τSd > τRd1: armadura de punção necessária', '']]));
     if (A.usa && A.ok) {
       b += H1('Armadura de punção');
-      b += P('τSd ≤ τRd3 = 0,10·(1 + √(20/d))·(100·ρ·fck)^(1/3) + 0,10·σcp + 1,5·(d/sr)·Asw·fywd·sen α/(u·d), com armadura vertical (α = 90°), sr ≤ 0,75d e s0 ≤ 0,5d (19.5.3.3). ' + (A.tipo === 'gra' ? 'Para grampos adotou-se fywd = 200 MPa, critério conservador sem previsão explícita na norma.' : 'fywd ≤ ' + (A.tipo === 'con' ? '300 MPa para conectores' : '250 MPa para estribos') + ' em lajes de até 15 cm, interpolado linearmente até 435 MPa em lajes com 35 cm ou mais (19.4.2).') +
+      b += P('τSd ≤ τRd3 = 0,10·(1 + √(20/d))·(100·ρ·fck)^(1/3) + 0,10·σcp + 1,5·(d/sr)·Asw·fywd·sen α/(u·d), com armadura vertical (α = 90°), sr ≤ 0,75d e s0 ≤ 0,5d (19.5.3.3). ' + (A.tipo === 'gra' ? 'Para grampos adotou-se fywd = 200 MPa, critério conservador sem previsão explícita na norma.' : (A.fywyModo === 'interp' && R.h > 15 ? 'fywd ≤ ' + (A.tipo === 'con' ? '300 MPa para conectores' : '250 MPa para estribos') + ' (19.5.3.3), ampliado para laje com h > 15 cm conforme 19.4.2, por interpolação linear até 435 MPa em lajes com 35 cm ou mais: fywd = ' + f(A.fywd, 0) + ' MPa.' : 'fywd = ' + (A.tipo === 'con' ? '300 MPa para conectores' : '250 MPa para estribos') + ' de aço CA-50 ou CA-60, limite do item 19.5.3.3' + (R.h > 15 ? ', sem a ampliação permitida para lajes com mais de 15 cm (a favor da segurança).' : '.'))) +
         (A.amin ? ' Como a resistência à punção é necessária à estabilidade global, a armadura deve equilibrar no mínimo 50 % de FSd (19.5.3.5): Asw,mín = FSd·sr/(3·d·fywd).' : ''));
       b += D.tabelaMem([['Tipo', tipoTxt(A.tipo), ''], ['fywd', f(A.fywd, 0), 'MPa'], ['s0 (face do pilar à 1ª linha)', f(A.s0, 1), 'cm'], ['sr (entre linhas)', f(A.sr, 1), 'cm'],
         ['Linhas de contorno Nc', String(A.Nc), ''], ['Barras por linha Nbc', String(A.Nbc), ''], ['τc = 0,10·(1 + √(20/d))·(100ρ·fck)^(1/3) + 0,10·σcp', f(R.tc3, 3), 'MPa'], ['Asw,nec = (τSd − τc)·u·sr/(1,5·fywd)', f(A.nec, 2), 'cm²'],
