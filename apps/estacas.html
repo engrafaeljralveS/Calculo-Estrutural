@@ -388,7 +388,7 @@ textarea.cola{width:100%;min-height:80px;font:12px var(--f-mono);border:1px soli
 
   <section class="tabp" id="pMemo" hidden>
     <div class="btnrow noprint" style="justify-content:center;margin-bottom:6px">
-      <div class="tabs" role="group" aria-label="Memorial" style="border:0"><button class="btn sm primary" type="button" data-memo="cap">Capacidade de carga</button><button class="btn sm" type="button" data-memo="arm">Armadura</button><button class="btn sm" type="button" data-memo="rec">Recalque</button><button class="btn sm" type="button" data-memo="crav">Cravação (nega e repique)</button></div>
+      <div class="tabs" role="group" aria-label="Memorial" style="border:0"><button class="btn sm primary" type="button" data-memo="cap">Capacidade de carga</button><button class="btn sm" type="button" data-memo="arm">Armadura</button><button class="btn sm" type="button" data-memo="rec">Recalque</button><button class="btn sm" type="button" data-memo="crav">Cravação (nega e repique)</button><button class="btn sm" type="button" data-memo="tudo">Memorial completo</button></div>
     </div>
     <div class="btnrow noprint" style="justify-content:center;margin-bottom:10px">
       <button class="btn primary" type="button" id="btnWord">Gerar memorial Word</button>
@@ -488,7 +488,7 @@ const $ = id => document.getElementById(id);
 const f = (x, d = 2) => (x == null || !isFinite(x)) ? "—" : Number(x).toLocaleString("pt-BR", { minimumFractionDigits: d, maximumFractionDigits: d });
 const esc = s => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const KEY = "estacas-v1";
-const VERSAO = "v1.13";
+const VERSAO = "v1.14";
 
 /* ---------- coeficientes padrão (editáveis na aba Coeficientes) ---------- */
 // g: grupo de Décourt (argila / silte = intermediário / areia); K e C em tf/m²; al = α de Aoki-Velloso em %;
@@ -916,11 +916,33 @@ function memoBlocks(R) {
 }
 const bold = s => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/_SPT/g, "<sub>SPT</sub>");
 let memoModo = "cap";
-const blocosAtuais = () => memoModo === "crav" ? (last ? memoBlocksCrav(last) : []) : memoModo === "arm" ? (lastA ? memoBlocksArm(lastA) : []) : memoModo === "rec" ? (lastRc ? memoBlocksRec(lastRc) : [{ t: "p", v: "Recalque avaliado só para estaca comprimida (aba Capacidade em tração)." }]) : (last ? memoBlocks(last) : []);
+function memoBlocksTudo() {
+  if (!last) return [];
+  const cab = [["Projeto", st.obra], ["Local", st.cidade], ["Edificação/pilar", st.edificacao], ["Sondagem", st.sondagem], ["Data", new Date().toLocaleDateString("pt-BR")], ["Unidades", "tf, m"]];
+  const B = [{ t: "titulo", v: "Memorial de cálculo completo — estaca" }, { t: "cab", v: cab }];
+  const partes = [["Capacidade de carga", memoBlocks(last)]];
+  if (lastA) partes.push(["Armadura da estaca", memoBlocksArm(lastA)]);
+  partes.push(["Recalque", lastRc ? memoBlocksRec(lastRc) : [{ t: "p", v: "Recalque avaliado só para estaca comprimida (aba Capacidade em tração)." }]]);
+  if (last.T && last.T.cr) partes.push(["Controle de cravação (nega e repique)", memoBlocksCrav(last)]);
+  const sum = partes.map(([n], i) => `${"ABCDEFG"[i]}. ${n}`).join("; ");
+  B.push({ t: "p", v: `Este memorial reúne as partes: ${sum}.` + (last.T && !last.T.cr ? " A parte de cravação não se aplica: a estaca não é cravada." : "") });
+  partes.forEach(([nome, bl], i) => {
+    const L = "ABCDEFG"[i];
+    B.push({ t: "parte", v: `Parte ${L} — ${nome}`, pb: i > 0 });
+    bl.forEach(b => {
+      if (b.t === "titulo" || b.t === "cab") return;
+      if (b.t === "h") B.push(Object.assign({}, b, { v: /^\d+\./.test(b.v) ? `${L}.${b.v}` : `${L}. ${b.v}` }));
+      else B.push(b);
+    });
+  });
+  return B;
+}
+const blocosAtuais = () => memoModo === "tudo" ? memoBlocksTudo() : memoModo === "crav" ? (last ? memoBlocksCrav(last) : []) : memoModo === "arm" ? (lastA ? memoBlocksArm(lastA) : []) : memoModo === "rec" ? (lastRc ? memoBlocksRec(lastRc) : [{ t: "p", v: "Recalque avaliado só para estaca comprimida (aba Capacidade em tração)." }]) : (last ? memoBlocks(last) : []);
 function renderMemo() {
   $("memo").innerHTML = blocosAtuais().map(b => {
     if (b.t === "titulo") return `<h2>${esc(b.v)}</h2>`;
     if (b.t === "cab") return `<div class="cab">${b.v.map(([k, v]) => `<div><b>${k}:</b> ${esc(v || "")}</div>`).join("")}</div>`;
+    if (b.t === "parte") return `<h2 style="margin-top:28px;border-top:2px solid #d9e0e7;padding-top:14px">${esc(b.v)}</h2>`;
     if (b.t === "h") return `<h3>${esc(b.v)}</h3>`;
     if (b.t === "p") return `<p>${bold(b.v)}</p>`;
     if (b.t === "eq") return `<div class="eq">${b.v.map(bold).join("\n")}</div>`;
@@ -960,7 +982,7 @@ function zipStore(files) {
   const all = chunks.concat(cd, [new Uint8Array(end.buffer)]), out = new Uint8Array(all.reduce((a, b) => a + b.length, 0));
   let q = 0; all.forEach(b => { out.set(b, q); q += b.length; }); return out;
 }
-const wPar = (runs, o = {}) => `<w:p><w:pPr>${o.keep ? '<w:keepNext/>' : ''}<w:spacing w:before="${o.before || 0}" w:after="${o.after || 0}"/><w:jc w:val="${o.al || 'left'}"/></w:pPr>${runs}</w:p>`;
+const wPar = (runs, o = {}) => `<w:p><w:pPr>${o.keep ? '<w:keepNext/>' : ''}${o.pb ? '<w:pageBreakBefore/>' : ''}<w:spacing w:before="${o.before || 0}" w:after="${o.after || 0}"/><w:jc w:val="${o.al || 'left'}"/></w:pPr>${runs}</w:p>`;
 function wCell(w, content, o = {}) {
   const bd = o.bottom ? `<w:tcBorders><w:bottom w:val="single" w:sz="4" w:space="0" w:color="${o.bottom}"/></w:tcBorders>` : '';
   return `<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/>${o.span ? `<w:gridSpan w:val="${o.span}"/>` : ''}${bd}${o.fill ? `<w:shd w:val="clear" w:color="auto" w:fill="${o.fill}"/>` : ''}<w:vAlign w:val="center"/></w:tcPr>${content}</w:tc>`;
@@ -979,6 +1001,7 @@ async function buildDocx(blocos) {
   const body = [];
   for (const b of blocos) {
     if (b.t === "titulo") body.push(wPar(run(b.v, { b: true, sz: 24 }), { after: 120 }));
+    else if (b.t === "parte") body.push(wPar(run(b.v, { b: true, sz: 24 }), { before: b.pb ? 0 : 240, after: 120, keep: true, pb: !!b.pb }));
     else if (b.t === "nota") b.v.forEach((l, i) => body.push(wPar(run(l, { sz: 24 }), { after: i === b.v.length - 1 ? 160 : 40 })));
     else if (b.t === "cab") { const cells = b.v.map(([k, v]) => wCell(3402, wPar(run(`**${k}:** ${v || ""}`, { sz: 20 })), {})); body.push(wTbl([3402, 3402, 3402], [wRow(cells.slice(0, 3)), wRow(cells.slice(3, 6))]) + wPar("", { after: 120 })); }
     else if (b.t === "h") body.push(wPar(run(b.v, { b: true, sz: 24 }), { before: 220, after: 80, keep: true }));
@@ -1022,7 +1045,7 @@ async function gerarWord() {
   const m = $("memoStatus"), b = $("btnWord"); if (memoModo === "arm" ? !lastA : !last) return;
   b.disabled = true; m.className = "status"; m.textContent = "Gerando o memorial…";
   try {
-    const bytes = await buildDocx(blocosAtuais()), nome = memoModo === "crav" ? `memorial-cravacao-estaca-${(st.obra || "obra").replace(/[^\w.-]+/g, "_")}-L${last.Lp}.docx` : memoModo === "rec" ? `memorial-recalque-estaca-${(st.obra || "obra").replace(/[^\w.-]+/g, "_")}-L${last.Lp}.docx` : memoModo === "arm" ? `memorial-armadura-estaca-${(ar.obra || "obra").replace(/[^\w.-]+/g, "_")}-D${ar.D}.docx` : `memorial-estaca-${(st.obra || "obra").replace(/[^\w.-]+/g, "_")}-${(st.sondagem || "SP").replace(/[^\w.-]+/g, "_")}-L${last.Lp}.docx`;
+    const bytes = await buildDocx(blocosAtuais()), nome = memoModo === "tudo" ? `memorial-completo-estaca-${(st.obra || "obra").replace(/[^\w.-]+/g, "_")}-${(st.sondagem || "SP").replace(/[^\w.-]+/g, "_")}-L${last.Lp}.docx` : memoModo === "crav" ? `memorial-cravacao-estaca-${(st.obra || "obra").replace(/[^\w.-]+/g, "_")}-L${last.Lp}.docx` : memoModo === "rec" ? `memorial-recalque-estaca-${(st.obra || "obra").replace(/[^\w.-]+/g, "_")}-L${last.Lp}.docx` : memoModo === "arm" ? `memorial-armadura-estaca-${(ar.obra || "obra").replace(/[^\w.-]+/g, "_")}-D${ar.D}.docx` : `memorial-estaca-${(st.obra || "obra").replace(/[^\w.-]+/g, "_")}-${(st.sondagem || "SP").replace(/[^\w.-]+/g, "_")}-L${last.Lp}.docx`;
     const ok = await saveFile(nome, bytes, "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
     m.className = ok ? "status ok" : "status err"; m.textContent = ok ? `Memorial salvo: ${nome} — confira a pasta Downloads.` : `Download indisponível nesta visualização. Use "Imprimir / PDF" ou abra o programa pelo site ${SITE}.`;
   } catch (e) { m.className = "status err"; m.textContent = e && e.code === "declined" ? "Download cancelado." : "Não foi possível gerar o memorial: " + (e && e.message || e); }
