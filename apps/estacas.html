@@ -488,7 +488,7 @@ const $ = id => document.getElementById(id);
 const f = (x, d = 2) => (x == null || !isFinite(x)) ? "—" : Number(x).toLocaleString("pt-BR", { minimumFractionDigits: d, maximumFractionDigits: d });
 const esc = s => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const KEY = "estacas-v1";
-const VERSAO = "v1.14";
+const VERSAO = "v1.15";
 
 /* ---------- coeficientes padrão (editáveis na aba Coeficientes) ---------- */
 // g: grupo de Décourt (argila / silte = intermediário / areia); K e C em tf/m²; al = α de Aoki-Velloso em %;
@@ -813,7 +813,7 @@ function svgCurvas(R) {
 }
 
 /* ---------- memorial (blocos usados na tela e no Word) ---------- */
-function memoBlocks(R) {
+function memoBlocks(R, semCrav) {
   const B = [], G = R.G, T = R.T, o = R.out, Ld = R.lay, tr = R.tr;
   const cab = [["Projeto", st.obra], ["Local", st.cidade], ["Edificação/pilar", st.edificacao], ["Sondagem", st.sondagem], ["Data", new Date().toLocaleDateString("pt-BR")], ["Unidades", "tf, m"]];
   B.push({ t: "titulo", v: "Memorial de cálculo — capacidade de carga de estaca (SPT)" }, { t: "cab", v: cab });
@@ -903,14 +903,15 @@ function memoBlocks(R) {
   B.push({ t: "fig", v: svgBarras(R), cap: "Ruptura por método: atrito (azul) + ponta (laranja); traço verde = Qadm da norma.", w: 1 });
   B.push({ t: "fig", v: svgPerfil(R), cap: "Perfil de sondagem e estaca.", w: 0.5 });
   B.push({ t: "fig", v: svgCurvas(R), cap: "Qadm (norma) × comprimento: " + METODOS.map(([, nm], i) => `${nm} (${["roxo", "azul", "verde", "marrom", "vermelho"][i]})`).join(", ") + "; média tracejada.", w: 0.9 });
-  if (R.T.cr && !R.tr && typeof cv !== "undefined" && cv) { const cr = R.curvas && R.curvas.find(c => c.L === R.Lp), Q = cr ? cr.m : R.med.nor, n = negaCalc(R.Lp, Q), m10 = e => e > 0 ? f(e * 10000, 0) + " mm" : "não atingida";
-    B.push({ t: "h", v: `${hn++}. Controle de cravação (nega e repique)` });
-    B.push({ t: "p", v: `Critério de paralisação para L = ${R.Lp} m e Qadm = ${f(Q)} tf. Martelo W = ${f(+cv.W, 2)} tf, queda h = ${f(+cv.h, 2)} m, peso da estaca P = ${f(n.P, 2)} tf (${f(n.Pm, 3)} tf/m), E = ${f(+cv.E, 0)} GPa. Nega é a penetração permanente por golpe; em campo, mede-se nos últimos 10 golpes e a cravação para quando a medida for igual ou menor que a de projeto.` });
-    B.push({ t: "tab", head: ["Fórmula", "Expressão", "R (tf)", "Nega (mm/golpe)", "Nega (10 golpes)"], al: ["l", "l", "r", "r", "r"], rows: [
-      ["Brix", "R = W²·P·h / [e·(W+P)²]", f(n.Rb), n.eB > 0 ? f(n.eB * 1000, 2) : "—", m10(n.eB)],
-      ["Holandeses", "R = W²·h / [e·(W+P)]", f(n.Rh), n.eH > 0 ? f(n.eH * 1000, 2) : "—", m10(n.eH)],
-      ["Hiley", "R·(e + c/2) = η·W·h·(W + n²P)/(W+P)", f(n.Ry), n.eY > 0 ? f(n.eY * 1000, 2) : "—", m10(n.eY)]] });
-    B.push({ t: "p", v: `Fatores de segurança: Brix ${f(+cv.FSb, 1)}, Holandeses ${f(+cv.FSh, 1)}, Hiley ${f(+cv.FSy, 1)} (η = ${f(+cv.eta, 2)}, n = ${f(+cv.n, 2)}, c₁ = ${f(+cv.c1, 1)} mm, c₃ = ${f(+cv.c3, 1)} mm). Repique esperado (Chellis) com R = ${f(n.Rg)} tf: K = R·L/(A·E) + c₃ = **${f(n.K * 1000, 1)} mm**. ${(() => { const a = negaAdot(n); return a ? `**Nega de projeto adotada (menor entre Brix e Hiley): ${f(a.e * 1000, 1)} mm/golpe = ${f(a.e * 10000, 0)} mm em 10 golpes (${a.nome}).**` : ""; })()} O cálculo completo está no memorial de cravação. As fórmulas dinâmicas são indicativas; registrar nega e repique em todas as estacas e calibrar o critério com ensaio de carregamento dinâmico (NBR 13208) ou prova de carga, conforme a NBR 6122:2022.` }); }
+  if (!semCrav && R.T.cr && !R.tr && typeof cv !== "undefined" && cv) {
+    const n0 = hn++;
+    B.push({ t: "h", v: `${n0}. Controle de cravação (nega e repique)` });
+    memoBlocksCrav(R).forEach(b => {
+      if (b.t === "titulo" || b.t === "cab") return;
+      if (b.t === "h") B.push(Object.assign({}, b, { v: b.v.replace(/^(\d+)\./, `${n0}.$1.`) }));
+      else B.push(b);
+    });
+  }
   B.push({ t: "p", v: "Referências: NBR 6122:2022 (item 6.2.1.2.1); Aoki e Velloso (1975); Décourt e Quaresma (1978) e Décourt (1996); Teixeira (1996); P.P.C. Velloso (1981); Alonso (1996). Coeficientes conforme a aba Coeficientes do aplicativo Estacas " + VERSAO + "." });
   return B;
 }
@@ -920,7 +921,7 @@ function memoBlocksTudo() {
   if (!last) return [];
   const cab = [["Projeto", st.obra], ["Local", st.cidade], ["Edificação/pilar", st.edificacao], ["Sondagem", st.sondagem], ["Data", new Date().toLocaleDateString("pt-BR")], ["Unidades", "tf, m"]];
   const B = [{ t: "titulo", v: "Memorial de cálculo completo — estaca" }, { t: "cab", v: cab }];
-  const partes = [["Capacidade de carga", memoBlocks(last)]];
+  const partes = [["Capacidade de carga", memoBlocks(last, true)]];
   if (lastA) partes.push(["Armadura da estaca", memoBlocksArm(lastA)]);
   partes.push(["Recalque", lastRc ? memoBlocksRec(lastRc) : [{ t: "p", v: "Recalque avaliado só para estaca comprimida (aba Capacidade em tração)." }]]);
   if (last.T && last.T.cr) partes.push(["Controle de cravação (nega e repique)", memoBlocksCrav(last)]);
