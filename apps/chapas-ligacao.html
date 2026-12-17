@@ -42,7 +42,7 @@ label{font-size:13px;color:var(--mut);display:block}.row{display:flex;flex-wrap:
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
 <div class="band">
-<h1>Chapas de Ligação · v1.1</h1>
+<h1>Chapas de Ligação · v1.2</h1>
 <div class="tabs" role="tablist"><button role="tab" data-t="tab-calc" aria-selected="true">Cálculo</button><button role="tab" data-t="tab-teo" aria-selected="false">Teoria e roteiro</button></div>
 <section class="pane" id="tab-calc">
 
@@ -108,7 +108,10 @@ tr.selrow td{background:var(--acs)}
  <h2>Interface chapa–banzo (von Mises)</h2>
  <table class="stack"><thead><tr><th>Item</th><th>Valor</th><th>Limite</th><th>Aproveitamento</th></tr></thead><tbody id="int"></tbody></table>
 
-<div class="row"><button class="p" id="cp">Copiar resultados em texto</button><span id="cpm" class="note" style="align-self:center"></span></div>
+<h2>Memorial de cálculo</h2>
+<div class="grid"><div><label for="memObra">Obra / projeto</label><input id="memObra" placeholder="opcional"></div><div><label for="memElem">Ligação / nó</label><input id="memElem" placeholder="Ex.: Nó L1 – treliça T1"></div></div>
+<div class="row"><button class="p" id="memo">Gerar memorial de cálculo (Word)</button><button id="cp">Copiar resultados em texto</button><span id="cpm" class="note" style="align-self:center"></span><span id="memMsg" class="note" style="align-self:center" role="status" aria-live="polite"></span></div>
+<p class="note">O memorial traz os dados, o desenho dos esforços, o desenho cotado da chapa para cada barra, as fórmulas com os valores substituídos, as tabelas de verificação, a interface com o banzo e o resumo.</p>
 <p class="note">A teoria, os itens da NBR 8800 usados e o roteiro passo a passo estão na aba “Teoria e roteiro”.</p>
 </section>
 <section class="pane" id="tab-teo" hidden>
@@ -217,6 +220,99 @@ tr.selrow td{background:var(--acs)}
 </div>
 </section>
 </div>
+<script>
+  var Docx = (function () {
+    var enc = new TextEncoder();
+    var CRC = (function () { var t = [], n, k, c; for (n = 0; n < 256; n++) { c = n; for (k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+    function crc32(b) { var c = 0xFFFFFFFF; for (var i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+    function zip(files) { // armazenamento sem compressão
+      var parts = [], cen = [], off = 0;
+      function u16(v) { return [v & 255, (v >>> 8) & 255]; }
+      function u32(v) { return [v & 255, (v >>> 8) & 255, (v >>> 16) & 255, (v >>> 24) & 255]; }
+      files.forEach(function (fl) {
+        var nm = enc.encode(fl.name), data = typeof fl.data === 'string' ? enc.encode(fl.data) : fl.data, crc = crc32(data);
+        var hdr = [0x50, 0x4b, 3, 4].concat(u16(20), u16(0x0800), u16(0), u16(0), u16(0x21), u32(crc), u32(data.length), u32(data.length), u16(nm.length), u16(0));
+        parts.push(new Uint8Array(hdr), nm, data);
+        cen.push({ nm: nm, crc: crc, len: data.length, off: off });
+        off += hdr.length + nm.length + data.length;
+      });
+      var cs = off, cparts = [];
+      cen.forEach(function (e) {
+        var h = [0x50, 0x4b, 1, 2].concat(u16(20), u16(20), u16(0x0800), u16(0), u16(0), u16(0x21), u32(e.crc), u32(e.len), u32(e.len), u16(e.nm.length), u16(0), u16(0), u16(0), u16(0), u32(0), u32(e.off));
+        cparts.push(new Uint8Array(h), e.nm); off += h.length + e.nm.length;
+      });
+      var end = new Uint8Array([0x50, 0x4b, 5, 6].concat(u16(0), u16(0), u16(files.length), u16(files.length), u32(off - cs), u32(cs), u16(0)));
+      return new Blob(parts.concat(cparts, [end]), { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+    }
+    function x(s) { return String(s).replace(/[&<>]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]; }); }
+    function run(t, o) {
+      o = o || {};
+      return '<w:r><w:rPr>' + (o.b ? '<w:b/>' : '') + (o.i ? '<w:i/>' : '') + (o.sz ? '<w:sz w:val="' + o.sz + '"/>' : '') + (o.color ? '<w:color w:val="' + o.color + '"/>' : '') +
+        '</w:rPr><w:t xml:space="preserve">' + x(t) + '</w:t></w:r>';
+    }
+    function p(t, o) {
+      o = o || {};
+      return '<w:p><w:pPr>' + (o.style ? '<w:pStyle w:val="' + o.style + '"/>' : '') + (o.keep ? '<w:keepNext/>' : '') +
+        (o.jc ? '<w:jc w:val="' + o.jc + '"/>' : '') + '</w:pPr>' + (t === '' ? '' : run(t, o)) + '</w:p>';
+    }
+    function cell(t, w, o) {
+      o = o || {};
+      return '<w:tc><w:tcPr><w:tcW w:w="' + w + '" w:type="dxa"/>' + (o.span ? '<w:gridSpan w:val="' + o.span + '"/>' : '') +
+        (o.fill ? '<w:shd w:val="clear" w:color="auto" w:fill="' + o.fill + '"/>' : '') + '</w:tcPr>' +
+        '<w:p><w:pPr><w:spacing w:before="20" w:after="20"/>' + (o.jc ? '<w:jc w:val="' + o.jc + '"/>' : '') + '</w:pPr>' + run(t, { b: o.b, sz: 20 }) + '</w:p></w:tc>';
+    }
+    // rows: [titulo] = subtítulo; [rótulo, valor, unidade]
+    function tabelaMem(rows) {
+      var W = [5300, 2300, 2038], out = '<w:tbl><w:tblPr><w:tblStyle w:val="TableGrid"/><w:tblW w:w="9638" w:type="dxa"/><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid>' +
+        W.map(function (w) { return '<w:gridCol w:w="' + w + '"/>'; }).join('') + '</w:tblGrid>';
+      rows.forEach(function (r) {
+        if (r.length === 1) out += '<w:tr><w:trPr><w:cantSplit/></w:trPr>' + cell(r[0], 9638, { span: 3, fill: 'E7ECF3', b: true }) + '</w:tr>';
+        else out += '<w:tr><w:trPr><w:cantSplit/></w:trPr>' + cell(r[0], W[0]) + cell(r[1], W[1], { jc: 'right' }) + cell(r[2] || '', W[2]) + '</w:tr>';
+      });
+      return out + '</w:tbl>' + p('');
+    }
+    function tabelaGrade(head, rows, W) {
+      var tot = W.reduce(function (a, b) { return a + b; }, 0);
+      var out = '<w:tbl><w:tblPr><w:tblStyle w:val="TableGrid"/><w:tblW w:w="' + tot + '" w:type="dxa"/><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid>' +
+        W.map(function (w) { return '<w:gridCol w:w="' + w + '"/>'; }).join('') + '</w:tblGrid>';
+      if (head) out += '<w:tr><w:trPr><w:tblHeader/></w:trPr>' + head.map(function (h, i) { return cell(h, W[i], { fill: 'E7ECF3', b: true }); }).join('') + '</w:tr>';
+      rows.forEach(function (r) { out += '<w:tr><w:trPr><w:cantSplit/></w:trPr>' + r.map(function (v, i) { return cell(v, W[i], { jc: i ? 'right' : '' }); }).join('') + '</w:tr>'; });
+      return out + '</w:tbl>' + p('');
+    }
+    var NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"';
+    function build(body, rodape, imgs) {
+      imgs = imgs || [];
+      var doc = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ' + NS + '><w:body>' + body +
+        '<w:sectPr><w:footerReference w:type="default" r:id="rId2"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr></w:body></w:document>';
+      var styles = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles ' + NS + '>' +
+        '<w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Calibri"/><w:sz w:val="24"/><w:lang w:val="pt-BR"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="100" w:line="264" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>' +
+        '<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style>' +
+        '<w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:after="60"/></w:pPr><w:rPr><w:b/><w:sz w:val="24"/><w:color w:val="000000"/></w:rPr></w:style>' +
+        '<w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:pPr><w:keepNext/><w:pBdr><w:bottom w:val="single" w:sz="6" w:space="2" w:color="000000"/></w:pBdr><w:spacing w:before="320" w:after="120"/><w:outlineLvl w:val="0"/></w:pPr><w:rPr><w:b/><w:sz w:val="24"/><w:color w:val="000000"/></w:rPr></w:style>' +
+        '<w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:pPr><w:keepNext/><w:spacing w:before="200" w:after="80"/><w:outlineLvl w:val="1"/></w:pPr><w:rPr><w:b/><w:sz w:val="24"/><w:color w:val="000000"/></w:rPr></w:style>' +
+        '<w:style w:type="table" w:default="1" w:styleId="TableNormal"><w:name w:val="Normal Table"/><w:tblPr><w:tblCellMar><w:left w:w="100" w:type="dxa"/><w:right w:w="100" w:type="dxa"/></w:tblCellMar></w:tblPr></w:style>' +
+        '<w:style w:type="table" w:styleId="TableGrid"><w:name w:val="Table Grid"/><w:basedOn w:val="TableNormal"/><w:tblPr><w:tblBorders>' +
+        ['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map(function (b) { return '<w:' + b + ' w:val="single" w:sz="4" w:space="0" w:color="B8C0CC"/>'; }).join('') + '</w:tblBorders></w:tblPr></w:style></w:styles>';
+      var foot = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:ftr ' + NS + '><w:p><w:pPr><w:pBdr><w:top w:val="single" w:sz="4" w:space="4" w:color="B8C0CC"/></w:pBdr><w:tabs><w:tab w:val="right" w:pos="9638"/></w:tabs></w:pPr>' +
+        run(rodape, { sz: 16, color: '000000' }) + '<w:r><w:rPr><w:sz w:val="16"/><w:color w:val="000000"/></w:rPr><w:tab/><w:t xml:space="preserve">Página </w:t></w:r>' +
+        '<w:r><w:rPr><w:sz w:val="16"/><w:color w:val="000000"/></w:rPr><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:rPr><w:sz w:val="16"/><w:color w:val="000000"/></w:rPr><w:instrText xml:space="preserve"> PAGE </w:instrText></w:r><w:r><w:rPr><w:sz w:val="16"/><w:color w:val="000000"/></w:rPr><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:rPr><w:sz w:val="16"/><w:color w:val="000000"/></w:rPr><w:t>1</w:t></w:r><w:r><w:rPr><w:sz w:val="16"/><w:color w:val="000000"/></w:rPr><w:fldChar w:fldCharType="end"/></w:r></w:p></w:ftr>';
+      var H = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+      var R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+      return zip([
+        { name: '[Content_Types].xml', data: H + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/>' +
+          '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/></Types>' },
+        { name: '_rels/.rels', data: H + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="' + R + '/officeDocument" Target="word/document.xml"/></Relationships>' },
+        { name: 'word/_rels/document.xml.rels', data: H + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="' + R + '/styles" Target="styles.xml"/><Relationship Id="rId2" Type="' + R + '/footer" Target="footer1.xml"/>' + imgs.map(function (m, i) { return '<Relationship Id="rIdImg' + (i + 1) + '" Type="' + R + '/image" Target="media/' + m.name + '"/>'; }).join('') + '</Relationships>' },
+        { name: 'word/document.xml', data: doc }, { name: 'word/styles.xml', data: styles }, { name: 'word/footer1.xml', data: foot }
+      ].concat(imgs.map(function (m) { return { name: 'word/media/' + m.name, data: m.bytes }; })));
+    }
+    function img(m, leg) {
+      return p(leg, { jc: 'center', sz: 20, keep: true }) + '<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="20" w:after="120"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="' + m.cx + '" cy="' + m.cy + '"/><wp:docPr id="' + m.n + '" name="Figura ' + m.n + '"/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="' + m.n + '" name="' + m.name + '"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rIdImg' + m.n + '"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="' + m.cx + '" cy="' + m.cy + '"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>';
+    }
+    return { img: img, p: p, h1: function (t) { return p(t, { style: 'Heading1' }); }, h2: function (t) { return p(t, { style: 'Heading2' }); }, tabelaMem: tabelaMem, tabelaGrade: tabelaGrade, build: build };
+  })();
+
+</script>
 <script>{
 const G=[['fy','f<sub>y</sub> (MPa)',250],['fu','f<sub>u</sub> (MPa)',400],['E','E (MPa)',200000],['fw','f<sub>w</sub> eletrodo (MPa)',485],['t','Espessura t (mm)',6.35],['Li','L<sub>int</sub> chapa no banzo (mm)',200],['ai','a solda interface (mm)',5],['e','Excentricidade e (mm)',0]];
 const P={
@@ -357,6 +453,113 @@ document.getElementById('tab-calc').addEventListener('input',calc);
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));document.querySelectorAll('.pane').forEach(p=>p.hidden=p.id!==b.dataset.t);if(b.dataset.t==='tab-calc'){draw();drawDet()}});
 document.getElementById('cp').onclick=()=>{navigator.clipboard.writeText(txt).then(()=>document.getElementById('cpm').textContent='Copiado.').catch(()=>document.getElementById('cpm').textContent='Não foi possível copiar.')};
 let s=null;try{s=JSON.parse(localStorage.getItem('suite_chapas_v1'))}catch(_){}
+/*MEMO*/
+/* ---------- memorial de cálculo em Word ---------- */
+const fm=(n,d)=>Number.isFinite(n)?n.toLocaleString('pt-BR',{minimumFractionDigits:d==null?2:d,maximumFractionDigits:d==null?2:d}):'–';
+function analise(){
+ const g={};G.forEach(([k])=>g[k]=parseFloat(document.getElementById('g_'+k).value)||0);
+ const {fy,fu,E,fw,t}=g;let H=0,V=0,um=0,gov='';const bars=[];
+ [...mb.rows].forEach((tr,i)=>{const v=[...tr.querySelectorAll('input')].map(x=>x.value);const nm=v[0]||('Barra '+(i+1));const [N,th,b,L,a,Lc,K,Lmax]=v.slice(1).map(x=>parseFloat(x)||0);
+  const Nn=N*1000,rad=th*Math.PI/180;H+=Nn*Math.cos(rad);V+=Nn*Math.sin(rad);
+  const Lw0=b+2*L*Math.tan(Math.PI/6),Lw=Lmax>0?Math.min(Lw0,Lmax):Lw0,Aw=Lw*t,ck=[];
+  const B={nm,N,th,b,L,a,Lc,K,Lmax,Lw0,Lw,Aw,ck};
+  if(N>=0){const R1=Aw*fy/1.1,R2=Aw*fu/1.35,Agv=2*L*t,Ant=b*t,c1=0.6*fy*Agv+fu*Ant,c2=0.6*fu*Agv+fu*Ant,R3=Math.min(c1,c2)/1.35;
+   ck.push({d:'Escoamento da seção de Whitmore',R:R1,eq:[`Nt,Rd = Aw·fy/γa1 = ${fm(Aw,1)} × ${fm(fy,0)} / 1,10 = ${fm(R1/1000)} kN`]});
+   ck.push({d:'Ruptura da seção de Whitmore',R:R2,eq:[`Nt,Rd = Ae·fu/γa2, com Ae = Aw (chapa soldada, Ct = 1,0) = ${fm(Aw,1)} × ${fm(fu,0)} / 1,35 = ${fm(R2/1000)} kN`]});
+   ck.push({d:'Colapso por rasgamento em bloco',R:R3,eq:[`Agv = 2·L·t = 2 × ${fm(L,1)} × ${fm(t)} = ${fm(Agv,1)} mm²;  Ant = b·t = ${fm(b)} × ${fm(t)} = ${fm(Ant,1)} mm²`,
+     `Fr,Rd = mín(0,6·fy·Agv + Cts·fu·Ant ; 0,6·fu·Agv + Cts·fu·Ant)/γa2, com Cts = 1,0`,`Fr,Rd = mín(${fm(c1/1000)} ; ${fm(c2/1000)}) / 1,35 = ${fm(R3/1000)} kN`]});}
+  else{const r=t/Math.sqrt(12),l0=(K*Lc/r)*Math.sqrt(fy/E)/Math.PI,chi=l0<=1.5?Math.pow(0.658,l0*l0):0.877/(l0*l0),R=chi*Aw*fy/1.1;
+   ck.push({d:'Flambagem da chapa (Thornton)',R,eq:[`r = t/√12 = ${fm(t)} / 3,464 = ${fm(r,3)} mm`,`λ0 = (K·Lc/r)·√(fy/E)/π = (${fm(K)} × ${fm(Lc,1)} / ${fm(r,3)}) × √(${fm(fy,0)}/${fm(E,0)}) / π = ${fm(l0,3)}`,
+     l0<=1.5?`χ = 0,658^(λ0²) = 0,658^(${fm(l0*l0,3)}) = ${fm(chi,3)}  (λ0 ≤ 1,5)`:`χ = 0,877/λ0² = 0,877 / ${fm(l0*l0,3)} = ${fm(chi,3)}  (λ0 > 1,5)`,
+     `Nc,Rd = χ·Aw·fy/γa1 = ${fm(chi,3)} × ${fm(Aw,1)} × ${fm(fy,0)} / 1,10 = ${fm(R/1000)} kN`],l0,chi,r});}
+  const Rw=0.6*fw*0.707*a*2*L/1.35,Rb=0.6*fy*a*2*L/1.1;
+  ck.push({d:'Solda de filete (a = '+fm(a,1)+' mm)',R:Rw,eq:[`Fw,Rd = 0,60·fw·(0,707·a)·(2·L)/γw2 = 0,60 × ${fm(fw,0)} × (0,707 × ${fm(a,1)}) × (2 × ${fm(L,1)}) / 1,35 = ${fm(Rw/1000)} kN`]});
+  ck.push({d:'Metal-base junto à solda',R:Rb,eq:[`FMB,Rd = 0,60·fy·a·(2·L)/γa1 = 0,60 × ${fm(fy,0)} × ${fm(a,1)} × (2 × ${fm(L,1)}) / 1,10 = ${fm(Rb/1000)} kN`]});
+  ck.forEach(c=>{c.u=Math.abs(Nn)/c.R;if(c.u>um){um=c.u;gov=nm+': '+c.d}});bars.push(B)});
+ let I=null;const {Li,ai,e}=g;
+ if(Li>0){const A=t*Li,W=t*Li*Li/6,M=Math.abs(H)*e,s=Math.abs(V)/A+M/W,ta=Math.abs(H)/A,vm=Math.sqrt(s*s+3*ta*ta),lim=fy/1.1,limt=0.6*fy/1.1;
+  const fh=Math.abs(H)/(2*Li),fv=Math.abs(V)/(2*Li)+M/(2*Li*Li/6),fr=Math.hypot(fh,fv),cap=0.6*fw*0.707*ai/1.35;
+  I={A,W,M,s,ta,vm,lim,limt,fh,fv,fr,cap,uT:ta/limt,uV:vm/lim,uW:fr/cap};
+  [['τ de cisalhamento',I.uT],['σ de von Mises',I.uV],['solda da interface',I.uW]].forEach(([d,u])=>{if(u>um){um=u;gov='Interface: '+d}})}
+ return {g,bars,H,V,I,um,gov};
+}
+function svgPng(svg,wCm){return new Promise((ok,no)=>{
+ const W=svg.clientWidth,Hh=svg.clientHeight;if(!W||!Hh){no(new Error('vazio'));return}
+ const css=getComputedStyle(document.documentElement),ink=css.getPropertyValue('--ink').trim()||'#1f2b37';
+ let s=svg.outerHTML.replace(/var\((--[\w-]+)\)/g,(m,v)=>css.getPropertyValue(v).trim()||'#000').replace(/currentColor/g,ink);
+ s=s.replace(/^<svg/,`<svg xmlns="http://www.w3.org/2000/svg" width="${W*3}" height="${Hh*3}" viewBox="0 0 ${W} ${Hh}"`).replace(/(<svg[^>]*>)/,'$1<rect width="100%" height="100%" fill="#fff"/><style>text{font-family:Arial,sans-serif}</style>');
+ const im=new Image(),url=URL.createObjectURL(new Blob([s],{type:'image/svg+xml'}));
+ im.onload=()=>{const cv=document.createElement('canvas');cv.width=W*3;cv.height=Hh*3;const cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,cv.width,cv.height);cx.drawImage(im,0,0,cv.width,cv.height);URL.revokeObjectURL(url);
+  cv.toBlob(bl=>{if(!bl){no(new Error('png'));return}bl.arrayBuffer().then(ab=>{const emu=Math.round(wCm*360000);ok({bytes:new Uint8Array(ab),cx:emu,cy:Math.round(emu*Hh/W)})})},'image/png')};
+ im.onerror=()=>{URL.revokeObjectURL(url);no(new Error('svg'))};im.src=url})}
+async function gerarMemo(){
+ const msg=document.getElementById('memMsg');msg.textContent='Gerando…';
+ try{
+ const A=analise(),D=Docx,{g}=A,imgs=[];let b='',n=0,nf=0;
+ const P=t=>D.p(t,{sz:24}),EQ=t=>D.p(t,{sz:24,jc:'center'}),O=t=>D.p(t,{sz:20}),H1=t=>D.h1((++n)+'. '+t);
+ const addFig=async(svg,w,leg)=>{try{const r=await svgPng(svg,w);nf++;const m={n:imgs.length+1,name:'fig'+(imgs.length+1)+'.png',bytes:r.bytes,cx:r.cx,cy:r.cy};imgs.push(m);b+=D.img(m,'Figura '+nf+' – '+leg)}catch(_){}};
+ const obra=document.getElementById('memObra').value.trim(),elem=document.getElementById('memElem').value.trim();
+ b+=D.p('Memorial de cálculo',{style:'Title'});
+ b+=D.p('Verificação de chapa de ligação (gusset) soldada · ABNT NBR 8800:2008',{sz:24,b:true});
+ if(obra)b+=P('Obra: '+obra);
+ b+=P('Ligação: '+(elem||'–')+' · emitido em '+new Date().toLocaleDateString('pt-BR'));
+ b+=H1('Objetivo e critérios');
+ b+=P('Verificar a chapa de ligação de um nó de treliça em que barras de cantoneira são soldadas por dois cordões de filete longitudinais, conforme a ABNT NBR 8800:2008. Para cada barra são verificados: tração na seção de Whitmore (escoamento e ruptura) e colapso por rasgamento em bloco, ou flambagem da chapa quando a barra é comprimida (método de Thornton); a solda de filete e o metal-base junto à solda. Na ligação da chapa com o banzo verificam-se as tensões normal, de cisalhamento e de von Mises e a solda de interface.');
+ b+=P('As forças nas barras são de cálculo (já majoradas): positivo é tração e negativo é compressão. Coeficientes de ponderação das resistências (NBR 8800, tabela 3): γa1 = 1,10 (escoamento e instabilidade), γa2 = 1,35 (ruptura) e γw2 = 1,35 (solda).');
+ b+=H1('Dados');
+ b+=D.tabelaMem([['Material e chapa'],['Resistência ao escoamento do aço, fy',fm(g.fy,0),'MPa'],['Resistência à ruptura do aço, fu',fm(g.fu,0),'MPa'],['Módulo de elasticidade, E',fm(g.E,0),'MPa'],['Resistência do metal da solda, fw',fm(g.fw,0),'MPa'],['Espessura da chapa, t',fm(g.t),'mm'],
+  ['Interface com o banzo'],['Comprimento soldado no banzo, Lint',g.Li>0?fm(g.Li,1):'sem interface','mm'],['Perna da solda de interface, a',fm(g.ai,1),'mm'],['Excentricidade do ponto de trabalho, e',fm(g.e,1),'mm']]);
+ b+=O('Tabela 1 – Barras ligadas à chapa (θ medido a partir do eixo do banzo, no sentido anti-horário):');
+ b+=D.tabelaGrade(['Nº','Barra','NSd (kN)','θ (°)','b (mm)','L solda (mm)','a (mm)','Lc (mm)','K','Lw máx (mm)'],A.bars.map((x,i)=>[String(i+1),x.nm,fm(x.N),fm(x.th,1),fm(x.b),fm(x.L,1),fm(x.a,1),fm(x.Lc,1),fm(x.K),x.Lmax>0?fm(x.Lmax,1):'–']),[450,2300,900,700,800,950,700,900,600,1338]);
+ b+=H1('Desenhos da ligação');
+ await addFig(document.getElementById('sv'),15,'Esforços nas barras (azul: tração; vermelho: compressão)');
+ const sel0=sel;
+ for(let i=0;i<A.bars.length;i++){sel=i;syncSel();drawDet();await addFig(document.getElementById('sd'),14,'Dimensões da chapa, em mm, com as cotas da barra '+(i+1)+' – '+A.bars[i].nm)}
+ sel=sel0;syncSel();drawDet();
+ b+=H1('Formulação');
+ b+=P('Largura de Whitmore: a força entra pelo início dos cordões e se espalha a 30° para cada lado; no fim da solda trabalha a largura Lw = b + 2·L·tg 30°, limitada à largura real disponível (Lw,máx). Área efetiva Aw = Lw·t.');
+ b+=P('Tração (NBR 8800, 5.2 e 6.5): Nt,Rd = Aw·fy/γa1 (escoamento) e Aw·fu/γa2 (ruptura). Colapso por rasgamento em bloco (6.5.6): Fr,Rd = mín(0,6·fy·Agv + Cts·fu·Ant ; 0,6·fu·Agv + Cts·fu·Ant)/γa2, com Agv = 2·L·t, Ant = b·t e Cts = 1,0.');
+ b+=P('Compressão (5.3 e 6.5): a faixa de Whitmore é tratada como pilar de seção retangular Lw × t, com comprimento Lc (média de Thornton, (L1 + L2 + L3)/3) e coeficiente K: r = t/√12; λ0 = (K·Lc/r)·√(fy/E)/π; χ = 0,658^(λ0²) para λ0 ≤ 1,5 ou 0,877/λ0² para λ0 > 1,5; Nc,Rd = χ·Aw·fy/γa1.');
+ b+=P('Solda de filete (6.2, tabela 8): Fw,Rd = 0,60·fw·Aw,solda/γw2, com garganta 0,707·a e dois cordões de comprimento L; metal-base junto à solda: 0,60·fy·a·(2·L)/γa1.');
+ b+=H1('Verificação das barras');
+ A.bars.forEach((x,i)=>{
+  b+=D.h2(`${n}.${i+1} Barra ${i+1} – ${x.nm} (NSd = ${fm(x.N)} kN, ${x.N>=0?'tração':'compressão'})`);
+  b+=EQ(`Lw = b + 2·L·tg 30° = ${fm(x.b)} + 2 × ${fm(x.L,1)} × 0,577 = ${fm(x.Lw0,1)} mm`+(x.Lmax>0&&x.Lmax<x.Lw0?` → limitada a Lw,máx = ${fm(x.Lw,1)} mm`:''));
+  b+=EQ(`Aw = Lw·t = ${fm(x.Lw,1)} × ${fm(g.t)} = ${fm(x.Aw,1)} mm²`);
+  x.ck.forEach(c=>{b+=P(c.d+':');c.eq.forEach(q=>b+=EQ(q))});
+  b+=D.tabelaGrade(['Verificação','NSd (kN)','Resistência (kN)','Aproveitamento','Situação'],x.ck.map(c=>[c.d,fm(Math.abs(x.N)),fm(c.R/1000),fm(c.u*100,1)+' %',c.u<=1?'atende':'não atende']),[3600,1300,1600,1600,1538]);
+ });
+ b+=H1('Interface chapa–banzo');
+ if(A.I){const I=A.I;
+  b+=P('As componentes da resultante das barras na direção do banzo (H) e perpendicular a ele (V), e o momento da excentricidade do ponto de trabalho, são resistidos pela seção da chapa ao longo de Lint e pela solda de interface (dois cordões).');
+  [`H = Σ NSd·cos θ = ${fm(A.H/1000)} kN;   V = Σ NSd·sen θ = ${fm(A.V/1000)} kN;   M = |H|·e = ${fm(I.M/1e6,3)} kN·m`,
+   `A = t·Lint = ${fm(g.t)} × ${fm(g.Li,1)} = ${fm(I.A,1)} mm²;   W = t·Lint²/6 = ${fm(I.W,0)} mm³`,
+   `σ = |V|/A + M/W = ${fm(I.s)} MPa;   τ = |H|/A = ${fm(I.ta)} MPa ≤ 0,60·fy/γa1 = ${fm(I.limt)} MPa`,
+   `σvM = √(σ² + 3·τ²) = ${fm(I.vm)} MPa ≤ fy/γa1 = ${fm(I.lim)} MPa`,
+   `Solda: fh = |H|/(2·Lint) = ${fm(I.fh)} N/mm;  fv = |V|/(2·Lint) + M/(2·Lint²/6) = ${fm(I.fv)} N/mm;  fr = √(fh² + fv²) = ${fm(I.fr)} N/mm`,
+   `Resistência da solda por unidade de comprimento: 0,60·fw·0,707·a/γw2 = 0,60 × ${fm(g.fw,0)} × 0,707 × ${fm(g.ai,1)} / 1,35 = ${fm(I.cap)} N/mm`].forEach(q=>b+=EQ(q));
+  b+=D.tabelaGrade(['Verificação','Solicitante','Resistente','Aproveitamento','Situação'],[['Cisalhamento τ',fm(I.ta)+' MPa',fm(I.limt)+' MPa',fm(I.uT*100,1)+' %',I.uT<=1?'atende':'não atende'],['von Mises',fm(I.vm)+' MPa',fm(I.lim)+' MPa',fm(I.uV*100,1)+' %',I.uV<=1?'atende':'não atende'],['Solda de interface',fm(I.fr)+' N/mm',fm(I.cap)+' N/mm',fm(I.uW*100,1)+' %',I.uW<=1?'atende':'não atende']],[2900,1800,1800,1600,1538]);
+ }else b+=P('Chapa sem interface com banzo (Lint = 0), por exemplo chapa de cruzamento de contraventamento: verificação não aplicável.');
+ b+=H1('Resumo e conclusão');
+ const rows=[];A.bars.forEach((x,i)=>x.ck.forEach(c=>rows.push([`${i+1} – ${x.nm}`,c.d,fm(c.u*100,1)+' %',c.u<=1?'atende':'não atende'])));
+ if(A.I)[['Cisalhamento τ',A.I.uT],['von Mises',A.I.uV],['Solda de interface',A.I.uW]].forEach(([d,u])=>rows.push(['Interface',d,fm(u*100,1)+' %',u<=1?'atende':'não atende']));
+ b+=D.tabelaGrade(['Elemento','Verificação','Aproveitamento','Situação'],rows,[2900,3700,1500,1538]);
+ b+=P(`Aproveitamento máximo: ${fm(A.um*100,1)} % (${A.gov}). `+(A.um<=1?'A chapa de ligação atende a todas as verificações.':'A chapa NÃO atende: aumentar a espessura, o comprimento das soldas ou a perna do filete, conforme o item que governa.'));
+ b+=O('Observações: soldas com eletrodo compatível com o metal-base (fw ≥ fu da chapa); comprimento mínimo de cada cordão de 4·a e 40 mm; perna mínima conforme a tabela 10 da NBR 8800 para a espessura da chapa. A chapa deve ter espessura igual ou maior que a das abas das cantoneiras ligadas.');
+ b+=H1('Referências');
+ ['ABNT NBR 8800:2008 – Projeto de estruturas de aço e de estruturas mistas de aço e concreto de edifícios.','WHITMORE, R. E. Experimental investigation of stresses in gusset plates. University of Tennessee, 1952.','THORNTON, W. A. Bracing connections for heavy construction. Engineering Journal, AISC, 1984.','DOWSWELL, B. Effective length factors for gusset plate buckling. Engineering Journal, AISC, 2006.','PFEIL, W.; PFEIL, M. Estruturas de aço: dimensionamento prático. Rio de Janeiro: LTC.'].forEach((t,i)=>b+=O((i+1)+'. '+t));
+ const blob=D.build(b,'Chapas de Ligação · '+(elem||'')+' · memorial de cálculo',imgs);
+ const nome='Memorial_chapa_ligacao_'+((elem||'ligacao').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\w-]+/g,'_'))+'_'+new Date().toISOString().slice(0,10)+'.docx';
+ const fb=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nome;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);return 'Memorial gerado.'};
+ let t='';const dl=window.claude&&window.claude.use?await window.claude.use('downloads'):null;
+ if(!dl)t=fb();else{try{await dl.save({filename:nome,data:blob});t='Memorial salvo.'}catch(e){t=e&&e.code==='declined'?'Download cancelado.':fb()}}
+ msg.textContent=t;
+ }catch(e){msg.textContent='Erro ao gerar o memorial: '+(e&&e.message||e)}
+}
+document.getElementById('memo').onclick=gerarMemo;
+try{const m=JSON.parse(localStorage.getItem('suite_chapas_memo')||'{}');document.getElementById('memObra').value=m.obra||'';document.getElementById('memElem').value=m.elem||''}catch(_){}
+['memObra','memElem'].forEach(id=>document.getElementById(id).addEventListener('input',()=>{try{localStorage.setItem('suite_chapas_memo',JSON.stringify({obra:document.getElementById('memObra').value,elem:document.getElementById('memElem').value}))}catch(_){}}));
+
 if(s&&s.m){if(s.cur)cur=s.cur;for(const k in s.g){const el=document.getElementById('g_'+k);if(el)el.value=s.g[k]}s.m.forEach(addRow);calc()}else load('L1');
 }</script>
 </body></html>
